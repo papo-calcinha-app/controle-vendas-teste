@@ -525,12 +525,24 @@ label.btn{display:flex}
       <div class="slabel">Nome</div>
       <input type="text" id="cliente-nome" class="field-input" name="name" autocomplete="name">
       <div class="slabel" style="margin-top:12px">Telefone (opcional)</div>
-      <input type="tel" id="cliente-telefone" class="field-input" name="tel" autocomplete="tel" placeholder="DDD + número">
+      <input type="tel" id="cliente-telefone" class="field-input" name="tel" autocomplete="tel" inputmode="numeric" maxlength="15" placeholder="(11) 91234-5678" oninput="mascaraTelefone(this)" style="font-size:18px;letter-spacing:.5px">
+      <div style="font-size:11px;color:var(--text2);margin-top:4px">Só números: DDD + número (ex.: 11 91234-5678)</div>
       <div class="slabel" style="margin-top:12px">Observações (opcional)</div>
       <textarea id="cliente-obs" class="field-input" rows="2"></textarea>
       <button type="submit" class="btn btn-primary mt16">💾 Salvar</button>
       <button type="button" class="btn btn-ghost mt8" onclick="closeModal('modal-cliente')">Cancelar</button>
     </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-telefone-repetido">
+  <div class="modal">
+    <div class="modal-title">Telefone já cadastrado</div>
+    <div class="info-card" id="tr-info" style="font-size:14px;line-height:1.5"></div>
+    <button class="btn btn-primary mt16" id="tr-btn-vincular" onclick="vincularTelefoneRepetido()"></button>
+    <div style="font-size:12px;color:var(--text2);margin:4px 0 0;line-height:1.4" id="tr-desc-vincular">Não cria um cadastro novo: usa a cliente que já existe.</div>
+    <button class="btn mt16" onclick="salvarTelefoneRepetidoMesmoAssim()">Salvar mesmo assim, como outra pessoa</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-telefone-repetido')">Voltar e corrigir</button>
   </div>
 </div>
 
@@ -3368,7 +3380,7 @@ function clienteCardHtml(c){
   const saldo = saldoClienteTotal(c.id);
   return `<div class="cliente-card" onclick="abrirDetalheCliente('${c.id}')">
     <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${saldo>0?`<span class="badge badge-pendente">Deve ${formatMoney(saldo)}</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-    ${c.telefone?`<div class="vc-info">${escapeHtml(c.telefone)}</div>`:'<div class="vc-info" style="color:#d98a00">⚠️ sem telefone</div>'}
+    ${c.telefone?`<div class="vc-info">${escapeHtml(formatarTelefone(c.telefone)||c.telefone)}</div>`:'<div class="vc-info" style="color:#d98a00">⚠️ sem telefone</div>'}
   </div>`;
 }
 function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
@@ -3440,6 +3452,26 @@ function iniciarBuscaCliente(sel){
 }
 document.querySelectorAll('select[data-busca]').forEach(iniciarBuscaCliente);
 
+// Telefone: só dígitos, sempre no formato (DD) 91234-5678. Se vier com +55/55
+// na frente (colado ou da agenda), tira o código do país.
+function soDigitosTel(s){
+  let d = (s||'').replace(/\D/g,'');
+  if(d.length>=12 && d.startsWith('55')) d = d.slice(2);
+  return d.slice(0,11);
+}
+function formatarTelefone(s){
+  const d = soDigitosTel(s);
+  if(!d) return '';
+  if(d.length<=2) return '('+d;
+  if(d.length<=6) return '('+d.slice(0,2)+') '+d.slice(2);
+  if(d.length<=10) return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6);
+  return '('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);
+}
+function mascaraTelefone(el){ el.value = formatarTelefone(el.value); }
+function telefoneValido(s){ const n = soDigitosTel(s).length; return n===10 || n===11; }
+function chaveTelefone(s){ return soDigitosTel(s); }
+let clientePendente = null, clienteRepetidoId = null;
+
 function abrirNovoCliente(contexto, nomeInicial){
   clienteEditId = null;
   clienteContextoLancar = contexto===true ? 'lancar' : (contexto || false);
@@ -3453,7 +3485,7 @@ function editarClienteAtual(){
   clienteEditId = c.id;
   clienteContextoLancar = false;
   document.getElementById('cliente-nome').value = c.nome;
-  document.getElementById('cliente-telefone').value = c.telefone||'';
+  document.getElementById('cliente-telefone').value = formatarTelefone(c.telefone||'');
   document.getElementById('cliente-obs').value = c.observacoes||'';
   closeModal('modal-cliente-detalhe', {silent:true});
   openModal('modal-cliente');
@@ -3461,13 +3493,41 @@ function editarClienteAtual(){
 function salvarCliente(){
   const nome = document.getElementById('cliente-nome').value.trim();
   if(!nome){ toast('Informe o nome'); return; }
+  const tel = document.getElementById('cliente-telefone').value.trim();
+  if(tel && !telefoneValido(tel)){ toast('Telefone incompleto: informe DDD + número'); document.getElementById('cliente-telefone').focus(); return; }
   const dados = {
     nome,
-    telefone: document.getElementById('cliente-telefone').value.trim(),
+    telefone: tel ? formatarTelefone(tel) : '',
     observacoes: document.getElementById('cliente-obs').value.trim()
   };
+  // mesmo telefone em outra cliente? deixa escolher em vez de duplicar
+  const outra = tel ? S.clientes.find(c=>c.id!==clienteEditId && chaveTelefone(c.telefone)===chaveTelefone(tel)) : null;
+  if(outra){
+    clientePendente = dados; clienteRepetidoId = outra.id;
+    document.getElementById('tr-info').innerHTML =
+      `O telefone <b>${escapeHtml(dados.telefone)}</b> já está salvo em <b>${escapeHtml(outra.nome)}</b>.` +
+      (outra.nome.trim().toLowerCase()!==nome.toLowerCase() ? `<br>Você está cadastrando como <b>${escapeHtml(nome)}</b>.` : '');
+    const bv = document.getElementById('tr-btn-vincular');
+    bv.textContent = clienteEditId ? '' : `🔗 É a mesma pessoa: usar ${outra.nome}`;
+    bv.style.display = clienteEditId ? 'none' : 'flex';
+    document.getElementById('tr-desc-vincular').style.display = clienteEditId ? 'none' : 'block';
+    openModal('modal-telefone-repetido');
+    return;
+  }
+  concluirSalvarCliente(dados);
+}
+function concluirSalvarCliente(dados, vinculadoId){
   let novoId = clienteEditId;
-  if(clienteEditId){ Object.assign(cliente(clienteEditId), dados); toast('Cliente atualizada'); }
+  if(vinculadoId){
+    // usa a cliente que já existe; guarda o outro nome nas observações
+    novoId = vinculadoId;
+    const ex = cliente(vinculadoId);
+    if(dados.nome.trim().toLowerCase()!==ex.nome.trim().toLowerCase()){
+      const nota = 'Também conhecida como: '+dados.nome;
+      if(!(ex.observacoes||'').includes(nota)) ex.observacoes = ((ex.observacoes||'') + (ex.observacoes?'\n':'') + nota).trim();
+    }
+    toast('Vinculada a '+ex.nome);
+  } else if(clienteEditId){ Object.assign(cliente(clienteEditId), dados); toast('Cliente atualizada'); }
   else { novoId = uid(); S.clientes.push({ id:novoId, criadoEm:Date.now(), ...dados }); toast('Cliente cadastrada'); }
   salvar();
   closeModal('modal-cliente');
@@ -3481,6 +3541,14 @@ function salvarCliente(){
   }
   clienteContextoLancar = false;
   renderTelaAtual();
+}
+function vincularTelefoneRepetido(){
+  closeModal('modal-telefone-repetido', {silent:true});
+  concluirSalvarCliente(clientePendente, clienteRepetidoId);
+}
+function salvarTelefoneRepetidoMesmoAssim(){
+  closeModal('modal-telefone-repetido', {silent:true});
+  concluirSalvarCliente(clientePendente);
 }
 function abrirDetalheCliente(id){
   clienteDetalheId = id;
@@ -3611,7 +3679,7 @@ async function importarContato(){
     if(!contatos.length) return;
     const c = contatos[0];
     if(c.name && c.name.length) document.getElementById('cliente-nome').value = c.name[0];
-    if(c.tel && c.tel.length) document.getElementById('cliente-telefone').value = c.tel[0].replace(/[^\d+]/g,'');
+    if(c.tel && c.tel.length) document.getElementById('cliente-telefone').value = formatarTelefone(c.tel[0]);
   }catch(e){
     console.warn('Contact Picker falhou:', e);
   }
