@@ -1818,11 +1818,11 @@ function renderPedidos(){
     const lotesAb = S.lotes.filter(l=>l.status==='aberto');
     const cardLing = `<div class="lote-card" onclick="go('lotes')">
       <div class="vc-top"><span class="vc-nome">Morena Lingerie</span><span class="badge badge-parcial">consignado</span></div>
-      ${linha('Lotes abertos', lotesAb.length)}${linha('A receber', formatMoney(lotesAb.reduce((s,l)=>s+aReceberLote(l.id),0)))}${linha('A pagar ao fornecedor', formatMoney(lotesAb.reduce((s,l)=>s+valorPagarFornecedorLote(l.id),0)))}
+      ${linha('Lotes abertos', lotesAb.length)}${linhasProduto(dadosLingerie(lotesAb))}
     </div>`;
     document.getElementById('marcas-cards').innerHTML = cardLing + lista.map(i=>`<div class="lote-card" onclick="abrirMarca('${i.x.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(i.x.nome)}</span>${(i.falta+i.entregar)?`<span class="badge badge-parcial">${i.falta+i.entregar} em andamento</span>`:''}</div>
-      ${i.ps.length ? linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado').length)+linha('Vendas a entregar', i.entregar+i.falta)+linha('A receber', formatMoney(i.deve))+linha('A pagar à marca', formatMoney(S.contas.filter(c=>!c.pago && c.marcaId===i.x.id).reduce((s,c)=>s+c.valorCents,0))) : '<div class="vc-info">Nenhum pedido ainda</div>'}
+      ${i.ps.length ? linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado').length)+linha('Vendas a entregar', i.entregar+i.falta)+linhasProduto(dadosMarca(i.x.id)) : '<div class="vc-info">Nenhum pedido ainda</div>'}
     </div>`).join('');
     const atras = S.contas.filter(contaAtrasada).length;
     document.getElementById('marcas-apoio').innerHTML =
@@ -3206,6 +3206,28 @@ function renderTela(tela){
   if(tela==='clientes') renderClientes();
 }
 
+// Linhas iguais em TODO cartão de produto (lingerie ou marca): mesmas palavras, mesmo significado
+function linhaCard(t,v,cor){ return `<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b${cor?' style="color:'+cor+'"':''}>${v}</b></div>`; }
+function linhasProduto(d){
+  return linhaCard('Vendido', formatMoney(d.vendido)) + linhaCard('Recebido', formatMoney(d.recebido)) + linhaCard('A receber', formatMoney(d.aReceber))
+    + linhaCard('A pagar', formatMoney(d.aPagar)) + linhaCard('Meu lucro', formatMoney(d.lucro), 'var(--ok)');
+}
+function dadosLingerie(lotes){
+  const soma = f => lotes.reduce((s,l)=>s+f(l.id),0);
+  return { vendido:soma(valorVendidoLote), recebido:soma(recebidoLote), aReceber:soma(aReceberLote), aPagar:soma(valorPagarFornecedorLote), lucro:soma(lucroLote) };
+}
+// Marca: o que está em andamento (pedidos abertos e vendas ainda não pagas)
+function dadosMarca(marcaId){
+  const abertas = new Set(S.compras.filter(c=>c.marcaId===marcaId && c.status!=='finalizado').map(c=>c.id));
+  const ps = S.pedidos.filter(p=>p.marcaId===marcaId && (!p.compraId || abertas.has(p.compraId) || saldoPedido(p)>0));
+  return {
+    vendido: ps.reduce((s,p)=>s+p.valorVendaCents,0),
+    recebido: ps.reduce((s,p)=>s+valorPagoPedido(p),0),
+    aReceber: ps.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0),
+    aPagar: S.contas.filter(c=>!c.pago && c.marcaId===marcaId).reduce((s,c)=>s+c.valorCents,0),
+    lucro: ps.reduce((s,p)=>s+lucroPedido(p),0)
+  };
+}
 // ---- Resumo: um cartão por lote, por marca e por consórcio; encerrados arquivados ----
 let resumoAno = null;
 function mudarAnoResumo(d){ const n=(resumoAno||new Date().getFullYear())+d; if(n>new Date().getFullYear()) return; resumoAno=n; renderResumo(); }
@@ -3231,7 +3253,7 @@ function renderResumo(){
     const devTxt = dev===null ? '' : dev<0 ? `devolução venceu há ${-dev} dia(s)` : dev===0 ? 'devolução hoje' : `devolução em ${dev} dia(s)`;
     return `<div class="lote-card" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)">
       <div class="vc-top"><span class="vc-nome">Morena Lingerie · ${escapeHtml(l.nome)}</span><span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span></div>
-      ${linha('Vendido', formatMoney(valorVendidoLote(l.id)))}${linha('Recebido', formatMoney(recebidoLote(l.id)))}${linha('A receber', formatMoney(aReceberLote(l.id)))}${linha('A pagar ao fornecedor', formatMoney(valorPagarFornecedorLote(l.id)))}${linha('Meu lucro', formatMoney(lucroLote(l.id)),'var(--ok)')}
+      ${linhasProduto(dadosLingerie([l]))}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
     </div>`;
   }).join('') : '<div class="vc-info" style="margin-bottom:8px">Morena Lingerie: nenhum lote aberto. Crie um em Produtos › Morena Lingerie.</div>';
@@ -3248,7 +3270,7 @@ function renderResumo(){
     const lucro = ps.filter(p=>(p.data||'').slice(0,4)==String(resumoAno)).reduce((s,p)=>s+lucroPedido(p),0);
     return `<div class="lote-card" onclick="abrirMarca('${m.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)}</span></div>
-      ${linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===m.id && c.status!=='finalizado').length)}${linha('Vendas a entregar', entregar+falta)}${linha('A receber', formatMoney(receber))}${linha('A pagar à marca', formatMoney(S.contas.filter(c=>!c.pago && c.marcaId===m.id).reduce((s,c)=>s+c.valorCents,0)))}${linha('Meu lucro em '+resumoAno, formatMoney(lucro),'var(--ok)')}
+      ${linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===m.id && c.status!=='finalizado').length)}${linha('Vendas a entregar', entregar+falta)}${linhasProduto(dadosMarca(m.id))}
     </div>`;
   }).join('');
   document.getElementById('rs-marcas').innerHTML = cardsM || '';
