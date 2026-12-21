@@ -112,6 +112,13 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .venda-card.st-info{border-left:4px solid #3b82c4}
 .venda-card.st-neutro{border-left:4px solid var(--border2)}
 .card-acoes{display:flex;gap:8px;margin-top:10px}
+.exp-actions{display:flex;align-items:center;gap:6px;margin-top:10px}
+.exp-actions button{width:30px;height:30px;border-radius:8px;border:.5px solid var(--border2);background:transparent;color:var(--text2);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.exp-actions button .icon{width:14px;height:14px}
+.exp-actions button.danger{color:var(--danger)}
+.exp-actions button.tag-btn{width:auto;padding:0 11px;gap:5px;font-size:12px;font-family:inherit}
+.exp-actions .spacer{flex:1}
+.modal-close{float:right;background:none;border:none;font-size:24px;line-height:1;cursor:pointer;color:var(--text2);padding:0 4px;margin:-2px -4px 0 8px}
 .card-acoes .btn{flex:1;width:auto}
 .vc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .vc-nome{font-weight:600;font-size:14px}
@@ -474,6 +481,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-lote-detalhe">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-lote-detalhe')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="ld-titulo"></div>
     <div class="info-card" id="ld-info"></div>
     <div id="ld-valor-fornecedor"></div>
@@ -483,11 +491,7 @@ label.btn{display:flex}
     <div id="ld-vendas"></div>
     <button class="btn btn-primary mt8" id="ld-btn-lancar" onclick="lancarVendaNoLote()">＋ Lançar venda neste lote</button>
     <div id="ld-fechamento-area"></div>
-    <button class="btn btn-sm mt8" onclick="editarLoteAtual()">✏️ Editar</button>
-    <button class="btn btn-primary mt16" id="ld-btn-fechar" onclick="abrirModalFecharLote()">📦 Fechar lote (devolução)</button>
-    <button class="btn mt8" id="ld-btn-reabrir" onclick="reabrirLote()">🔓 Reabrir lote</button>
-    <button class="btn btn-danger btn-ghost mt16" id="ld-btn-excluir" onclick="excluirLoteAtual()">🗑️ Excluir lote</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-lote-detalhe')">Fechar</button>
+    <div id="ld-btn-fechar" style="display:none"></div><div id="ld-btn-reabrir" style="display:none"></div><div id="ld-btn-excluir" style="display:none"></div>
   </div>
 </div>
 
@@ -555,6 +559,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-cliente-detalhe">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-cliente-detalhe')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="cd-titulo"></div>
     <div id="cd-telefone-area"></div>
     <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
@@ -562,9 +567,6 @@ label.btn{display:flex}
     <div class="slabel">Histórico de compras</div>
     <div id="cd-lista-vendas"></div>
     <div id="cd-consorcios"></div>
-    <button class="btn btn-sm mt16" onclick="editarClienteAtual()">✏️ Editar</button>
-    <button class="btn btn-danger btn-ghost mt8" onclick="excluirClienteAtual()">🗑️ Excluir cliente</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-cliente-detalhe')">Fechar</button>
   </div>
 </div>
 
@@ -707,6 +709,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-compra">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-compra')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="cp-titulo">Novo pedido à marca</div>
 
     <div class="slabel">Marca</div>
@@ -740,9 +743,7 @@ label.btn{display:flex}
     <button class="btn mt8" onclick="abrirPlanoPagamento()">💳 Definir como pago à marca</button>
 
     <button class="btn btn-primary mt16" onclick="salvarCompra()">💾 Salvar</button>
-    <button class="btn mt8" id="cp-btn-finalizar" onclick="finalizarCompraAtual()" style="display:none">✅ Encerrar pedido</button>
-    <button class="btn btn-danger btn-ghost mt8" id="cp-btn-excluir" onclick="excluirCompra()" style="display:none">🗑️ Excluir pedido à marca</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-compra')">Fechar</button>
+    <span id="cp-btn-excluir" style="display:none"></span><span id="cp-btn-finalizar" style="display:none"></span>
   </div>
 </div>
 
@@ -828,6 +829,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-consorcio-detalhe">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-consorcio-detalhe')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="cs-titulo"></div>
     <div id="cs-info" style="font-size:12px;color:var(--text2);margin-bottom:10px"></div>
     <div class="info-card" id="cs-caixa"></div>
@@ -855,15 +857,10 @@ label.btn{display:flex}
 
     <div class="slabel" style="margin-top:16px" id="cs-sorteios-titulo">Sorteio do mês</div>
     <div id="cs-sorteios"></div>
+    <span id="cd-btn-encerrar" style="display:none"></span>
     <button class="btn btn-primary mt8" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
     <button class="btn btn-sm btn-ghost mt8" onclick="abrirSorteioManual()">Registrar sorteio que já aconteceu</button>
 
-    <details class="mt16"><summary style="font-size:14px;color:var(--text2);cursor:pointer;padding:6px 2px">⋯ Mais opções</summary>
-      <button class="btn btn-sm mt8" onclick="editarConsorcioAtual()">✏️ Editar consórcio</button>
-      <button class="btn mt8" id="cd-btn-encerrar" onclick="encerrarConsorcioAtual()">📁 Encerrar consórcio</button>
-      <button class="btn btn-danger btn-ghost mt8" onclick="excluirConsorcioAtual()">🗑️ Excluir consórcio</button>
-    </details>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-consorcio-detalhe')">Fechar</button>
   </div>
 </div>
 
@@ -3243,7 +3240,48 @@ function cardConsorcio(c){
     return `<div class="lote-card" onclick="abrirDetalheConsorcio('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
       ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Caixa', formatMoney(cx.resultado),'var(--ok)')}
+      ${acoesCard('consorcio', c.id, {enc:!!c.encerrado})}
     </div>`;
+}
+// Linha de ações do cartão (igual ao app de reembolso): ação principal com texto à esquerda, ícones à direita
+function acoesCard(tipo, id, opts){
+  opts = opts || {};
+  const fn = {lote:'acaoLote', compra:'acaoCompra', consorcio:'acaoConsorcio', cliente:'acaoCliente'}[tipo];
+  const ic = n => '<svg class="icon"><use href="#'+n+'"/></svg>';
+  const principal = opts.principal !== undefined ? opts.principal
+    : opts.enc ? '<button class="tag-btn" onclick="'+fn+'(\''+id+'\',\'principal\')" title="Reabrir">'+ic('i-unlock')+'Reabrir</button>'
+    : '<button class="tag-btn" onclick="'+fn+'(\''+id+'\',\'principal\')" title="Encerrar">'+ic('i-check-circle')+'Encerrar</button>';
+  return '<div class="exp-actions" onclick="event.stopPropagation()">'+principal+'<div class="spacer"></div>'
+    + '<button onclick="'+fn+'(\''+id+'\',\'editar\')" title="Editar" aria-label="Editar">'+ic('i-pencil')+'</button>'
+    + '<button class="danger" onclick="'+fn+'(\''+id+'\',\'excluir\')" title="Excluir" aria-label="Excluir">'+ic('i-trash')+'</button></div>';
+}
+function acaoLote(id, a){
+  loteDetalheId = id;
+  const l = lote(id); if(!l) return;
+  if(a==='editar') editarLoteAtual();
+  else if(a==='excluir') excluirLoteAtual();
+  else if(l.status==='fechado') reabrirLote();
+  else abrirModalFecharLote();
+}
+function acaoCompra(id, a){
+  compraEditId = id;
+  if(a==='editar') abrirEditarCompra(id);
+  else if(a==='excluir') excluirCompra();
+  else finalizarCompraAtual();
+}
+function acaoConsorcio(id, a){
+  consorcioAtualId = id;
+  const c = consorcio(id); if(!c) return;
+  mesVisto = mesAtualConsorcio(c);
+  if(a==='editar') editarConsorcioAtual();
+  else if(a==='excluir') excluirConsorcioAtual();
+  else encerrarConsorcioAtual();
+}
+function acaoCliente(id, a){
+  clienteDetalheId = id;
+  if(a==='editar') editarClienteAtual();
+  else if(a==='excluir') excluirClienteAtual();
+  else { recebiCliente = id; renderRecebi(); openModal('modal-recebi'); }
 }
 // Cartões de ciclo: o mesmo desenho para aberto e encerrado
 function cardLote(l, curto){
@@ -3254,6 +3292,7 @@ function cardLote(l, curto){
       <div class="vc-top"><span class="vc-nome">${curto?'':'Morena Lingerie · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span>`}</div>
       ${linhasProduto(dadosLingerie([l]), enc)}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
+      ${acoesCard('lote', l.id, {enc})}
     </div>`;
 }
 function cardCompra(c, curto){
@@ -3263,6 +3302,7 @@ function cardCompra(c, curto){
   return `<div class="lote-card" onclick="abrirEditarCompra('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(m.nome)+' · '}Pedido de ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
       ${linhasProduto(dadosCompra(c), enc)}
+      ${acoesCard('compra', c.id, {enc})}
     </div>`;
 }
 // ---- Resumo: um cartão por lote, por marca e por consórcio; encerrados arquivados ----
@@ -3753,7 +3793,7 @@ function reabrirLote(){
   l.status='aberto'; l.fechamento=null;
   salvar();
   toast('Lote reaberto');
-  abrirDetalheLote(loteDetalheId);
+  if(document.getElementById('modal-lote-detalhe').classList.contains('open')) abrirDetalheLote(loteDetalheId);
   renderTelaAtual();
 }
 let flValorBrutoCents = 0;
@@ -3845,6 +3885,7 @@ function clienteCardHtml(c){
   return `<div class="cliente-card" onclick="abrirDetalheCliente('${c.id}')">
     <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${saldo>0?`<span class="badge badge-pendente">Deve ${formatMoney(saldo)}</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
     ${c.telefone?`<div class="vc-info">${escapeHtml(formatarTelefone(c.telefone)||c.telefone)}</div>`:'<div class="vc-info" style="color:#d98a00">⚠️ sem telefone</div>'}
+    ${acoesCard('cliente', c.id, {principal: saldo>0 ? '<button class="tag-btn" onclick="acaoCliente(\''+c.id+'\',\'principal\')" title="Recebi">💰 Recebi</button>' : ''})}
   </div>`;
 }
 function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
