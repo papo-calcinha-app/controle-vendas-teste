@@ -69,7 +69,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .mes-nav button{width:44px;height:40px;border-radius:12px;border:.5px solid var(--border);background:var(--bg);font-size:22px;line-height:1;color:var(--text);cursor:pointer}
 .mes-nav button:disabled{opacity:.3}
 .mes-nav span{font-weight:600;font-size:16px;text-transform:capitalize}
-.linha-fluxo{display:flex;justify-content:space-between;padding:4px 0}
+.linha-fluxo{display:flex;justify-content:space-between;padding:3px 0;font-size:13px}
 .hist-linha{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;margin-bottom:6px;background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;font-size:14px}
 .hist-linha small{display:block;color:var(--text2);font-size:11px}
 
@@ -237,32 +237,19 @@ label.btn{display:flex}
     <div class="slabel">Atenção agora</div>
     <div id="rg-atencao"></div>
 
-    <div class="slabel" style="margin-top:22px">Este mês</div>
-    <div class="mes-nav">
-      <button onclick="mudarMesResumo(-1)" aria-label="Mês anterior">‹</button>
-      <span id="rm-label"></span>
-      <button onclick="mudarMesResumo(1)" aria-label="Próximo mês" id="rm-prox">›</button>
-    </div>
-    <div class="stat-card" id="rm-sobrou-card" style="text-align:center;padding:16px 12px">
-      <div class="stat-label">Sobrou no mês</div>
-      <div class="stat-value" id="rm-sobrou" style="font-size:28px">R$ 0,00</div>
-      <div style="font-size:12px;color:var(--text2);margin-top:4px" id="rm-compara"></div>
-    </div>
-    <div class="stat-grid" style="margin-top:10px">
-      <div class="stat-card"><div class="stat-label">Entrou</div><div class="stat-value" id="rm-entrou" style="color:var(--ok)">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">Saiu</div><div class="stat-value" id="rm-saiu" style="color:var(--danger)">R$ 0,00</div></div>
-    </div>
-    <div class="info-card mt8" id="rm-detalhe" style="font-size:13px"></div>
+    <div class="slabel" style="margin-top:22px">Lingerie · lotes abertos</div>
+    <div id="rs-lingerie"></div>
 
-    <div class="slabel" style="margin-top:22px">Em aberto (vale de qualquer época)</div>
-    <div class="stat-grid">
-      <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-value" id="ra-receber">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">A pagar</div><div class="stat-value" id="ra-pagar">R$ 0,00</div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;margin-bottom:6px">
+      <div class="slabel" style="margin:0">Marcas</div>
+      <div class="mes-nav" style="margin:0;gap:6px"><button onclick="mudarAnoResumo(-1)" aria-label="Ano anterior" style="width:36px;height:32px;font-size:18px">‹</button><span id="rs-ano" style="font-size:14px;min-width:42px;text-align:center"></span><button onclick="mudarAnoResumo(1)" id="rs-ano-prox" aria-label="Próximo ano" style="width:36px;height:32px;font-size:18px">›</button></div>
     </div>
+    <div id="rs-marcas"></div>
 
-    <div class="slabel" style="margin-top:22px">Mês a mês</div>
-    <div id="rh-lista"></div>
-    <details class="mt8" id="rh-total-det"><summary style="font-size:13px;color:var(--text2);cursor:pointer;padding:6px 2px">Ver o total de sempre</summary><div class="info-card" id="rh-total" style="font-size:13px"></div></details>
+    <div class="slabel" style="margin-top:22px">Consórcios · em andamento</div>
+    <div id="rs-consorcios"></div>
+
+    <details class="mt16" id="rs-enc-det"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados <span id="rs-enc-n"></span></summary><div id="rs-encerrados"></div></details>
   </div>
 
   <div id="screen-compras" class="screen">
@@ -833,6 +820,7 @@ label.btn{display:flex}
     </div>
 
     <button class="btn btn-sm mt16" onclick="editarConsorcioAtual()">✏️ Editar consórcio</button>
+    <button class="btn mt8" id="cd-btn-encerrar" onclick="encerrarConsorcioAtual()">📁 Encerrar consórcio</button>
     <button class="btn btn-danger btn-ghost mt8" onclick="excluirConsorcioAtual()">🗑️ Excluir consórcio</button>
     <button class="btn btn-ghost mt8" onclick="closeModal('modal-consorcio-detalhe')">Fechar</button>
   </div>
@@ -1976,7 +1964,7 @@ function caixaConsorcio(c){
 }
 
 function renderConsorcios(){
-  const lista = S.consorcios.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+  const lista = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('lista-consorcios').innerHTML = lista.length ? lista.map(c=>{
     const cx = caixaConsorcio(c), atrasos = totalAtrasosConsorcio(c);
     return `<div class="venda-card" onclick="abrirDetalheConsorcio('${c.id}')">
@@ -2060,6 +2048,16 @@ function salvarConsorcio(){
   renderTelaAtual();
   abrirDetalheConsorcio(id);
 }
+function encerrarConsorcioAtual(){
+  const c = consorcio(consorcioAtualId);
+  if(!c) return;
+  if(c.encerrado){ c.encerrado=false; toast('Consórcio reaberto'); }
+  else {
+    if(!confirm('Encerrar este consórcio? Ele sai da lista principal e fica guardado em Encerrados. Dá para reabrir depois.')) return;
+    c.encerrado = true; toast('Consórcio encerrado e guardado');
+  }
+  salvar(); renderConsorcioDetalhe(); renderTelaAtual();
+}
 function excluirConsorcioAtual(){
   if(!confirm('Excluir este consórcio com todas as mensalidades e sorteios? Isso não pode ser desfeito.')) return;
   S.consorcioPgtos = S.consorcioPgtos.filter(p=>p.consorcioId!==consorcioAtualId);
@@ -2085,6 +2083,7 @@ function mudarMesConsorcio(delta){
 function renderConsorcioDetalhe(){
   const c = consorcio(consorcioAtualId);
   if(!c) return;
+  document.getElementById('cd-btn-encerrar').textContent = c.encerrado ? '↩ Reabrir consórcio' : '📁 Encerrar consórcio';
   const m = marca(c.marcaId), cx = caixaConsorcio(c);
   document.getElementById('cs-titulo').textContent = c.nome;
   document.getElementById('cs-info').textContent = `${m?m.nome+' · ':''}mensalidade ${formatMoney(c.mensalidadeCents)} · prêmio ${formatMoney(c.premioCents)} · ${c.sorteiosPorMes} sorteio(s)/mês`;
@@ -2904,66 +2903,60 @@ function renderTela(tela){
   if(tela==='clientes') renderClientes();
 }
 
-// ---- Resumo: dinheiro que entrou e saiu, mês a mês (pela data do dinheiro) ----
-let resumoMes = null;
-const NOMES_MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-function ymAtual(){ return hojeISO().slice(0,7); }
-function ymSoma(ym,d){ let [a,m]=ym.split('-').map(Number); m+=d; while(m>12){m-=12;a++;} while(m<1){m+=12;a--;} return a+'-'+String(m).padStart(2,'0'); }
-function ymLabel(ym){ const [a,m]=ym.split('-').map(Number); return NOMES_MES[m-1]+' de '+a; }
-function fluxoPorMes(){
-  const f = {};
-  const g = ym => f[ym] || (f[ym] = {linEnt:0, marEnt:0, conEnt:0, forSai:0, marSai:0, preSai:0});
-  const vendaIds = new Set(S.vendas.map(v=>v.id)), pedIds = new Set(S.pedidos.map(p=>p.id));
-  S.pagamentos.forEach(p=>{
-    if(!p.data) return;
-    if(vendaIds.has(p.vendaId)) g(p.data.slice(0,7)).linEnt += p.valorCents;
-    else if(pedIds.has(p.vendaId)) g(p.data.slice(0,7)).marEnt += p.valorCents;
-  });
-  S.consorcioPgtos.forEach(p=>{ if(p.data) g(p.data.slice(0,7)).conEnt += p.valorCents; });
-  S.contas.forEach(c=>{ if(c.pago && c.dataPagamento) g(c.dataPagamento.slice(0,7)).marSai += c.valorCents; });
-  S.lotes.forEach(l=>{ if(l.status==='fechado' && l.fechamento && l.fechamento.dataFechamentoReal) g(l.fechamento.dataFechamentoReal.slice(0,7)).forSai += (l.fechamento.valorPagoFornecedorCents||0); });
-  S.sorteios.forEach(s=>{ const c=S.consorcios.find(x=>x.id===s.consorcioId); if(c && s.data) g(s.data.slice(0,7)).preSai += custoSorteio(c,s); });
-  return f;
-}
-const fEnt = x => x ? x.linEnt+x.marEnt+x.conEnt : 0;
-const fSai = x => x ? x.forSai+x.marSai+x.preSai : 0;
-function mudarMesResumo(d){
-  const novo = ymSoma(resumoMes||ymAtual(), d);
-  if(novo>ymAtual()) return;
-  resumoMes = novo; renderResumo();
-}
-function irParaMesResumo(ym){ resumoMes = ym; renderResumo(); window.scrollTo({top:0,behavior:'smooth'}); }
+// ---- Resumo: um cartão por lote, por marca e por consórcio; encerrados arquivados ----
+let resumoAno = null;
+function mudarAnoResumo(d){ const n=(resumoAno||new Date().getFullYear())+d; if(n>new Date().getFullYear()) return; resumoAno=n; renderResumo(); }
 function renderResumo(){
-  if(!resumoMes) resumoMes = ymAtual();
-  const f = fluxoPorMes(), x = f[resumoMes];
-  const ent = fEnt(x), sai = fSai(x), sobrou = ent - sai;
-  document.getElementById('rm-label').textContent = ymLabel(resumoMes);
-  document.getElementById('rm-prox').disabled = resumoMes>=ymAtual();
-  const so = document.getElementById('rm-sobrou');
-  so.textContent = formatMoney(sobrou);
-  so.style.color = sobrou<0 ? 'var(--danger)' : 'var(--ok)';
-  const ant = ymSoma(resumoMes,-1), xa = f[ant];
-  document.getElementById('rm-compara').textContent = xa ? (ymLabel(ant).split(' ')[0]+': '+formatMoney(fEnt(xa)-fSai(xa))) : '';
-  document.getElementById('rm-entrou').textContent = formatMoney(ent);
-  document.getElementById('rm-saiu').textContent = formatMoney(sai);
-  const L = (t,v,cor)=> v ? `<div class="linha-fluxo"><span>${t}</span><span style="color:${cor}">${formatMoney(v)}</span></div>` : '';
-  const det = x ? (
-    L('Entrou · Lingerie', x.linEnt,'var(--ok)') + L('Entrou · Pedidos de marcas', x.marEnt,'var(--ok)') + L('Entrou · Consórcio', x.conEnt,'var(--ok)') +
-    L('Saiu · Fornecedor da lingerie', x.forSai,'var(--danger)') + L('Saiu · Contas das marcas', x.marSai,'var(--danger)') + L('Saiu · Prêmios do consórcio', x.preSai,'var(--danger)')) : '';
-  document.getElementById('rm-detalhe').innerHTML = det || '<span style="color:var(--text2)">Nada entrou nem saiu neste mês.</span>';
+  if(!resumoAno) resumoAno = new Date().getFullYear();
+  const linha = (t,v,cor)=>`<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b${cor?' style="color:'+cor+'"':''}>${v}</b></div>`;
+  // Lingerie
+  const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(l=>{
+    const dev = l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
+    const devTxt = dev===null ? '' : dev<0 ? `devolução venceu há ${-dev} dia(s)` : dev===0 ? 'devolução hoje' : `devolução em ${dev} dia(s)`;
+    return `<div class="lote-card" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(l.nome)}</span><span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span></div>
+      ${linha('Vendeu', formatMoney(valorVendidoLote(l.id)))}${linha('Já recebeu', formatMoney(recebidoLote(l.id)))}${linha('Falta receber', formatMoney(aReceberLote(l.id)))}${linha('Pagar ao fornecedor', formatMoney(valorPagarFornecedorLote(l.id)))}${linha('Fica para ela', formatMoney(lucroLote(l.id)),'var(--ok)')}
+      ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
+    </div>`;
+  }).join('') : '<div class="empty-sm">Nenhum lote aberto. Em Lingerie você cria um novo.</div>';
 
-  const pedAReceber = S.pedidos.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
-  document.getElementById('ra-receber').textContent = formatMoney(totalAReceberGeral() + pedAReceber);
-  document.getElementById('ra-pagar').textContent = formatMoney(totalAPagarFornecedorGeral() + totalContasAbertas());
+  // Marcas
+  document.getElementById('rs-ano').textContent = resumoAno;
+  document.getElementById('rs-ano-prox').disabled = resumoAno>=new Date().getFullYear();
+  const cardsM = S.marcas.map(m=>{
+    const ps = S.pedidos.filter(p=>p.marcaId===m.id);
+    if(!ps.length) return '';
+    const falta = ps.filter(p=>!p.compraId && p.status!=='entregue').length;
+    const entregar = ps.filter(p=>p.compraId && p.status!=='entregue').length;
+    const receber = ps.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
+    const lucro = ps.filter(p=>(p.data||'').slice(0,4)==String(resumoAno)).reduce((s,p)=>s+lucroPedido(p),0);
+    return `<div class="lote-card" onclick="go('pedidos')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)}</span></div>
+      ${linha('Falta pedir à marca', falta)}${linha('A entregar às clientes', entregar)}${linha('Clientes ainda devem', formatMoney(receber))}${linha('Lucro em '+resumoAno, formatMoney(lucro),'var(--ok)')}
+    </div>`;
+  }).join('');
+  document.getElementById('rs-marcas').innerHTML = cardsM || '<div class="empty-sm">Quando lançar um pedido de marca, o cartão dela aparece aqui.</div>';
 
-  const meses = Object.keys(f).sort().reverse();
-  document.getElementById('rh-lista').innerHTML = meses.length ? meses.slice(0,12).map(ym=>{
-    const e=fEnt(f[ym]), s=fSai(f[ym]), r=e-s;
-    return `<div class="hist-linha" onclick="irParaMesResumo('${ym}')"><div><b style="text-transform:capitalize">${ymLabel(ym)}</b><small>entrou ${formatMoney(e)} · saiu ${formatMoney(s)}</small></div><b style="color:${r<0?'var(--danger)':'var(--ok)'}">${formatMoney(r)}</b></div>`;
-  }).join('') : '<div class="empty-sm">Quando entrar ou sair dinheiro, os meses aparecem aqui.</div>';
-  const te = meses.reduce((s,ym)=>s+fEnt(f[ym]),0), ts = meses.reduce((s,ym)=>s+fSai(f[ym]),0);
-  document.getElementById('rh-total').innerHTML =
-    `<div class="linha-fluxo"><span>Entrou</span><b>${formatMoney(te)}</b></div><div class="linha-fluxo"><span>Saiu</span><b>${formatMoney(ts)}</b></div><div class="linha-fluxo"><span>Sobrou</span><b>${formatMoney(te-ts)}</b></div>`;
+  // Consórcios
+  const ativos = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
+  const cardCons = c=>{
+    const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
+    return `<div class="lote-card" onclick="abrirDetalheConsorcio('${c.id}')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
+      ${linha('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linha('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linha('Caixa', formatMoney(cx.resultado),'var(--ok)')}
+    </div>`;
+  };
+  document.getElementById('rs-consorcios').innerHTML = ativos.length ? ativos.map(cardCons).join('') : '<div class="empty-sm">Nenhum consórcio em andamento.</div>';
+
+  // Encerrados
+  const lotesEnc = S.lotes.filter(l=>l.status==='fechado').sort((a,b)=>b.criadoEm-a.criadoEm);
+  const consEnc = S.consorcios.filter(c=>c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('rs-enc-n').textContent = (lotesEnc.length+consEnc.length) ? '('+(lotesEnc.length+consEnc.length)+')' : '';
+  document.getElementById('rs-encerrados').innerHTML = (lotesEnc.length||consEnc.length)
+    ? lotesEnc.map(l=>`<div class="hist-linha" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)"><div><b>${escapeHtml(l.nome)}</b><small>Lingerie · vendeu ${formatMoney(valorVendidoLote(l.id))}</small></div><b style="color:var(--ok)">${formatMoney(lucroLote(l.id))}</b></div>`).join('')
+      + consEnc.map(c=>`<div class="hist-linha" onclick="abrirDetalheConsorcio('${c.id}')"><div><b>${escapeHtml(c.nome)}</b><small>Consórcio · ${c.duracaoMeses} meses</small></div><b style="color:var(--ok)">${formatMoney(caixaConsorcio(c).resultado)}</b></div>`).join('')
+    : '<div class="empty-sm">Lotes devolvidos e consórcios encerrados ficam guardados aqui.</div>';
   renderResumoGeral();
 }
 
@@ -2977,9 +2970,9 @@ function renderResumoGeral(){
   const prox = S.contas.filter(c=>!c.pago && !contaAtrasada(c) && diasAte(c.vencimento)<=7);
   if(prox.length) add('warn', `<b>${prox.length} conta(s) vencem em até 7 dias</b> · ${formatMoney(prox.reduce((s,c)=>s+c.valorCents,0))}`, 'contas');
   // consórcios
-  const atrasosCons = S.consorcios.reduce((s,c)=>s+totalAtrasosConsorcio(c),0);
+  const atrasosCons = S.consorcios.filter(c=>!c.encerrado).reduce((s,c)=>s+totalAtrasosConsorcio(c),0);
   if(atrasosCons) add('danger', `<b>${atrasosCons} mensalidade(s) de consórcio em atraso</b>`, 'consorcios');
-  const premiosPend = S.sorteios.filter(x=>!x.entregue).length;
+  const premiosPend = S.sorteios.filter(x=>!x.entregue && !(S.consorcios.find(c=>c.id===x.consorcioId)||{}).encerrado).length;
   if(premiosPend) add('warn', `<b>${premiosPend} prêmio(s) de consórcio</b> a entregar`, 'consorcios');
   // pedidos de clientes
   const faltaPedir = S.pedidos.filter(p=>!p.compraId && p.status!=='entregue').length;
