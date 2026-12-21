@@ -336,20 +336,19 @@ label.btn{display:flex}
     <div id="cs-info" style="font-size:12px;color:var(--text2);margin:-4px 0 12px"></div>
     <div id="cs-caixa" style="display:flex;gap:8px"></div>
 
-    <div id="cs-mes-nav" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
-      <button type="button" onclick="mudarMesConsorcio(-1)" aria-label="Mês anterior" style="width:44px;height:36px;border:none;background:none;font-size:26px;line-height:1;color:var(--text2);cursor:pointer">‹</button>
-      <div style="text-align:center"><b id="cs-mes-titulo"></b><span id="cs-mes-venc" style="font-size:13px;color:var(--text2)"></span></div>
-      <button type="button" onclick="mudarMesConsorcio(1)" aria-label="Próximo mês" style="width:44px;height:36px;border:none;background:none;font-size:26px;line-height:1;color:var(--text2);cursor:pointer">›</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
+      <div id="cs-mes-nav" style="display:flex;align-items:center;min-width:0">
+        <button type="button" onclick="mudarMesConsorcio(-1)" aria-label="Mês anterior" style="width:34px;height:40px;border:none;background:none;font-size:28px;line-height:1;color:var(--text2);cursor:pointer;padding:0">‹</button>
+        <div style="min-width:0"><div id="cs-mes-titulo" style="font-size:17px;font-weight:700;line-height:1.2"></div><div id="cs-mes-venc" style="font-size:12px;color:var(--text2);margin-top:1px;white-space:nowrap"></div></div>
+        <button type="button" onclick="mudarMesConsorcio(1)" aria-label="Próximo mês" style="width:34px;height:40px;border:none;background:none;font-size:28px;line-height:1;color:var(--text2);cursor:pointer;padding:0">›</button>
+      </div>
+      <button class="btn btn-sm btn-ghost" style="width:auto;flex:none" onclick="marcarTodosPagosMes()">Marcar todos</button>
     </div>
-
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
-      <div class="slabel" style="margin:0" id="cs-mens-titulo">Participantes</div>
-      <button class="btn btn-sm btn-ghost" style="width:auto" onclick="marcarTodosPagosMes()">Marcar todos</button>
-    </div>
+    <div style="height:8px"></div>
     <div id="cs-mensalidades"></div>
 
     <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:4px">
-      <div class="slabel" id="cs-sorteios-titulo">Sorteio do mês</div>
+      <div class="slabel" id="cs-sorteios-titulo" style="font-size:16px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--text);margin:12px 0 8px">Sorteio do mês</div>
       <div id="cs-sorteios"></div>
       <span id="cd-btn-encerrar" style="display:none"></span>
       <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
@@ -880,7 +879,11 @@ label.btn{display:flex}
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <div>
+        <div class="slabel">Participantes</div>
+        <input type="number" id="pc-vagas" class="field-input" min="1" max="200">
+      </div>
       <div>
         <div class="slabel">Sorteios/mês</div>
         <input type="number" id="pc-sorteios" class="field-input" min="1" max="20">
@@ -2274,6 +2277,7 @@ function preencherSelectMarcaConsorcio(marcaId){
   sel.innerHTML = S.marcas.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('');
   if(marcaId && marca(marcaId)) sel.value = marcaId;
 }
+function vagasConsorcio(c){ return c.vagas || Math.max(c.duracaoMeses, c.participantes.length); }
 function abrirNovoConsorcio(){
   consorcioEditId = null;
   document.getElementById('pc-titulo').textContent = 'Novo consórcio';
@@ -2281,6 +2285,7 @@ function abrirNovoConsorcio(){
   setDinheiro('pc-mensalidade', 10000);
   setDinheiro('pc-premio', 100000);
   document.getElementById('pc-duracao').value = 10;
+  document.getElementById('pc-vagas').value = 10;
   document.getElementById('pc-inicio').value = hojeISO();
   aoMudarMarcaConsorcio();
   openModal('modal-consorcio');
@@ -2295,6 +2300,7 @@ function editarConsorcioAtual(){
   setDinheiro('pc-premio', c.premioCents);
   document.getElementById('pc-sorteios').value = c.sorteiosPorMes;
   document.getElementById('pc-duracao').value = c.duracaoMeses;
+  document.getElementById('pc-vagas').value = vagasConsorcio(c);
   document.getElementById('pc-margem').value = c.margemPercentual!=null ? c.margemPercentual : '';
   document.getElementById('pc-inicio').value = c.inicio;
   atualizarCustoPremioInfo();
@@ -2311,9 +2317,13 @@ function salvarConsorcio(){
   const duracaoMeses = parseInt(document.getElementById('pc-duracao').value||'0',10);
   if(sorteiosPorMes<1){ toast('Informe quantos sorteios por mês'); return; }
   if(duracaoMeses<1){ toast('Informe a duração em meses'); return; }
+  const vagas = parseInt(document.getElementById('pc-vagas').value||'0',10);
+  if(vagas<1){ toast('Informe quantos participantes'); return; }
+  const jaTem = consorcioEditId ? consorcio(consorcioEditId).participantes.filter(p=>!p.desistiu).length : 0;
+  if(vagas<jaTem){ toast('Já tem '+jaTem+' participantes. Remova alguém antes de diminuir.'); return; }
   const margem = parseFloat(document.getElementById('pc-margem').value);
   const dados = {
-    nome, marcaId, mensalidadeCents, premioCents, sorteiosPorMes, duracaoMeses,
+    nome, marcaId, mensalidadeCents, premioCents, sorteiosPorMes, duracaoMeses, vagas,
     margemPercentual: isNaN(margem) ? null : margem,
     inicio: document.getElementById('pc-inicio').value || hojeISO()
   };
@@ -2382,13 +2392,12 @@ function renderConsorcioDetalhe(){
 
   const venc = vencimentoMes(c, mesVisto);
   document.getElementById('cs-mes-titulo').textContent = `Mês ${mesVisto} de ${c.duracaoMeses}`;
-  document.getElementById('cs-mes-venc').textContent = ' · vence ' + formatDate(venc).slice(0,5);
 
   const ativos = c.participantes.filter(p=>!p.desistiu);
   const desist = c.participantes.filter(p=>p.desistiu);
   const pagos = ativos.filter(p=>pgtoConsorcio(c,p.id,mesVisto)).length;
   document.querySelector('#screen-consorcio [onclick="marcarTodosPagosMes()"]').style.display = ativos.length ? '' : 'none';
-  document.getElementById('cs-mens-titulo').textContent = ativos.length ? `Participantes · ${pagos} de ${ativos.length} pagaram` : 'Participantes';
+  document.getElementById('cs-mes-venc').textContent = `vence ${formatDate(venc).slice(0,5)}` + (ativos.length ? ` · ${pagos} de ${ativos.length} pagaram` : '');
   const sorteadas = sorteiosDoConsorcio(c);
   const pill = (pago)=> pago
     ? 'background:var(--ok-bg);color:var(--ok);border:1.5px solid var(--ok)'
@@ -2414,7 +2423,7 @@ function renderConsorcioDetalhe(){
   };
   const cartinhaDesist = p=>`<div onclick="abrirOpcoesParticipante('${p.id}')" style="display:flex;align-items:center;min-width:0;height:38px;padding:0 12px;border:1.5px dashed var(--border);border-radius:19px;opacity:.55;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))} · desistiu</div>`;
   document.getElementById('cs-mensalidades').innerHTML = (ativos.length || desist.length)
-    ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${ativos.map(cartinha).join('')}${desist.map(cartinhaDesist).join('')}<button type="button" onclick="abrirAddParticipante()" style="height:38px;border:1.5px dashed var(--border);border-radius:19px;background:none;color:var(--text2);font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer">＋ Adicionar</button></div>`
+    ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${ativos.map(cartinha).join('')}${desist.map(cartinhaDesist).join('')}${ativos.length<vagasConsorcio(c)?'<button type="button" onclick="abrirAddParticipante()" style="height:38px;border:1.5px dashed var(--border);border-radius:19px;background:none;color:var(--text2);font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer">＋ Adicionar</button>':''}</div>`
     : '<div style="text-align:center;padding:14px 0 4px"><div style="font-size:14px;color:var(--text2);margin-bottom:10px">Quem participa deste consórcio?</div><button type="button" class="btn btn-primary" onclick="abrirAddParticipante()">＋ Adicionar participante</button></div>';
 
   // Premiada(s) do mês que está aberto, uma linha por sorteio. (As anteriores já aparecem com 🏆 na lista de participantes.)
@@ -2466,9 +2475,11 @@ function adicionarParticipante(clienteId){
   const cid = clienteId || document.getElementById('cs-add-cliente').value;
   if(!cid){ toast('Escolha a cliente na lista'); return; }
   if(c.participantes.some(p=>p.clienteId===cid)) return;
+  if(c.participantes.filter(p=>!p.desistiu).length >= vagasConsorcio(c)){ toast('O consórcio já está completo. Aumente os participantes em ✏️ Editar.'); return; }
   c.participantes.push({ id:uid(), clienteId:cid });
   salvar();
   toast('Participante adicionada');
+  if(c.participantes.filter(p=>!p.desistiu).length >= vagasConsorcio(c)) closeModal('modal-add-participante');
   renderConsorcioDetalhe();
   renderTelaAtual();
 }
