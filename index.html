@@ -336,7 +336,7 @@ label.btn{display:flex}
     <div id="cs-info" style="font-size:12px;color:var(--text2);margin:-4px 0 12px"></div>
     <div id="cs-caixa" style="display:flex;gap:8px"></div>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+    <div id="cs-mes-nav" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
       <button type="button" onclick="mudarMesConsorcio(-1)" aria-label="Mês anterior" style="width:44px;height:36px;border:none;background:none;font-size:26px;line-height:1;color:var(--text2);cursor:pointer">‹</button>
       <div style="text-align:center"><b id="cs-mes-titulo"></b><span id="cs-mes-venc" style="font-size:13px;color:var(--text2)"></span></div>
       <button type="button" onclick="mudarMesConsorcio(1)" aria-label="Próximo mês" style="width:44px;height:36px;border:none;background:none;font-size:26px;line-height:1;color:var(--text2);cursor:pointer">›</button>
@@ -347,19 +347,13 @@ label.btn{display:flex}
       <button class="btn btn-sm btn-ghost" style="width:auto" onclick="marcarTodosPagosMes()">Marcar todos</button>
     </div>
     <div id="cs-mensalidades"></div>
-    <details class="mt8"><summary style="font-size:14px;color:var(--text2);cursor:pointer;padding:6px 2px">＋ Adicionar participante</summary>
-      <div style="display:flex;gap:8px;margin-top:6px">
-        <select id="cs-add-cliente" class="field-select" data-busca="consorcio" style="flex:1"></select>
-        <button type="button" class="btn btn-sm" onclick="adicionarParticipante()" style="align-self:flex-start;height:42px">Adicionar</button>
-      </div>
-    </details>
 
     <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:4px">
       <div class="slabel" id="cs-sorteios-titulo">Sorteio do mês</div>
       <div id="cs-sorteios"></div>
       <span id="cd-btn-encerrar" style="display:none"></span>
       <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
-      <div style="text-align:center;margin-top:10px"><a href="#" onclick="abrirSorteioManual();return false" style="font-size:13px;color:var(--text2)">Já sorteou fora do app? Registrar sorteio</a></div>
+      <div id="cs-link-manual" style="text-align:center;margin-top:10px"><a href="#" onclick="abrirSorteioManual();return false" style="font-size:13px;color:var(--text2)">Já sorteou fora do app? Registrar sorteio</a></div>
     </div>
   </div>
 
@@ -906,6 +900,18 @@ label.btn{display:flex}
     <input type="date" id="pc-inicio" class="field-input">
 
     <button class="btn btn-primary mt16" onclick="salvarConsorcio()">💾 Salvar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-participante">
+  <div class="modal" style="min-height:360px">
+    <button class="modal-close" onclick="closeModal('modal-add-participante')" aria-label="Fechar">✕</button>
+    <div class="modal-title">Adicionar participante</div>
+    <div style="display:flex;gap:8px;margin-top:6px">
+      <select id="cs-add-cliente" class="field-select" data-busca="consorcio" style="flex:1"></select>
+      <button type="button" class="btn btn-sm" onclick="adicionarParticipante()" style="align-self:flex-start;height:42px">Adicionar</button>
+    </div>
+    <div id="cs-add-aviso" style="display:none;font-size:12px;color:var(--text2);margin-top:10px;line-height:1.4">Quem entra agora fica com os meses já vencidos em atraso.</div>
   </div>
 </div>
 
@@ -2347,6 +2353,17 @@ function abrirDetalheConsorcio(id){
   go('consorcio');
   window.scrollTo(0,0);
 }
+// Arrastar para o lado troca o mês (só movimento lateral claro, para não confundir com rolar a tela)
+(function(){
+  let x0=0,y0=0,ativo=false;
+  const ini=e=>{ const t=e.touches[0]; x0=t.clientX; y0=t.clientY; ativo=true; };
+  const fim=e=>{
+    if(!ativo) return; ativo=false;
+    const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0;
+    if(Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*2) mudarMesConsorcio(dx<0?1:-1);
+  };
+  ['cs-mensalidades','cs-mes-nav'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('touchstart',ini,{passive:true}); el.addEventListener('touchend',fim,{passive:true}); } });
+})();
 function mudarMesConsorcio(delta){
   const c = consorcio(consorcioAtualId);
   mesVisto = Math.min(c.duracaoMeses, Math.max(1, mesVisto+delta));
@@ -2370,6 +2387,7 @@ function renderConsorcioDetalhe(){
   const ativos = c.participantes.filter(p=>!p.desistiu);
   const desist = c.participantes.filter(p=>p.desistiu);
   const pagos = ativos.filter(p=>pgtoConsorcio(c,p.id,mesVisto)).length;
+  document.querySelector('#screen-consorcio [onclick="marcarTodosPagosMes()"]').style.display = ativos.length ? '' : 'none';
   document.getElementById('cs-mens-titulo').textContent = ativos.length ? `Participantes · ${pagos} de ${ativos.length} pagaram` : 'Participantes';
   const sorteadas = sorteiosDoConsorcio(c);
   const pill = (pago)=> pago
@@ -2396,8 +2414,8 @@ function renderConsorcioDetalhe(){
   };
   const cartinhaDesist = p=>`<div onclick="abrirOpcoesParticipante('${p.id}')" style="display:flex;align-items:center;min-width:0;height:38px;padding:0 12px;border:1.5px dashed var(--border);border-radius:19px;opacity:.55;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))} · desistiu</div>`;
   document.getElementById('cs-mensalidades').innerHTML = (ativos.length || desist.length)
-    ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${ativos.map(cartinha).join('')}${desist.map(cartinhaDesist).join('')}</div>`
-    : '<div class="empty-sm">Adicione os participantes abaixo</div>';
+    ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${ativos.map(cartinha).join('')}${desist.map(cartinhaDesist).join('')}<button type="button" onclick="abrirAddParticipante()" style="height:38px;border:1.5px dashed var(--border);border-radius:19px;background:none;color:var(--text2);font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer">＋ Adicionar</button></div>`
+    : '<div style="text-align:center;padding:14px 0 4px"><div style="font-size:14px;color:var(--text2);margin-bottom:10px">Quem participa deste consórcio?</div><button type="button" class="btn btn-primary" onclick="abrirAddParticipante()">＋ Adicionar participante</button></div>';
 
   // Premiada(s) do mês que está aberto, uma linha por sorteio. (As anteriores já aparecem com 🏆 na lista de participantes.)
   const feitos = sorteiosDoMes(c, mesVisto);
@@ -2423,7 +2441,8 @@ function renderConsorcioDetalhe(){
     : '';
   const btn = document.getElementById('cs-btn-sortear');
   const eleg = elegiveisSorteio(c).length;
-  if(feitos.length >= c.sorteiosPorMes){ btn.style.display='none'; }
+  document.getElementById('cs-link-manual').style.display = c.participantes.length ? '' : 'none';
+  if(feitos.length >= c.sorteiosPorMes || !c.participantes.length){ btn.style.display='none'; }
   else {
     btn.style.display='block';
     btn.disabled = eleg===0;
@@ -2437,6 +2456,11 @@ function renderConsorcioDetalhe(){
   sel.innerHTML = '<option value="">Escolha a cliente</option>' + disponiveis.map(x=>`<option value="${x.id}">${escapeHtml(x.nome)}</option>`).join('');
   if(disponiveis.some(x=>x.id===anterior)) sel.value = anterior;
 }
+function abrirAddParticipante(){
+  const c = consorcio(consorcioAtualId);
+  document.getElementById('cs-add-aviso').style.display = (c.participantes.length && vencimentoMes(c,1) < hojeISO()) ? 'block' : 'none';
+  openModal('modal-add-participante');
+}
 function adicionarParticipante(clienteId){
   const c = consorcio(consorcioAtualId);
   const cid = clienteId || document.getElementById('cs-add-cliente').value;
@@ -2444,6 +2468,7 @@ function adicionarParticipante(clienteId){
   if(c.participantes.some(p=>p.clienteId===cid)) return;
   c.participantes.push({ id:uid(), clienteId:cid });
   salvar();
+  toast('Participante adicionada');
   renderConsorcioDetalhe();
   renderTelaAtual();
 }
