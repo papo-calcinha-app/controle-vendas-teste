@@ -55,7 +55,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .btn-help{background:none;border:none;font-size:18px;cursor:pointer;color:var(--text)}
 /* Barra de abas fica no rodape (padrao de app mobile) em vez de colada no
    cabecalho -- duas barras fixas empilhadas no topo pesavam visualmente. */
-.nav{display:flex;border-top:.5px solid var(--border);background:var(--bg);position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;z-index:20;overflow-x:auto;padding-bottom:env(safe-area-inset-bottom,0)}
+.nav{display:flex;border-top:.5px solid var(--border);background:var(--bg);position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;z-index:20;overflow:visible;padding-bottom:env(safe-area-inset-bottom,0)}
+.nav .nav-venda{color:var(--primary);font-weight:600}
+.nav .nav-venda .nv-circulo{width:52px;height:52px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-24px;margin-bottom:1px;border:3px solid var(--bg);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.nav .nav-venda:active .nv-circulo{opacity:.8}
+.nav .nav-venda .nv-circulo svg{width:24px;height:24px}
 .nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;padding:8px 0;font-size:10px;color:var(--text2);font-family:inherit;cursor:pointer}
 .nav button .ni{font-size:18px}
 .nav button.active{color:var(--primary);font-weight:600}
@@ -219,11 +223,11 @@ label.btn{display:flex}
   <div id="sync-status" style="font-size:11px;color:var(--text2);margin-top:2px"></div>
 </div>
 
-<button class="fab-venda" id="fab-venda" onclick="abrirNovaVenda()"><svg class="icon"><use href="#i-plus"/></svg> Nova venda</button>
 
 <nav class="nav">
   <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
   <button id="tab-pedidos" onclick="marcaSel=null;go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Produtos</button>
+  <button class="nav-venda" onclick="abrirNovaVenda()" aria-label="Nova venda"><span class="nv-circulo"><svg class="icon"><use href="#i-plus"/></svg></span>Nova venda</button>
   <button id="tab-consorcios" onclick="go('consorcios')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-gift"/></svg></span>Consórcio</button>
   <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
 </nav>
@@ -305,7 +309,7 @@ label.btn{display:flex}
     <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="go('lotes')">‹ Lotes</button>
     <h2 class="screen-title">Lançar venda</h2>
     <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
-      Nenhum lote aberto. Cadastre um lote na aba <b>Lotes</b> antes de lançar vendas.
+      Nenhum lote aberto. Cadastre um lote em <b>Produtos › Morena Lingerie</b> antes de lançar vendas.
     </div>
     <div id="lancar-form">
       <div class="slabel">Lote ativo</div>
@@ -2973,8 +2977,6 @@ function escolherNovaVenda(id){
 
 function go(tela){
   telaAtual = tela;
-  const fab = document.getElementById('fab-venda');
-  if(fab) fab.style.display = (tela==='config' || tela==='lancar') ? 'none' : 'flex';
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('screen-'+tela).classList.add('active');
@@ -3016,7 +3018,7 @@ function renderResumo(){
       ${linha('Vendeu', formatMoney(valorVendidoLote(l.id)))}${linha('Já recebeu', formatMoney(recebidoLote(l.id)))}${linha('Falta receber', formatMoney(aReceberLote(l.id)))}${linha('Pagar ao fornecedor', formatMoney(valorPagarFornecedorLote(l.id)))}${linha('Fica para ela', formatMoney(lucroLote(l.id)),'var(--ok)')}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
     </div>`;
-  }).join('') : '<div class="empty-sm">Nenhum lote aberto. Em Lingerie você cria um novo.</div>';
+  }).join('') : '<div class="empty-sm">Nenhum lote aberto. Em Produtos › Morena Lingerie você cria um novo.</div>';
 
   // Marcas
   document.getElementById('rs-ano').textContent = resumoAno;
