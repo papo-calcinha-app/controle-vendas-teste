@@ -3227,6 +3227,26 @@ function dadosCompra(c){
     lucro: ps.reduce((s,p)=>s+lucroPedido(p),0)
   };
 }
+// Cartões de ciclo: o mesmo desenho para aberto e encerrado
+function cardLote(l){
+  const enc = l.status==='fechado';
+  const dev = !enc && l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
+  const devTxt = dev===null ? '' : dev<0 ? `devolução venceu há ${-dev} dia(s)` : dev===0 ? 'devolução hoje' : `devolução em ${dev} dia(s)`;
+  return `<div class="lote-card" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)">
+      <div class="vc-top"><span class="vc-nome">Morena Lingerie · ${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span>`}</div>
+      ${linhasProduto(dadosLingerie([l]))}
+      ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
+    </div>`;
+}
+function cardCompra(c){
+  const m = marca(c.marcaId); if(!m) return '';
+  const enc = c.status==='finalizado';
+  const aEntregar = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
+  return `<div class="lote-card" onclick="abrirEditarCompra('${c.id}')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)} · Pedido de ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
+      ${linhasProduto(dadosCompra(c))}
+    </div>`;
+}
 // ---- Resumo: um cartão por lote, por marca e por consórcio; encerrados arquivados ----
 let resumoAno = null;
 function mudarAnoResumo(d){ const n=(resumoAno||new Date().getFullYear())+d; if(n>new Date().getFullYear()) return; resumoAno=n; renderResumo(); }
@@ -3247,27 +3267,12 @@ function renderResumo(){
   }
   // Lingerie
   const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
-  document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(l=>{
-    const dev = l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
-    const devTxt = dev===null ? '' : dev<0 ? `devolução venceu há ${-dev} dia(s)` : dev===0 ? 'devolução hoje' : `devolução em ${dev} dia(s)`;
-    return `<div class="lote-card" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)">
-      <div class="vc-top"><span class="vc-nome">Morena Lingerie · ${escapeHtml(l.nome)}</span><span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span></div>
-      ${linhasProduto(dadosLingerie([l]))}
-      ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
-    </div>`;
-  }).join('') : '<div class="vc-info" style="margin-bottom:8px">Morena Lingerie: nenhum lote aberto. Crie um em Produtos › Morena Lingerie.</div>';
+  document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(cardLote).join('') : '<div class="vc-info" style="margin-bottom:8px">Morena Lingerie: nenhum lote aberto. Crie um em Produtos › Morena Lingerie.</div>';
 
   // Marcas
   document.getElementById('rs-ano').textContent = resumoAno;
   document.getElementById('rs-ano-prox').disabled = resumoAno>=new Date().getFullYear();
-  const cardsM = S.compras.filter(c=>c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm).map(c=>{
-    const m = marca(c.marcaId); if(!m) return '';
-    const aEntregar = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
-    return `<div class="lote-card" onclick="abrirEditarCompra('${c.id}')">
-      <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)} · Pedido de ${formatDate(c.data).slice(0,5)}</span>${aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:''}</div>
-      ${linhasProduto(dadosCompra(c))}
-    </div>`;
-  }).join('');
+  const cardsM = S.compras.filter(c=>c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm).map(cardCompra).join('');
   document.getElementById('rs-marcas').innerHTML = cardsM || '';
 
   // Consórcios
@@ -3275,7 +3280,7 @@ function renderResumo(){
   const cardCons = c=>{
     const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
     return `<div class="lote-card" onclick="abrirDetalheConsorcio('${c.id}')">
-      <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
       ${linha('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linha('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linha('Caixa', formatMoney(cx.resultado),'var(--ok)')}
     </div>`;
   };
@@ -3288,9 +3293,7 @@ function renderResumo(){
   const totEnc = lotesEnc.length+consEnc.length+pedEnc.length;
   document.getElementById('rs-enc-n').textContent = totEnc ? '('+totEnc+')' : '';
   document.getElementById('rs-encerrados').innerHTML = totEnc
-    ? pedEnc.map(c=>{ const m=marca(c.marcaId), d=dadosCompra(c); return `<div class="hist-linha" onclick="abrirEditarCompra('${c.id}')"><div><b>${m?escapeHtml(m.nome):''} · Pedido de ${formatDate(c.data).slice(0,5)}</b><small>Vendido ${formatMoney(d.vendido)} · Meu lucro ${formatMoney(d.lucro)}</small></div><span style="color:var(--text2)">›</span></div>`; }).join('')
-      + lotesEnc.map(l=>`<div class="hist-linha" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)"><div><b>Morena Lingerie · ${escapeHtml(l.nome)}</b><small>Vendido ${formatMoney(valorVendidoLote(l.id))} · Meu lucro ${formatMoney(lucroLote(l.id))}</small></div><span style="color:var(--text2)">›</span></div>`).join('')
-      + consEnc.map(c=>`<div class="hist-linha" onclick="abrirDetalheConsorcio('${c.id}')"><div><b>${escapeHtml(c.nome)}</b><small>${c.duracaoMeses} meses · Caixa ${formatMoney(caixaConsorcio(c).resultado)}</small></div><span style="color:var(--text2)">›</span></div>`).join('')
+    ? pedEnc.map(cardCompra).join('') + lotesEnc.map(cardLote).join('') + consEnc.map(cardCons).join('')
     : '<div class="empty-sm">Lotes devolvidos, pedidos finalizados e consórcios encerrados ficam guardados aqui.</div>';
   renderResumoGeral();
 }
