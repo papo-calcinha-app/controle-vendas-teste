@@ -126,9 +126,22 @@ details.mais[open]>summary{margin-bottom:4px}
 .grade small{display:block;font-size:11px;color:var(--text2)}
 .grade b{font-size:15px;font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
 #modal-sorteio{align-items:stretch}
+@keyframes piscar{50%{opacity:.2}}
+@keyframes pop{0%{transform:scale(.2);opacity:0}55%{transform:scale(1.3);opacity:1}100%{transform:scale(1)}}
+@keyframes contagem{0%{transform:scale(2.2);opacity:0}25%{transform:scale(1);opacity:1}85%{transform:scale(.9);opacity:1}100%{transform:scale(.6);opacity:0}}
+@keyframes brilho{0%,100%{filter:drop-shadow(0 0 4px #ffd166)}50%{filter:drop-shadow(0 0 16px #f4a261)}}
+.sr-luz{animation:piscar .5s infinite}.sr-luz:nth-child(even){animation-delay:.25s}
+#sr-roda.parada .sr-luz{animation:none;opacity:1}
+#sr-roda.festa .sr-luz{animation:piscar .16s infinite}
+#sr-roda.festa svg{animation:brilho .8s infinite}
+#sr-pont{transition:transform .07s;transform-box:fill-box;transform-origin:50% 0}
+#sr-contagem{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:120px;font-weight:800;color:var(--primary);z-index:3;pointer-events:none}
+#sr-contagem span{animation:contagem .9s ease-out}
+#sr-nome.pop{animation:pop .7s cubic-bezier(.2,1.4,.4,1)}
+.sr-fat{transition:opacity .5s}
 #modal-sorteio .modal{position:relative;max-width:none;height:100dvh;max-height:none;border-radius:0;display:flex;flex-direction:column;justify-content:center;padding:24px 20px calc(28px + env(safe-area-inset-bottom))}
-#modal-sorteio #sr-palco{min-height:42dvh!important;margin:22px 0 16px!important;border-radius:24px!important;border:1.5px solid var(--border)}
-#modal-sorteio #sr-nome{font-size:clamp(44px,14vw,64px)!important;line-height:1.1;margin-top:14px!important}
+#modal-sorteio #sr-palco{position:relative;min-height:46dvh!important;margin:22px 0 16px!important;border-radius:24px!important;border:1.5px solid var(--border)}
+#modal-sorteio #sr-nome{font-size:clamp(34px,10vw,48px)!important;min-height:1.1em;line-height:1.1;margin-top:14px!important}
 #modal-sorteio #sr-rotulo{font-size:16px!important;letter-spacing:.04em;text-transform:uppercase}
 #modal-sorteio #sr-concorrem{justify-content:center}
 #modal-sorteio .modal-title{font-size:20px}
@@ -970,6 +983,8 @@ label.btn{display:flex}
 
     <div id="sr-palco" style="margin:18px 0 6px;padding:18px 10px;border-radius:14px;background:var(--bg2);min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center">
       <div id="sr-rotulo" style="font-size:13px;color:var(--text2)">Toque em Sortear</div>
+      <div id="sr-roda" class="parada" style="margin-top:6px"></div>
+      <div id="sr-contagem"></div>
       <div id="sr-nome" style="font-size:28px;font-weight:800;margin-top:6px;word-break:break-word">🎲</div>
     </div>
 
@@ -2655,17 +2670,21 @@ function lancarConfete(){
   }
   rajada(70, innerWidth*0.2); rajada(70, innerWidth*0.8);
   setTimeout(()=>{ rajada(60, innerWidth*0.5); }, 450);
+  setTimeout(()=>{ rajada(50, innerWidth*0.1); rajada(50, innerWidth*0.9); }, 1000);
+  setTimeout(()=>{ rajada(70, innerWidth*0.5); }, 1700);
+  const chuva = setInterval(()=>{ for(let i=0;i<4;i++) pecas.push({ x:Math.random()*innerWidth, y:-10, vx:(Math.random()-.5)*2, vy:1+Math.random()*3, w:6+Math.random()*6, h:9+Math.random()*7, r:Math.random()*6.28, vr:(Math.random()-.5)*.3, cor:cores[(Math.random()*cores.length)|0], vida:1 }); }, 90);
+  setTimeout(()=>clearInterval(chuva), 3600);
   const inicio = performance.now();
   (function quadro(agora){
     ctx.clearRect(0,0,innerWidth,innerHeight);
     pecas.forEach(p=>{
       p.vy += 0.28; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      if(agora-inicio > 2800) p.vida -= 0.03;
+      if(agora-inicio > 5200) p.vida -= 0.03;
       ctx.save(); ctx.globalAlpha = Math.max(p.vida,0);
       ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle = p.cor;
       ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
     });
-    if(agora-inicio < 4200) confeteAnim = requestAnimationFrame(quadro); else pararConfete();
+    if(agora-inicio < 7000) confeteAnim = requestAnimationFrame(quadro); else pararConfete();
   })(inicio);
 }
 function pararConfete(){
@@ -2674,7 +2693,8 @@ function pararConfete(){
 }
 
 let sorteioTimer = null, sorteioAnimando = false;
-function pararAnimacaoSorteio(){ if(sorteioTimer){ clearTimeout(sorteioTimer); sorteioTimer=null; } sorteioAnimando=false; pararConfete(); }
+let sorteioTicks = [];
+function pararAnimacaoSorteio(){ if(sorteioTimer){ clearTimeout(sorteioTimer); sorteioTimer=null; } sorteioTicks.forEach(clearTimeout); sorteioTicks=[]; sorteioAnimando=false; pararConfete(); }
 function indiceAleatorio(n){
   if(window.crypto && crypto.getRandomValues){ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; }
   return Math.floor(Math.random()*n);
@@ -2697,8 +2717,9 @@ function abrirSorteio(){
   document.getElementById('sr-fora').innerHTML = fora.length ? '<b>Fora do sorteio:</b><br>' + fora.join('<br>') : '';
   atualizarBotaoSom();
   document.getElementById('sr-rotulo').textContent = 'Toque em Sortear';
-  document.getElementById('sr-nome').textContent = '🎲';
+  document.getElementById('sr-nome').textContent = '';
   document.getElementById('sr-nome').style.color = '';
+  montarRoleta(eleg, c);
   document.getElementById('sr-btn-sortear').textContent = '🎲 Sortear';
   document.getElementById('sr-btn-sortear').disabled = false;
   document.getElementById('sr-btn-sortear').style.display = 'block';
@@ -2709,45 +2730,98 @@ function abrirSorteio(){
 }
 // Roleta: os nomes passam rápido e vão desacelerando até parar na sorteada.
 // A sorteada é decidida antes de começar; a animação só revela.
+let roletaRot = 0;
+const ROLETA_COR = ['#FBEAF0','#EEEDFE','#FAEEDA','#E1F5EE','#FAECE7','#E6F1FB','#EAF3DE','#FCEBEB'];
+const ROLETA_BORDA = ['#993556','#534AB7','#854F0B','#0F6E56','#993C1D','#185FA5','#3B6D11','#A32D2D'];
+function montarRoleta(eleg, c){
+  const n = eleg.length, A = 360/n, fs = n<=8 ? 13 : n<=12 ? 11 : 9;
+  let s = '<svg viewBox="-112 -127 224 239" style="width:min(80vw,310px);height:auto"><circle r="106" fill="#fff" stroke="#993556" stroke-width="2"/>';
+  for(let L=0;L<20;L++){ const al=(L*18)*Math.PI/180; s += '<circle class="sr-luz" cx="'+(103*Math.cos(al)).toFixed(1)+'" cy="'+(103*Math.sin(al)).toFixed(1)+'" r="3" fill="'+(L%2?'#ffd166':'#e63946')+'"/>'; }
+  s += '<g id="sr-roda-g" style="transform:rotate(0deg)">';
+  if(n===1){ s += '<circle r="100" fill="'+ROLETA_COR[0]+'" stroke="'+ROLETA_BORDA[0]+'"/>'; }
+  eleg.forEach((p,i)=>{
+    const k = i%8, a1=(i*A-90)*Math.PI/180, a2=((i+1)*A-90)*Math.PI/180, m=((i*A+A/2)-90)*Math.PI/180;
+    const nome = nomeParticipante(c,p.id), curto = nome.length>11 ? nome.slice(0,10)+'…' : nome;
+    const tx=(64*Math.cos(m)).toFixed(1), ty=(64*Math.sin(m)).toFixed(1);
+    if(n>1) s += '<path d="M0 0L'+(100*Math.cos(a1)).toFixed(1)+' '+(100*Math.sin(a1)).toFixed(1)+'A100 100 0 0 1 '+(100*Math.cos(a2)).toFixed(1)+' '+(100*Math.sin(a2)).toFixed(1)+'Z" class="sr-fat" fill="'+ROLETA_COR[k]+'" stroke="'+ROLETA_BORDA[k]+'" stroke-width="1"/>';
+    s += '<text class="sr-fat" x="'+tx+'" y="'+ty+'" font-size="'+fs+'" font-weight="600" fill="'+ROLETA_BORDA[k]+'" text-anchor="middle" dominant-baseline="central" transform="rotate('+(i*A+A/2)+' '+tx+' '+ty+')">'+escapeHtml(curto)+'</text>';
+  });
+  s += '<circle r="12" fill="#993556"/></g><path id="sr-pont" d="M-11 -124L11 -124L0 -96Z" fill="#e63946" stroke="#fff" stroke-width="1.5"/></svg>';
+  const rd = document.getElementById('sr-roda'); rd.innerHTML = s; rd.className = 'parada';
+  roletaRot = 0;
+}
+// A sorteada é decidida antes de girar; a roleta só revela e para com o ponteiro no nome dela.
 function iniciarSorteio(){
   if(sorteioAnimando) return;
   const c = consorcio(consorcioAtualId);
   const eleg = elegiveisSorteio(c);
   if(!eleg.length) return;
-  const vencedora = eleg[indiceAleatorio(eleg.length)].id;
+  const idx = indiceAleatorio(eleg.length), vencedora = eleg[idx].id;
   const nomeEl = document.getElementById('sr-nome');
   const btn = document.getElementById('sr-btn-sortear');
+  const rd = document.getElementById('sr-roda'), cont = document.getElementById('sr-contagem');
   document.getElementById('sr-pos').style.display = 'none';
-  document.getElementById('sr-rotulo').textContent = 'Sorteando…';
-  nomeEl.style.color = '';
+  nomeEl.textContent = ''; nomeEl.style.color = ''; nomeEl.classList.remove('pop');
+  document.querySelectorAll('.sr-fat').forEach(e=>{ e.style.opacity=''; });
+  rd.className = 'parada';
   btn.disabled = true;
-  sorteioAnimando = true;
-  sorteioPick = null;
-  pararConfete();
-  prepararAudio();
+  sorteioAnimando = true; sorteioPick = null;
+  pararConfete(); prepararAudio();
+  const n = eleg.length, A = 360/n;
   const reduzir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const passos = (reduzir || eleg.length===1) ? 1 : 26;
-  let i = 0, ultimo = null;
-  (function passo(){
-    i++;
-    if(i >= passos){
-      sorteioAnimando = false; sorteioTimer = null;
-      sorteioPick = vencedora;
-      nomeEl.textContent = nomeParticipante(c, vencedora);
-      nomeEl.style.color = 'var(--primary)';
-      document.getElementById('sr-rotulo').textContent = '🎉 Sorteada!';
-      btn.style.display = 'none';
-      document.getElementById('sr-wa').style.display = 'flex';
-      if(audioCtx && somLigado()) somFanfarra();
-      lancarConfete();
-      return;
-    }
-    let p; do { p = eleg[indiceAleatorio(eleg.length)].id; } while(eleg.length>1 && p===ultimo);
-    ultimo = p;
-    nomeEl.textContent = nomeParticipante(c, p);
-    if(audioCtx && somLigado()) somTique(i, passos);
-    sorteioTimer = setTimeout(passo, 60 + Math.pow(i/passos, 3)*420);
-  })();
+  const dur = (reduzir || n===1) ? 0 : 6500;
+  const bip = (f)=>{ if(audioCtx && somLigado()) nota(f, 0, 0.18, 'sine', 0.18); };
+  sorteioTicks = [];
+  const girar = ()=>{
+    cont.style.display = 'none';
+    document.getElementById('sr-rotulo').textContent = 'Sorteando…';
+    rd.className = '';
+    const jitter = (indiceAleatorio(1000)/1000 - .5) * A * .6;
+    roletaRot = Math.ceil(roletaRot/360)*360 + 360*6 - (idx*A + A/2) + jitter;
+    const g = document.getElementById('sr-roda-g');
+    g.style.transition = dur ? 'transform '+(dur/1000)+'s cubic-bezier(.08,.72,.04,1)' : 'none';
+    void g.getBoundingClientRect();
+    g.style.transform = 'rotate('+roletaRot+'deg)';
+    const pont = document.getElementById('sr-pont');
+    if(dur){ const TQ = 34; for(let k=1;k<=TQ;k++) sorteioTicks.push(setTimeout(()=>{
+      if(audioCtx && somLigado()) somTique(k, TQ);
+      pont.style.transform = 'rotate(-22deg)'; setTimeout(()=>{ pont.style.transform=''; }, 70);
+    }, dur*Math.pow(k/TQ,1.8))); }
+    sorteioTimer = setTimeout(suspense, dur+150);
+  };
+  // Roda parou: tambor e "E a sorteada é…" antes de revelar
+  const suspense = ()=>{
+    document.getElementById('sr-rotulo').textContent = 'E a sorteada é…';
+    nomeEl.textContent = '❓'; nomeEl.style.color = 'var(--text2)'; nomeEl.classList.remove('pop'); void nomeEl.offsetWidth; nomeEl.classList.add('pop');
+    if(navigator.vibrate) navigator.vibrate([60,40,60,40,60,40,120]);
+    if(audioCtx && somLigado()) for(let k=0;k<18;k++) sorteioTicks.push(setTimeout(()=>nota(95+k*5,0,0.09,'triangle',0.1+k*0.006), k*85));
+    sorteioTimer = setTimeout(revelar, 1700);
+  };
+  const revelar = ()=>{
+    sorteioAnimando = false; sorteioTimer = null; sorteioTicks = [];
+    sorteioPick = vencedora;
+    document.querySelectorAll('.sr-fat').forEach(e=>{ e.style.opacity='.3'; });
+    const fats = document.querySelectorAll('path.sr-fat'); if(fats[idx]) fats[idx].style.opacity='1';
+    document.querySelectorAll('text.sr-fat').forEach((t,k)=>{ if(k===idx) t.style.opacity='1'; });
+    rd.className = 'festa';
+    nomeEl.textContent = nomeParticipante(c, vencedora);
+    nomeEl.style.color = 'var(--primary)';
+    void nomeEl.offsetWidth; nomeEl.classList.add('pop');
+    const rot = document.getElementById('sr-rotulo');
+    rot.textContent = '🎉 SORTEADA! 🎉'; rot.style.fontWeight = '800'; rot.style.color = 'var(--primary)';
+    btn.style.display = 'none';
+    document.getElementById('sr-wa').style.display = 'flex';
+    if(navigator.vibrate) navigator.vibrate([120,60,120,60,260]);
+    if(audioCtx && somLigado()){ somFanfarra(); sorteioTicks.push(setTimeout(somFanfarra, 1300)); }
+    lancarConfete();
+  };
+  document.getElementById('sr-rotulo').style.fontWeight = ''; document.getElementById('sr-rotulo').style.color = '';
+  if(dur){
+    document.getElementById('sr-rotulo').textContent = 'Preparados?';
+    cont.style.display = 'flex';
+    [3,2,1].forEach((num,k)=>sorteioTicks.push(setTimeout(()=>{ cont.innerHTML = '<span>'+num+'</span>'; bip(440+k*110); }, k*800)));
+    sorteioTicks.push(setTimeout(()=>{ bip(880); girar(); }, 2400));
+  } else girar();
 }
 function sortearDeNovo(){ iniciarSorteio(); }
 function cancelarSorteio(){
