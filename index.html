@@ -111,6 +111,16 @@ details.mais[open]>summary{margin-bottom:4px}
 .fv{font-weight:600;font-size:13px;text-align:right}
 .total-bar{background:var(--bg2);border-radius:var(--radius);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .lote-card,.cliente-card,.venda-card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius);padding:13px 15px;margin-bottom:10px;cursor:pointer}
+.ciclo{position:relative;overflow:hidden;background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius);padding:12px 14px 12px 17px;margin-bottom:10px;cursor:pointer}
+.ciclo::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--faixa,var(--border2))}
+.ciclo:active{background:var(--bg2)}
+.ciclo-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ciclo-tit{font-size:15px;font-weight:600}
+.ciclo-sub{font-size:12px;color:var(--text2);margin-top:2px}
+.ciclo-val{text-align:right;flex-shrink:0}
+.ciclo-val b{display:block;font-size:15px;font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.ciclo-val small{font-size:10.5px;color:var(--text2)}
+.ciclo-meta{font-size:12px;color:var(--text2);margin-top:8px}
 .cliente-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;margin-bottom:6px;background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer}
 .cliente-row:active{background:var(--bg2)}
 .lote-card:active,.cliente-card:active,.venda-card:active{background:var(--bg2)}
@@ -242,7 +252,7 @@ label.btn{display:flex}
 <nav class="nav">
   <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
   <button id="tab-pedidos" onclick="marcaSel=null;go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Produtos</button>
-  <button class="nav-venda" onclick="abrirNovaVenda()" aria-label="Nova venda"><span class="nv-circulo"><svg class="icon"><use href="#i-plus"/></svg></span>Nova venda</button>
+  <button onclick="abrirNovaVenda()" aria-label="Nova venda"><span class="ni"><svg class="icon"><use href="#i-plus"/></svg></span>Lançar</button>
   <button id="tab-consorcios" onclick="go('consorcios')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-gift"/></svg></span>Consórcio</button>
   <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
 </nav>
@@ -3252,12 +3262,10 @@ function dadosCompra(c){
   };
 }
 function cardConsorcio(c){
-    const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
-    return `<div class="lote-card" onclick="abrirDetalheConsorcio('${c.id}')">
-      <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Caixa', formatMoney(cx.resultado),'var(--ok)')}
-      ${acoesCard('consorcio', c.id, {enc:!!c.encerrado})}
-    </div>`;
+  const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
+  const sub = c.encerrado ? 'Encerrado' : 'Mês '+mesAtualConsorcio(c)+' de '+c.duracaoMeses+(atr ? ' · <span style="color:var(--danger)">'+atr+' em atraso</span>' : '');
+  const meta = 'Prêmios entregues '+cx.entregues+' de '+cx.sorteados+' sorteados';
+  return '<div class="ciclo" style="--faixa:'+(atr&&!c.encerrado?'var(--danger)':'var(--ok)')+'" onclick="abrirDetalheConsorcio(\''+c.id+'\')"><div class="ciclo-top"><div style="min-width:0"><div class="ciclo-tit">'+escapeHtml(c.nome)+'</div><div class="ciclo-sub">'+sub+'</div></div><div class="ciclo-val"><b style="color:var(--ok)">'+formatMoney(cx.resultado)+'</b><small>caixa</small></div></div><div class="ciclo-meta">'+meta+'</div>'+acoesCard('consorcio', c.id, {enc:!!c.encerrado})+'</div>';
 }
 // Linha de ações do cartão (igual ao app de reembolso): ação principal com texto à esquerda, ícones à direita
 function acoesCard(tipo, id, opts){
@@ -3300,26 +3308,31 @@ function acaoCliente(id, a){
   else { recebiCliente = id; renderRecebi(); openModal('modal-recebi'); }
 }
 // Cartões de ciclo: o mesmo desenho para aberto e encerrado
+function cartaoCiclo(o){
+  const d = o.d, enc = o.enc;
+  const pend = d.aReceber>0;
+  const cor = pend ? (enc ? 'var(--danger)' : 'var(--warn)') : 'var(--ok)';
+  const dir = pend ? ['a receber', formatMoney(d.aReceber)] : [enc ? 'meu lucro' : 'lucro previsto', formatMoney(d.lucro)];
+  const meta = 'Vendi '+formatMoney(d.vendido)+' · Recebi '+formatMoney(d.recebido)+' · '+(enc ? 'Paguei '+formatMoney(d.pago) : 'A pagar '+formatMoney(d.aPagar));
+  return '<div class="ciclo" style="--faixa:'+cor+'" onclick="'+o.click+'"><div class="ciclo-top"><div style="min-width:0"><div class="ciclo-tit">'+o.titulo+'</div>'+(o.sub?'<div class="ciclo-sub">'+o.sub+'</div>':'')+'</div><div class="ciclo-val"><b style="color:'+cor+'">'+dir[1]+'</b><small>'+dir[0]+'</small></div></div>'
+    + (o.meta===false ? '' : '<div class="ciclo-meta">'+(o.meta||meta)+'</div>') + o.acoes + '</div>';
+}
 function cardLote(l, curto){
   const enc = l.status==='fechado';
   const dev = !enc && l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
-  const devTxt = dev===null ? '' : dev<0 ? `Devolução venceu há ${-dev} dia(s)` : dev===0 ? 'Devolução hoje' : `Devolução em ${dev} dia(s)`;
-  return `<div class="lote-card" onclick="${curto?`abrirDetalheLote('${l.id}')`:`go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)`}">
-      <div class="vc-top"><span class="vc-nome">${curto?'':'Morena Lingerie · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span>`}</div>
-      ${linhasProduto(dadosLingerie([l]), enc)}
-      ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
-      ${acoesCard('lote', l.id, {enc})}
-    </div>`;
+  const devTxt = dev===null ? 'Encerrado' : dev<0 ? 'Devolução venceu há '+(-dev)+' dia(s)' : dev===0 ? 'Devolução hoje' : 'Devolução em '+dev+' dia(s)';
+  const sub = enc ? 'Encerrado' : devTxt+' · restam '+estoqueRestanteLote(l)+' peças';
+  return cartaoCiclo({ d:dadosLingerie([l]), enc, titulo:(curto?'':'Morena Lingerie · ')+escapeHtml(l.nome), sub,
+    click: curto ? "abrirDetalheLote('"+l.id+"')" : "go('lotes');setTimeout(function(){abrirDetalheLote('"+l.id+"')},50)",
+    acoes: acoesCard('lote', l.id, {enc}) });
 }
 function cardCompra(c, curto){
   const m = marca(c.marcaId); if(!m) return '';
   const enc = c.status==='finalizado';
   const aEntregar = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
-  return `<div class="lote-card" onclick="abrirEditarCompra('${c.id}')">
-      <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(m.nome)+' · '}Pedido de ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
-      ${linhasProduto(dadosCompra(c), enc)}
-      ${acoesCard('compra', c.id, {enc})}
-    </div>`;
+  const sub = enc ? 'Encerrado' : (aEntregar ? aEntregar+' a entregar' : 'Tudo entregue');
+  return cartaoCiclo({ d:dadosCompra(c), enc, titulo:(curto?'':escapeHtml(m.nome)+' · ')+'Pedido de '+formatDate(c.data).slice(0,5), sub,
+    click:"abrirEditarCompra('"+c.id+"')", acoes: acoesCard('compra', c.id, {enc}) });
 }
 // ---- Resumo: um cartão por lote, por marca e por consórcio; encerrados arquivados ----
 let resumoAno = null;
