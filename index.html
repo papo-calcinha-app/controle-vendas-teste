@@ -237,6 +237,7 @@ label.btn{display:flex}
       <div class="stat-card"><div class="stat-label">Vendido</div><div class="stat-value" id="resp-vendido">R$ 0,00</div></div>
       <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-value" id="resp-a-receber">R$ 0,00</div></div>
       <div class="stat-card" style="background:var(--primary-bg)"><div class="stat-label">Lucro</div><div class="stat-value" id="resp-lucro">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">Falta pedir à marca</div><div class="stat-value" id="resp-falta-pedir">0</div></div>
       <div class="stat-card"><div class="stat-label">A entregar</div><div class="stat-value" id="resp-a-entregar">0</div></div>
       <div class="stat-card"><div class="stat-label">A pagar às marcas</div><div class="stat-value" id="resp-a-pagar-marcas">R$ 0,00</div></div>
       <div class="stat-card"><div class="stat-label">Contas atrasadas</div><div class="stat-value" id="resp-contas-atrasadas">0</div></div>
@@ -248,6 +249,16 @@ label.btn{display:flex}
       <div class="stat-card"><div class="stat-label">Mensalidades atrasadas</div><div class="stat-value" id="resc-atrasadas">0</div></div>
       <div class="stat-card"><div class="stat-label">Prêmios a entregar</div><div class="stat-value" id="resc-a-entregar">0</div></div>
     </div>
+  </div>
+
+  <div id="screen-compras" class="screen">
+    <div class="sub-tabs"><button data-sub="pedidos" onclick="go('pedidos')">Das clientes</button><button data-sub="compras" onclick="go('compras')">Às marcas</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+      <h2 class="screen-title" style="margin-bottom:0">Pedidos às marcas</h2>
+      <button class="btn btn-primary" onclick="abrirNovaCompra()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
+    </div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.4">Junte vários pedidos de clientes da mesma marca em um único pedido e defina como você paga.</div>
+    <div id="lista-compras"></div>
   </div>
 
   <div id="screen-consorcios" class="screen">
@@ -268,8 +279,9 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-pedidos" class="screen">
+    <div class="sub-tabs"><button data-sub="pedidos" onclick="go('pedidos')">Das clientes</button><button data-sub="compras" onclick="go('compras')">Às marcas</button></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
-      <h2 class="screen-title" style="margin-bottom:0">Pedidos</h2>
+      <h2 class="screen-title" style="margin-bottom:0">Pedidos das clientes</h2>
       <button class="btn btn-primary" onclick="abrirNovoPedido()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
     <div id="lista-pedidos"></div>
@@ -634,13 +646,44 @@ label.btn{display:flex}
       <div id="pd-lista-pagamentos"></div>
     </div>
 
-    <div class="slabel" style="margin-top:20px">Pagamento à marca</div>
-    <div id="pd-lista-contas"></div>
-    <button class="btn mt8" onclick="abrirPlanoPagamento()">💳 Definir como paga à marca</button>
+    <div id="pd-compra-info" style="margin-top:16px"></div>
 
     <button class="btn btn-primary mt16" onclick="salvarPedido()">💾 Salvar</button>
     <button class="btn btn-danger btn-ghost mt8" id="pd-btn-excluir" onclick="excluirPedido()" style="display:none">🗑️ Excluir pedido</button>
     <button class="btn btn-ghost mt8" onclick="closeModal('modal-pedido')">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-compra">
+  <div class="modal">
+    <div class="modal-title" id="cp-titulo">Novo pedido à marca</div>
+
+    <div class="slabel">Marca</div>
+    <select id="cp-marca" class="field-select" onchange="aoMudarMarcaCompra()"></select>
+
+    <div class="slabel" style="margin-top:12px">Pedidos das clientes neste pedido</div>
+    <div id="cp-itens"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <div>
+        <div class="slabel">Valor do pedido</div>
+        <input type="text" id="cp-total" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);aoDigitarTotalCompra()">
+      </div>
+      <div>
+        <div class="slabel">Data do pedido</div>
+        <input type="date" id="cp-data" class="field-input">
+      </div>
+    </div>
+    <div id="cp-resumo" style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.4"></div>
+    <input type="text" id="cp-obs" class="field-input mt8" placeholder="Observações (opcional)">
+
+    <div class="slabel" style="margin-top:20px">Pagamento à marca</div>
+    <div id="cp-lista-contas"></div>
+    <button class="btn mt8" onclick="abrirPlanoPagamento()">💳 Definir como pago à marca</button>
+
+    <button class="btn btn-primary mt16" onclick="salvarCompra()">💾 Salvar</button>
+    <button class="btn btn-danger btn-ghost mt8" id="cp-btn-excluir" onclick="excluirCompra()" style="display:none">🗑️ Excluir pedido à marca</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-compra')">Fechar</button>
   </div>
 </div>
 
@@ -1214,7 +1257,7 @@ window.addEventListener('popstate', ()=>{
 });
 
 const MARCAS_PADRAO = ['Boticário','Natura','Tata Martelo','Hapukk','Epulari'];
-function estadoPadrao(){ return { versao:1, lotes:[], clientes:[], vendas:[], pagamentos:[], pedidos:[], marcas:[], contas:[], consorcios:[], consorcioPgtos:[], sorteios:[] }; }
+function estadoPadrao(){ return { versao:1, lotes:[], clientes:[], vendas:[], pagamentos:[], pedidos:[], marcas:[], compras:[], contas:[], consorcios:[], consorcioPgtos:[], sorteios:[] }; }
 function normalizarEstado(){
   if(!Array.isArray(S.lotes)) S.lotes=[];
   if(!Array.isArray(S.clientes)) S.clientes=[];
@@ -1222,6 +1265,23 @@ function normalizarEstado(){
   if(!Array.isArray(S.pagamentos)) S.pagamentos=[];
   if(!Array.isArray(S.pedidos)) S.pedidos=[];
   if(!Array.isArray(S.contas)) S.contas=[];
+  if(!Array.isArray(S.compras)) S.compras=[];
+  // Migração: parcelas antigas eram ligadas direto ao pedido de uma cliente;
+  // agora pertencem a um pedido à marca (compra).
+  S.contas.forEach(c=>{
+    if(c.compraId || !c.pedidoId) return;
+    const ped = S.pedidos.find(p=>p.id===c.pedidoId);
+    if(ped){
+      let cp = ped.compraId ? S.compras.find(x=>x.id===ped.compraId) : null;
+      if(!cp){
+        cp = { id:'compra-'+ped.id, marcaId:ped.marcaId, data:ped.data, observacoes:'', valorTotalCents:0, totalManual:true, criadoEm:ped.criadoEm };
+        S.compras.push(cp); ped.compraId = cp.id;
+      }
+      cp.valorTotalCents += c.valorCents;
+      c.compraId = cp.id;
+    }
+    delete c.pedidoId;
+  });
   if(!Array.isArray(S.consorcios)) S.consorcios=[];
   if(!Array.isArray(S.consorcioPgtos)) S.consorcioPgtos=[];
   if(!Array.isArray(S.sorteios)) S.sorteios=[];
@@ -1547,18 +1607,22 @@ function pedidoCardHtml(p){
   const badge = status==='pago' ? '<span class="badge badge-pago">Pago</span>'
     : status==='parcial' ? '<span class="badge badge-parcial">Parcial</span>'
     : '<span class="badge badge-pendente">Pendente</span>';
+  const chip = p.status==='entregue' ? '' : (p.compraId ? '<span style="color:var(--ok)">já pedido à marca</span>' : '<span style="color:var(--warn)">falta pedir à marca</span>');
   return `<div class="venda-card" onclick="abrirEditarPedido('${p.id}')">
     <div class="vc-top"><span class="vc-nome">${cli?escapeHtml(cli.nome):'Cliente removida'} · ${m?escapeHtml(m.nome):'—'}</span>${badge}</div>
-    <div class="vc-info">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)} · ${formatDate(p.data)}${saldoPedido(p)>0&&status!=='pendente'?' · falta '+formatMoney(saldoPedido(p)):''}</div>
+    <div class="vc-info">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)} · ${formatDate(p.data)}${saldoPedido(p)>0&&status!=='pendente'?' · falta '+formatMoney(saldoPedido(p)):''}${chip?' · '+chip:''}</div>
   </div>`;
 }
 function renderPedidos(){
-  const abertos = S.pedidos.filter(p=>p.status!=='entregue').sort((a,b)=>b.criadoEm-a.criadoEm);
-  const entregues = S.pedidos.filter(p=>p.status==='entregue').sort((a,b)=>b.criadoEm-a.criadoEm);
+  const ordena = (a,b)=>b.criadoEm-a.criadoEm;
+  const faltaPedir = S.pedidos.filter(p=>p.status!=='entregue' && !p.compraId).sort(ordena);
+  const aguardando = S.pedidos.filter(p=>p.status!=='entregue' && p.compraId).sort(ordena);
+  const entregues = S.pedidos.filter(p=>p.status==='entregue').sort(ordena);
   const blocos=[];
-  if(abertos.length) blocos.push('<div class="slabel">A entregar</div>'+abertos.map(pedidoCardHtml).join(''));
+  if(faltaPedir.length) blocos.push('<div class="slabel">Falta pedir à marca</div>'+faltaPedir.map(pedidoCardHtml).join(''));
+  if(aguardando.length) blocos.push('<div class="slabel" style="margin-top:16px">Aguardando entrega</div>'+aguardando.map(pedidoCardHtml).join(''));
   if(entregues.length) blocos.push('<div class="slabel" style="margin-top:16px">Entregues</div>'+entregues.map(pedidoCardHtml).join(''));
-  document.getElementById('lista-pedidos').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido ainda. Toque em Novo para lançar o primeiro.</div>';
+  document.getElementById('lista-pedidos').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido ainda. Toque em Novo para lançar o pedido de uma cliente.</div>';
 }
 function preencherSelectsPedido(clienteId, marcaId){
   const selCli = document.getElementById('pd-cliente');
@@ -1584,7 +1648,8 @@ function abrirNovoPedido(){
   document.getElementById('pd-obs').value='';
   document.getElementById('pd-area-pagamento').style.display='none';
   document.getElementById('pd-btn-excluir').style.display='none';
-  renderContasPedido();
+  document.getElementById('pd-marca').disabled = false;
+  renderCompraInfoPedido();
   atualizarLucroPedidoInfo();
   openModal('modal-pedido');
 }
@@ -1602,10 +1667,25 @@ function abrirEditarPedido(id){
   document.getElementById('pd-obs').value = p.observacoes||'';
   document.getElementById('pd-area-pagamento').style.display='block';
   document.getElementById('pd-btn-excluir').style.display='block';
+  document.getElementById('pd-marca').disabled = !!p.compraId;
   renderPagamentosPedido();
-  renderContasPedido();
+  renderCompraInfoPedido();
   atualizarLucroPedidoInfo();
   openModal('modal-pedido');
+}
+function renderCompraInfoPedido(){
+  const p = pedidoEditId ? pedido(pedidoEditId) : null;
+  const el = document.getElementById('pd-compra-info');
+  const c = p && p.compraId ? compra(p.compraId) : null;
+  el.innerHTML = c
+    ? `<div class="info-card" style="font-size:13px">Já está no pedido à marca de ${formatDate(c.data)}.<button class="btn btn-sm mt8" onclick="abrirCompraDoPedido()">Ver pedido à marca</button></div>`
+    : '<div style="font-size:12px;color:var(--text2);line-height:1.4">Ainda não foi pedido à marca. Depois junte com os outros em Pedidos › Às marcas.</div>';
+}
+function abrirCompraDoPedido(){
+  const p = pedido(pedidoEditId);
+  if(!p || !p.compraId) return;
+  closeModal('modal-pedido', {silent:true});
+  abrirEditarCompra(p.compraId);
 }
 function renderPagamentosPedido(){
   const p = pedido(pedidoEditId);
@@ -1661,16 +1741,13 @@ function salvarMarca(){
   aoMudarMarcaPedido();
 }
 function cancelarMarca(){ closeModal('modal-marca'); }
-// opts.manter: salva sem fechar o formulário (usado ao definir o pagamento à marca
-// de um pedido novo). Retorna o id do pedido, ou null se faltou algum dado.
-function salvarPedido(opts){
-  const manter = !!(opts && opts.manter);
+function salvarPedido(){
   const clienteId = document.getElementById('pd-cliente').value;
-  if(!clienteId){ toast('Selecione a cliente'); return null; }
+  if(!clienteId){ toast('Selecione a cliente'); return; }
   const marcaId = document.getElementById('pd-marca').value;
-  if(!marcaId || marcaId==='__nova'){ toast('Selecione a marca'); return null; }
+  if(!marcaId || marcaId==='__nova'){ toast('Selecione a marca'); return; }
   const valorVendaCents = getCents('pd-valor');
-  if(!valorVendaCents){ toast('Informe o valor da venda'); return null; }
+  if(!valorVendaCents){ toast('Informe o valor da venda'); return; }
   const margem = parseFloat(document.getElementById('pd-margem').value);
   const dados = {
     clienteId, marcaId,
@@ -1682,28 +1759,15 @@ function salvarPedido(opts){
     status: document.getElementById('pd-status').value,
     observacoes: document.getElementById('pd-obs').value.trim()
   };
-  let id = pedidoEditId;
-  if(id){ Object.assign(pedido(id), dados); if(!manter) toast('Pedido atualizado'); }
-  else { id = uid(); S.pedidos.push({ id, criadoEm:Date.now(), ...dados }); if(!manter) toast('Pedido lançado'); }
+  if(pedidoEditId){ Object.assign(pedido(pedidoEditId), dados); toast('Pedido atualizado'); }
+  else { S.pedidos.push({ id:uid(), criadoEm:Date.now(), compraId:null, ...dados }); toast('Pedido lançado'); }
   if(!isNaN(margem)) marca(marcaId).margemPercentual = margem;
   salvar();
-  if(manter){
-    // vira modo de edição: mostra pagamentos da cliente, parcelas e botão de excluir
-    pedidoEditId = id;
-    document.getElementById('pd-titulo').textContent = 'Pedido';
-    document.getElementById('pd-area-pagamento').style.display='block';
-    document.getElementById('pd-btn-excluir').style.display='block';
-    renderPagamentosPedido();
-    renderTelaAtual();
-    return id;
-  }
   closeModal('modal-pedido');
   renderTelaAtual();
-  return id;
 }
 function excluirPedido(){
-  if(!confirm('Excluir este pedido, os pagamentos da cliente e as parcelas à marca?')) return;
-  S.contas = S.contas.filter(c=>c.pedidoId!==pedidoEditId);
+  if(!confirm('Excluir este pedido e os pagamentos da cliente?')) return;
   S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==pedidoEditId);
   S.pedidos = S.pedidos.filter(p=>p.id!==pedidoEditId);
   salvar();
@@ -2019,13 +2083,25 @@ function excluirSorteio(sorteioId){
   renderTelaAtual();
 }
 
-// ─── CONTAS A PAGAR (parcelas de cartão, boletos e Pix às marcas) ──
-// Cada parcela é uma conta: { pedidoId, marcaId, valorCents, vencimento, forma,
-// obs (qual cartão), parcela, totalParcelas, pago, dataPagamento }.
+// ─── PEDIDOS ÀS MARCAS (compras) E CONTAS A PAGAR ───────────────
+// Ela junta vários pedidos de clientes (da mesma marca) num único pedido à
+// marca. Esse pedido tem um valor total e UM pagamento (cartão, boleto ou
+// Pix, à vista ou parcelado). Cada parcela é uma conta a pagar:
+// { compraId, marcaId, valorCents, vencimento, forma, obs (qual cartão),
+//   parcela, totalParcelas, pago, dataPagamento }.
 const FORMAS_CONTA = { cartao:'Cartão', boleto:'Boleto', pix:'Pix' };
-function contasDoPedido(pedidoId){ return S.contas.filter(c=>c.pedidoId===pedidoId).sort((a,b)=>a.vencimento.localeCompare(b.vencimento)); }
+function compra(id){ return S.compras.find(c=>c.id===id); }
+function itensDaCompra(compraId){ return S.pedidos.filter(p=>p.compraId===compraId); }
+function contasDaCompra(compraId){ return S.contas.filter(c=>c.compraId===compraId).sort((a,b)=>a.vencimento.localeCompare(b.vencimento)); }
 function contaAtrasada(c){ return !c.pago && c.vencimento < hojeISO(); }
 function totalContasAbertas(){ return S.contas.filter(c=>!c.pago).reduce((s,c)=>s+c.valorCents,0); }
+function statusCompra(c){
+  const cs = contasDaCompra(c.id);
+  if(!cs.length) return 'sem-plano';
+  if(cs.every(x=>x.pago)) return 'paga';
+  if(cs.some(contaAtrasada)) return 'atrasada';
+  return 'aberta';
+}
 function addMesesISO(iso, n){
   const [y,m,d] = iso.split('-').map(Number);
   const alvo = new Date(y, m-1+n, 1);
@@ -2040,9 +2116,164 @@ function diasAte(iso){
 function descricaoConta(c){
   return (c.totalParcelas>1 ? c.parcela+'/'+c.totalParcelas+' · ' : '') + formatDate(c.vencimento) + ' · ' + FORMAS_CONTA[c.forma] + (c.obs?(' '+escapeHtml(c.obs)):'');
 }
-function renderContasPedido(){
-  const lista = pedidoEditId ? contasDoPedido(pedidoEditId) : [];
-  document.getElementById('pd-lista-contas').innerHTML = lista.length
+function nomesClientesCompra(compraId){
+  const nomes = itensDaCompra(compraId).map(p=>{ const c=cliente(p.clienteId); return c ? c.nome.split(' ')[0] : '?'; });
+  return nomes.length<=2 ? nomes.join(', ') : nomes.slice(0,2).join(', ')+' +'+(nomes.length-2);
+}
+
+// Lista de pedidos às marcas
+function compraCardHtml(c){
+  const m = marca(c.marcaId), st = statusCompra(c), cs = contasDaCompra(c.id);
+  const badge = st==='paga' ? '<span class="badge badge-pago">Paga</span>'
+    : st==='atrasada' ? '<span class="badge badge-pendente">Atrasada</span>'
+    : st==='aberta' ? '<span class="badge badge-parcial">Em aberto</span>'
+    : '<span class="badge badge-interno">Sem pagamento</span>';
+  const n = itensDaCompra(c.id).length;
+  return `<div class="venda-card" onclick="abrirEditarCompra('${c.id}')">
+    <div class="vc-top"><span class="vc-nome">${m?escapeHtml(m.nome):'—'} · ${formatMoney(c.valorTotalCents)}</span>${badge}</div>
+    <div class="vc-info">${formatDate(c.data)} · ${n} cliente(s)${n?' ('+escapeHtml(nomesClientesCompra(c.id))+')':''}${cs.length?' · '+cs.filter(x=>x.pago).length+'/'+cs.length+' parcela(s) paga(s)':''}</div>
+  </div>`;
+}
+function renderCompras(){
+  const lista = S.compras.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+  const pagas = lista.filter(c=>statusCompra(c)==='paga');
+  const emAberto = lista.filter(c=>statusCompra(c)!=='paga');
+  const blocos = [];
+  if(emAberto.length) blocos.push('<div class="slabel">Em aberto</div>'+emAberto.map(compraCardHtml).join(''));
+  if(pagas.length) blocos.push('<div class="slabel" style="margin-top:16px">Pagos</div>'+pagas.map(compraCardHtml).join(''));
+  document.getElementById('lista-compras').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido à marca ainda. Toque em Novo para juntar os pedidos das clientes.</div>';
+}
+
+// Formulário do pedido à marca
+let compraEditId=null, compraSel=new Set(), compraTotalManual=false;
+function itensDisponiveisCompra(marcaId){
+  return S.pedidos.filter(p=>p.marcaId===marcaId && (!p.compraId || p.compraId===compraEditId)).sort((a,b)=>a.criadoEm-b.criadoEm);
+}
+function preencherSelectMarcaCompra(marcaId){
+  const sel = document.getElementById('cp-marca');
+  sel.innerHTML = S.marcas.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('');
+  if(marcaId && marca(marcaId)) sel.value = marcaId;
+}
+function abrirNovaCompra(){
+  compraEditId = null; compraTotalManual = false;
+  document.getElementById('cp-titulo').textContent = 'Novo pedido à marca';
+  preencherSelectMarcaCompra(null);
+  document.getElementById('cp-marca').disabled = false;
+  document.getElementById('cp-data').value = hojeISO();
+  document.getElementById('cp-obs').value = '';
+  document.getElementById('cp-btn-excluir').style.display = 'none';
+  compraSel = new Set(itensDisponiveisCompra(document.getElementById('cp-marca').value).map(p=>p.id));
+  renderItensCompra();
+  renderContasCompra();
+  openModal('modal-compra');
+}
+function abrirEditarCompra(id){
+  const c = compra(id);
+  compraEditId = id; compraTotalManual = !!c.totalManual;
+  document.getElementById('cp-titulo').textContent = 'Pedido à marca';
+  preencherSelectMarcaCompra(c.marcaId);
+  document.getElementById('cp-marca').disabled = true;
+  document.getElementById('cp-data').value = c.data;
+  document.getElementById('cp-obs').value = c.observacoes || '';
+  document.getElementById('cp-btn-excluir').style.display = 'block';
+  compraSel = new Set(itensDaCompra(id).map(p=>p.id));
+  renderItensCompra();
+  setDinheiro('cp-total', c.valorTotalCents);
+  atualizarResumoCompra();
+  renderContasCompra();
+  openModal('modal-compra');
+}
+function aoMudarMarcaCompra(){
+  compraTotalManual = false;
+  compraSel = new Set(itensDisponiveisCompra(document.getElementById('cp-marca').value).map(p=>p.id));
+  renderItensCompra();
+}
+function renderItensCompra(){
+  const marcaId = document.getElementById('cp-marca').value;
+  const itens = itensDisponiveisCompra(marcaId);
+  document.getElementById('cp-itens').innerHTML = itens.length
+    ? itens.map(p=>{
+        const cli = cliente(p.clienteId);
+        return `<label class="filtro-item"><input type="checkbox" ${compraSel.has(p.id)?'checked':''} onchange="alternarItemCompra('${p.id}')"><span>${cli?escapeHtml(cli.nome):'Cliente removida'}${p.descricao?' · '+escapeHtml(p.descricao):''}<br><span style="font-size:11px;color:var(--text2)">venda ${formatMoney(p.valorVendaCents)} · custo ${formatMoney(p.custoCents||0)}</span></span></label>`;
+      }).join('')
+    : '<div class="empty-sm">Nenhum pedido de cliente aguardando esta marca. Lance em Pedidos › Das clientes.</div>';
+  atualizarResumoCompra();
+}
+function alternarItemCompra(id){
+  if(compraSel.has(id)) compraSel.delete(id); else compraSel.add(id);
+  atualizarResumoCompra();
+}
+function aoDigitarTotalCompra(){
+  compraTotalManual = true;
+  atualizarResumoCompra();
+}
+function atualizarResumoCompra(){
+  const sel = S.pedidos.filter(p=>compraSel.has(p.id));
+  const custo = sel.reduce((s,p)=>s+(p.custoCents||0),0);
+  const venda = sel.reduce((s,p)=>s+p.valorVendaCents,0);
+  if(!compraTotalManual) setDinheiro('cp-total', custo);
+  const total = getCents('cp-total');
+  let txt = sel.length
+    ? `${sel.length} cliente(s) · vendido ${formatMoney(venda)} · lucro ${formatMoney(venda-total)}`
+    : 'Marque os pedidos das clientes que entram neste pedido';
+  // se o pagamento já foi definido e o valor mudou depois, avisa para refazer
+  const cs = compraEditId ? contasDaCompra(compraEditId) : [];
+  const somaContas = cs.reduce((s,c)=>s+c.valorCents,0);
+  const diverge = cs.length>0 && somaContas!==total;
+  if(diverge) txt += `\n⚠️ As parcelas somam ${formatMoney(somaContas)}, diferente do valor do pedido. Toque em "Definir como pago" para refazer.`;
+  const el = document.getElementById('cp-resumo');
+  el.textContent = txt;
+  el.style.whiteSpace = 'pre-line';
+  el.style.color = diverge ? 'var(--warn)' : 'var(--text2)';
+}
+// opts.manter: salva sem fechar (usado ao definir o pagamento de uma compra nova).
+function salvarCompra(opts){
+  const manter = !!(opts && opts.manter);
+  const marcaId = document.getElementById('cp-marca').value;
+  if(!marcaId){ toast('Selecione a marca'); return null; }
+  if(!compraSel.size){ toast('Marque pelo menos um pedido de cliente'); return null; }
+  const dados = {
+    marcaId,
+    data: document.getElementById('cp-data').value || hojeISO(),
+    observacoes: document.getElementById('cp-obs').value.trim(),
+    valorTotalCents: getCents('cp-total'),
+    totalManual: compraTotalManual
+  };
+  let id = compraEditId;
+  if(id) Object.assign(compra(id), dados);
+  else { id = uid(); S.compras.push({ id, criadoEm:Date.now(), ...dados }); }
+  S.pedidos.forEach(p=>{
+    if(compraSel.has(p.id)) p.compraId = id;
+    else if(p.compraId===id) p.compraId = null;
+  });
+  salvar();
+  if(manter){
+    compraEditId = id;
+    document.getElementById('cp-titulo').textContent = 'Pedido à marca';
+    document.getElementById('cp-marca').disabled = true;
+    document.getElementById('cp-btn-excluir').style.display = 'block';
+    renderContasCompra();
+    renderTelaAtual();
+    return id;
+  }
+  closeModal('modal-compra');
+  toast('Pedido à marca salvo');
+  renderTelaAtual();
+  return id;
+}
+function excluirCompra(){
+  if(!confirm('Excluir este pedido à marca e as parcelas dele? Os pedidos das clientes continuam e voltam para "Falta pedir".')) return;
+  S.pedidos.forEach(p=>{ if(p.compraId===compraEditId) p.compraId = null; });
+  S.contas = S.contas.filter(c=>c.compraId!==compraEditId);
+  S.compras = S.compras.filter(c=>c.id!==compraEditId);
+  salvar();
+  closeModal('modal-compra');
+  toast('Pedido à marca excluído');
+  renderTelaAtual();
+}
+function renderContasCompra(){
+  const lista = compraEditId ? contasDaCompra(compraEditId) : [];
+  document.getElementById('cp-lista-contas').innerHTML = lista.length
     ? lista.map(c=>`<div class="pagamento-item"><span>${descricaoConta(c)}</span><span>${formatMoney(c.valorCents)}</span><button class="btn btn-sm ${c.pago?'':'btn-primary'}" style="width:auto;margin-left:8px" onclick="alternarContaPaga('${c.id}')">${c.pago?'✓ Paga':'Paguei'}</button></div>`).join('')
     : '<div class="empty-sm">Ainda não definido</div>';
 }
@@ -2051,26 +2282,28 @@ function alternarContaPaga(id){
   c.pago = !c.pago;
   c.dataPagamento = c.pago ? hojeISO() : null;
   salvar();
-  renderContasPedido();
+  renderContasCompra();
   renderTelaAtual();
 }
-let planoPedidoId=null;
+
+// Como o pedido à marca é pago
+let planoCompraId=null;
 function abrirPlanoPagamento(){
-  let id = pedidoEditId;
-  if(!id){ id = salvarPedido({manter:true}); if(!id) return; }
-  planoPedidoId = id;
-  const p = pedido(id), m = marca(p.marcaId);
-  const jaPago = contasDoPedido(id).filter(c=>c.pago).reduce((s,c)=>s+c.valorCents,0);
-  const faltante = Math.max(0, (p.custoCents||0) - jaPago);
+  let id = compraEditId;
+  if(!id){ id = salvarCompra({manter:true}); if(!id) return; }
+  planoCompraId = id;
+  const c = compra(id), m = marca(c.marcaId);
+  const jaPago = contasDaCompra(id).filter(x=>x.pago).reduce((s,x)=>s+x.valorCents,0);
+  const faltante = Math.max(0, c.valorTotalCents - jaPago);
   const ultima = S.contas.length ? S.contas[S.contas.length-1].forma : 'cartao';
-  document.getElementById('pl-resumo').textContent = `${m?m.nome:'Marca'} · custo ${formatMoney(p.custoCents||0)}`
+  document.getElementById('pl-resumo').textContent = `${m?m.nome:'Marca'} · pedido de ${formatMoney(c.valorTotalCents)} · ${itensDaCompra(id).length} cliente(s)`
     + (jaPago ? ` · já pago ${formatMoney(jaPago)} (as parcelas pagas são mantidas)` : '');
   document.getElementById('pl-forma').value = ultima;
   setDinheiro('pl-valor', faltante);
   document.getElementById('pl-parcelas').value = 1;
   document.getElementById('pl-venc').value = hojeISO();
   document.getElementById('pl-obs').value = '';
-  const cartoes = [...new Set(S.contas.filter(c=>c.forma==='cartao' && c.obs).map(c=>c.obs))];
+  const cartoes = [...new Set(S.contas.filter(x=>x.forma==='cartao' && x.obs).map(x=>x.obs))];
   document.getElementById('pl-cartoes').innerHTML = cartoes.map(o=>`<option value="${escapeHtml(o)}">`).join('');
   aoMudarFormaPlano();
   openModal('modal-plano');
@@ -2105,25 +2338,27 @@ function atualizarPreviewPlano(){
 }
 function confirmarPlano(){
   if(!getCents('pl-valor')){ toast('Informe o valor a pagar'); return; }
-  const p = pedido(planoPedidoId);
+  const c = compra(planoCompraId);
   const forma = document.getElementById('pl-forma').value;
   const obs = document.getElementById('pl-obs').value.trim();
   if(forma==='cartao' && !obs && !confirm('Você não informou qual cartão. Continuar mesmo assim?')) return;
   // substitui só as parcelas ainda não pagas
-  S.contas = S.contas.filter(c=>!(c.pedidoId===p.id && !c.pago));
+  S.contas = S.contas.filter(x=>!(x.compraId===c.id && !x.pago));
   planoParcelas().forEach(x=>S.contas.push({
-    id:uid(), pedidoId:p.id, marcaId:p.marcaId, forma, obs,
+    id:uid(), compraId:c.id, marcaId:c.marcaId, forma, obs,
     valorCents:x.valorCents, vencimento:x.vencimento, parcela:x.parcela, totalParcelas:x.totalParcelas,
     pago:false, dataPagamento:null, criadoEm:Date.now()
   }));
   salvar();
   closeModal('modal-plano');
   toast('Pagamento à marca definido');
-  renderContasPedido();
+  renderContasCompra();
   renderTelaAtual();
 }
+
+// Tela Contas a pagar
 function contaCardHtml(c){
-  const p = pedido(c.pedidoId), m = marca(c.marcaId), cli = p ? cliente(p.clienteId) : null;
+  const m = marca(c.marcaId);
   let badge;
   if(c.pago) badge = '<span class="badge badge-pago">Paga</span>';
   else {
@@ -2133,9 +2368,10 @@ function contaCardHtml(c){
       : d<=7 ? `<span class="badge badge-parcial">Em ${d}d</span>`
       : '<span class="badge badge-interno">'+formatDate(c.vencimento).slice(0,5)+'</span>';
   }
-  return `<div class="venda-card" onclick="abrirEditarPedido('${c.pedidoId}')">
+  const n = itensDaCompra(c.compraId).length;
+  return `<div class="venda-card" onclick="abrirEditarCompra('${c.compraId}')">
     <div class="vc-top"><span class="vc-nome">${m?escapeHtml(m.nome):'—'} · ${formatMoney(c.valorCents)}</span>${badge}</div>
-    <div class="vc-info">${descricaoConta(c)}${cli?' · '+escapeHtml(cli.nome):''}</div>
+    <div class="vc-info">${descricaoConta(c)}${n?' · '+n+' cliente(s): '+escapeHtml(nomesClientesCompra(c.compraId)):''}</div>
     <button class="btn btn-sm ${c.pago?'':'btn-primary'} mt8" onclick="event.stopPropagation();alternarContaPaga('${c.id}')">${c.pago?'↩ Desfazer pagamento':'✅ Paguei'}</button>
   </div>`;
 }
@@ -2150,7 +2386,7 @@ function renderContas(){
   if(atrasadas.length) blocos.push(`<div class="slabel" style="color:var(--danger)">Atrasadas · ${soma(atrasadas)}</div>`+atrasadas.map(contaCardHtml).join(''));
   if(aVencer.length) blocos.push(`<div class="slabel" style="margin-top:16px">A pagar · ${soma(aVencer)}</div>`+aVencer.map(contaCardHtml).join(''));
   if(pagas.length) blocos.push('<div class="slabel" style="margin-top:16px">Pagas recentemente</div>'+pagas.map(contaCardHtml).join(''));
-  document.getElementById('lista-contas').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhuma conta ainda. Abra um pedido e toque em "Definir como paga à marca".</div>';
+  document.getElementById('lista-contas').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhuma conta ainda. Abra um pedido à marca e toque em "Definir como pago à marca".</div>';
 }
 function abrirModalPagamentoPedido(){
   const p = pedido(pedidoEditId);
@@ -2170,7 +2406,7 @@ function go(tela){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('screen-'+tela).classList.add('active');
   const grupoLingerie = ['lotes','lancar','vendas'].includes(tela);
-  const tab = document.getElementById('tab-'+(grupoLingerie ? 'lingerie' : tela));
+  const tab = document.getElementById('tab-'+(grupoLingerie ? 'lingerie' : (tela==='compras' ? 'pedidos' : tela)));
   if(tab) tab.classList.add('active');
   document.querySelectorAll('.sub-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.sub===tela));
   renderTela(tela);
@@ -2181,6 +2417,7 @@ function renderTela(tela){
   if(tela==='lancar') renderLancar();
   if(tela==='pedidos') renderPedidos();
   if(tela==='contas') renderContas();
+  if(tela==='compras') renderCompras();
   if(tela==='consorcios') renderConsorcios();
   if(tela==='vendas') renderVendas();
   if(tela==='lotes') renderLotes();
@@ -2214,6 +2451,7 @@ function renderResumo(){
   document.getElementById('resp-vendido').textContent = formatMoney(S.pedidos.reduce((s,p)=>s+p.valorVendaCents,0));
   document.getElementById('resp-a-receber').textContent = formatMoney(S.pedidos.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0));
   document.getElementById('resp-lucro').textContent = formatMoney(S.pedidos.reduce((s,p)=>s+lucroPedido(p),0));
+  document.getElementById('resp-falta-pedir').textContent = S.pedidos.filter(p=>!p.compraId && p.status!=='entregue').length;
   document.getElementById('resp-a-entregar').textContent = S.pedidos.filter(p=>p.status!=='entregue').length;
   document.getElementById('resp-a-pagar-marcas').textContent = formatMoney(totalContasAbertas());
   document.getElementById('resp-contas-atrasadas').textContent = S.contas.filter(contaAtrasada).length;
