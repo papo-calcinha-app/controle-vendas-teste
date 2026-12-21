@@ -313,13 +313,13 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-lancar" class="screen">
-    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="go('lotes')">‹ Lotes</button>
+    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="go('lotes')">‹ Pedidos</button>
     <h2 class="screen-title">Lançar venda</h2>
     <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
-      Nenhum lote aberto. Cadastre um lote em <b>Produtos › Morena Lingerie</b> antes de lançar vendas.
+      Nenhum pedido aberto. Cadastre um pedido em <b>Produtos › Morena Lingerie</b> antes de lançar vendas.
     </div>
     <div id="lancar-form">
-      <div class="slabel">Lote ativo</div>
+      <div class="slabel">Pedido ativo</div>
       <select id="lancar-lote-select" class="field-select"></select>
 
       <div class="slabel" style="margin-top:16px">Tipo</div>
@@ -391,7 +391,7 @@ label.btn{display:flex}
   <div id="screen-lotes" class="screen">
     <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="marcaSel=null;go('pedidos')">‹ Produtos</button>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
-      <h2 class="screen-title" style="margin-bottom:0">Lotes</h2>
+      <h2 class="screen-title" style="margin-bottom:0">Pedidos</h2>
       <button class="btn btn-primary" onclick="abrirNovoLote()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
     <div id="lista-lotes"></div>
@@ -434,8 +434,8 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-lote">
   <div class="modal">
-    <div class="modal-title">Lote</div>
-    <div class="slabel">Nome do lote</div>
+    <div class="modal-title">Pedido</div>
+    <div class="slabel">Nome do pedido</div>
     <input type="text" id="lote-nome" class="field-input">
     <input type="text" id="lote-fornecedor" class="field-input mt8" placeholder="Fornecedor (opcional)">
 
@@ -477,23 +477,23 @@ label.btn{display:flex}
     <div class="modal-title" id="ld-titulo"></div>
     <div class="info-card" id="ld-info"></div>
     <div id="ld-valor-fornecedor"></div>
-    <div class="slabel">Números do lote</div>
+    <div class="slabel">Números do pedido</div>
     <div class="info-card" id="ld-stats"></div>
-    <div class="slabel mt16">Vendas deste lote</div>
+    <div class="slabel mt16">Vendas deste pedido</div>
     <div class="sub-tabs" id="ld-vendas-filtro" style="flex-wrap:wrap"></div>
     <div id="ld-vendas"></div>
     <div id="ld-fechamento-area"></div>
     <button class="btn btn-sm mt8" onclick="editarLoteAtual()">✏️ Editar</button>
-    <button class="btn btn-primary mt16" id="ld-btn-fechar" onclick="abrirModalFecharLote()">📦 Fechar lote (devolução)</button>
-    <button class="btn mt8" id="ld-btn-reabrir" onclick="reabrirLote()">🔓 Reabrir lote</button>
-    <button class="btn btn-danger btn-ghost mt16" id="ld-btn-excluir" onclick="excluirLoteAtual()">🗑️ Excluir lote</button>
+    <button class="btn btn-primary mt16" id="ld-btn-fechar" onclick="abrirModalFecharLote()">📦 Fechar pedido (devolução)</button>
+    <button class="btn mt8" id="ld-btn-reabrir" onclick="reabrirLote()">🔓 Reabrir pedido</button>
+    <button class="btn btn-danger btn-ghost mt16" id="ld-btn-excluir" onclick="excluirLoteAtual()">🗑️ Excluir pedido</button>
     <button class="btn btn-ghost mt8" onclick="closeModal('modal-lote-detalhe')">Fechar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-fechar-lote">
   <div class="modal">
-    <div class="modal-title">Fechar lote / devolução</div>
+    <div class="modal-title">Fechar pedido / devolução</div>
     <div class="info-card" id="fl-resumo"></div>
     <div class="slabel">Quantidade devolvida ao fornecedor</div>
     <input type="number" id="fl-devolvidas" class="field-input" min="0">
@@ -980,7 +980,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-filtro-lote">
   <div class="modal">
-    <div class="modal-title">Filtrar por lote</div>
+    <div class="modal-title">Filtrar por pedido</div>
     <div id="filtro-lote-lista"></div>
     <button class="btn btn-ghost mt16" onclick="limparFiltroLote()">Limpar seleção</button>
     <button class="btn btn-primary mt8" onclick="closeModal('modal-filtro-lote')">Fechar</button>
@@ -1817,7 +1817,7 @@ function renderPedidos(){
     const lista = S.marcas.map(info).sort((a,b)=>(b.falta+b.entregar)-(a.falta+a.entregar) || a.x.nome.localeCompare(b.x.nome,'pt-BR'));
     const lotesAb = S.lotes.filter(l=>l.status==='aberto');
     const cardLing = `<div class="lote-card" onclick="go('lotes')">
-      <div class="vc-top"><span class="vc-nome">Morena Lingerie</span>${lotesAb.length?`<span class="badge badge-parcial">${lotesAb.length} lote(s) aberto(s)</span>`:'<span style="color:var(--text2)">›</span>'}</div>
+      <div class="vc-top"><span class="vc-nome">Morena Lingerie</span>${lotesAb.length?`<span class="badge badge-parcial">${lotesAb.length} pedido(s) aberto(s)</span>`:'<span style="color:var(--text2)">›</span>'}</div>
     </div>`;
     document.getElementById('marcas-cards').innerHTML = cardLing + lista.map(i=>{
       const ab = S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado' && !c.consorcioId).length;
@@ -3145,7 +3145,7 @@ function abrirNovaVenda(){
   document.getElementById('nv-titulo').textContent = 'O que você vendeu?';
   const ultima = localStorage.getItem('cvt_ultima_venda') || '';
   const temLote = S.lotes.some(l=>l.status==='aberto');
-  const opcoes = [{id:'lingerie', nome:'Lingerie', sub: temLote ? '' : 'abra um lote primeiro'}]
+  const opcoes = [{id:'lingerie', nome:'Lingerie', sub: temLote ? '' : 'abra um pedido primeiro'}]
     .concat(S.marcas.map(m=>({id:m.id, nome:m.nome, sub:''})));
   opcoes.sort((a,b)=>(b.id===ultima)-(a.id===ultima));
   document.getElementById('nv-opcoes').innerHTML = opcoes.map((o,i)=>
@@ -3156,7 +3156,7 @@ function escolherNovaVenda(id){
   localStorage.setItem('cvt_ultima_venda', id);
   closeModal('modal-nova-venda', {silent:true});
   if(id==='lingerie'){
-    if(!S.lotes.some(l=>l.status==='aberto')){ go('lotes'); toast('Abra um lote para lançar vendas de lingerie'); return; }
+    if(!S.lotes.some(l=>l.status==='aberto')){ go('lotes'); toast('Abra um pedido para lançar vendas de lingerie'); return; }
     go('lancar');
   } else {
     const abertas = S.compras.filter(c=>c.marcaId===id && c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm);
@@ -3255,7 +3255,7 @@ function renderResumo(){
       ${linhasProduto(dadosLingerie([l]))}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
     </div>`;
-  }).join('') : '<div class="vc-info" style="margin-bottom:8px">Morena Lingerie: nenhum lote aberto. Crie um em Produtos › Morena Lingerie.</div>';
+  }).join('') : '<div class="vc-info" style="margin-bottom:8px">Morena Lingerie: nenhum pedido aberto. Crie um em Produtos › Morena Lingerie.</div>';
 
   // Marcas
   document.getElementById('rs-ano').textContent = resumoAno;
@@ -3291,7 +3291,7 @@ function renderResumo(){
     ? pedEnc.map(c=>{ const m=marca(c.marcaId), d=dadosCompra(c); return `<div class="hist-linha" onclick="abrirEditarCompra('${c.id}')"><div><b>${m?escapeHtml(m.nome):''} · Pedido de ${formatDate(c.data).slice(0,5)}</b><small>vendeu ${formatMoney(d.vendido)}</small></div><b style="color:var(--ok)">${formatMoney(d.lucro)}</b></div>`; }).join('')
       + lotesEnc.map(l=>`<div class="hist-linha" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)"><div><b>${escapeHtml(l.nome)}</b><small>Lingerie · vendeu ${formatMoney(valorVendidoLote(l.id))}</small></div><b style="color:var(--ok)">${formatMoney(lucroLote(l.id))}</b></div>`).join('')
       + consEnc.map(c=>`<div class="hist-linha" onclick="abrirDetalheConsorcio('${c.id}')"><div><b>${escapeHtml(c.nome)}</b><small>Consórcio · ${c.duracaoMeses} meses</small></div><b style="color:var(--ok)">${formatMoney(caixaConsorcio(c).resultado)}</b></div>`).join('')
-    : '<div class="empty-sm">Lotes devolvidos, pedidos finalizados e consórcios encerrados ficam guardados aqui.</div>';
+    : '<div class="empty-sm">Pedidos finalizados e consórcios encerrados ficam guardados aqui.</div>';
   renderResumoGeral();
 }
 
@@ -3349,7 +3349,7 @@ function renderLancar(){
   const anterior = sel.value;
   sel.innerHTML = abertos.length
     ? abertos.map(l=>`<option value="${l.id}">${escapeHtml(l.nome)} (comissão ${l.comissaoPercentual}%)</option>`).join('')
-    : `<option value="">Nenhum lote aberto</option>`;
+    : `<option value="">Nenhum pedido aberto</option>`;
   if(abertos.some(l=>l.id===anterior)) sel.value = anterior;
 
   const selCli = document.getElementById('lancar-cliente-select');
@@ -3366,7 +3366,7 @@ function renderLancar(){
 function addVenda(){
   const loteId = document.getElementById('lancar-lote-select').value;
   const l = lote(loteId);
-  if(!l){ toast('Selecione um lote'); return; }
+  if(!l){ toast('Selecione um pedido'); return; }
   const qtd = parseInt(document.getElementById('lancar-qtd').value||'0',10);
   if(!qtd || qtd<=0){ toast('Informe a quantidade de peças'); return; }
 
@@ -3384,7 +3384,7 @@ function addVenda(){
 
   const restanteAntes = estoqueRestanteLote(l);
   if(qtd > restanteAntes){
-    if(!confirm(`Atenção: só restam ${restanteAntes} peça(s) em estoque neste lote. Deseja lançar mesmo assim?`)) return;
+    if(!confirm(`Atenção: só restam ${restanteAntes} peça(s) em estoque neste pedido. Deseja lançar mesmo assim?`)) return;
   }
 
   const data = document.getElementById('lancar-data').value || hojeISO();
@@ -3449,10 +3449,10 @@ function renderVendas(){
         <div class="vc-info">${l.status==='aberto' ? 'falta receber '+formatMoney(aReceberLote(l.id)) : 'encerrado · vendeu '+formatMoney(valorVendidoLote(l.id))}</div>
       </div>`;
     };
-    document.getElementById('vendas-lotes-abertos').innerHTML = abertos.length ? abertos.map(card).join('') : '<div class="empty-sm">Nenhum lote aberto.</div>';
+    document.getElementById('vendas-lotes-abertos').innerHTML = abertos.length ? abertos.map(card).join('') : '<div class="empty-sm">Nenhum pedido aberto.</div>';
     const enc = S.lotes.filter(l=>l.status==='fechado').sort((a,b)=>b.criadoEm-a.criadoEm);
     document.getElementById('vendas-enc-n').textContent = enc.length ? '('+enc.length+')' : '';
-    document.getElementById('vendas-lotes-enc').innerHTML = enc.length ? enc.map(card).join('') : '<div class="empty-sm">Lotes devolvidos aparecem aqui.</div>';
+    document.getElementById('vendas-lotes-enc').innerHTML = enc.length ? enc.map(card).join('') : '<div class="empty-sm">Pedidos devolvidos aparecem aqui.</div>';
     return;
   }
   document.getElementById('vendas-lote-titulo').textContent = sel.nome + (sel.status==='fechado' ? ' (encerrado)' : '');
@@ -3472,7 +3472,7 @@ function renderVendas(){
   }
   let lista = S.vendas.filter(v=>v.loteId===sel.id).sort((a,b)=>b.criadoEm-a.criadoEm);
   if(filtroVendasStatus.length) lista = lista.filter(v=>filtroVendasStatus.includes(statusPagamentoVenda(v)));
-  document.getElementById('lista-vendas').innerHTML = lista.length ? lista.map(vendaCardHtml).join('') : '<div class="empty">Nenhuma venda neste lote</div>';
+  document.getElementById('lista-vendas').innerHTML = lista.length ? lista.map(vendaCardHtml).join('') : '<div class="empty">Nenhuma venda neste pedido</div>';
 }
 function abrirFiltroLote(){ renderVendas(); openModal('modal-filtro-lote'); }
 function abrirFiltroStatus(){ renderVendas(); openModal('modal-filtro-status'); }
@@ -3495,7 +3495,7 @@ function abrirDetalheVenda(id){
   const l = lote(v.loteId);
   const cli = v.clienteId ? cliente(v.clienteId) : null;
   document.getElementById('vd-titulo').textContent = v.tipo==='venda' ? (cli?cli.nome:'Cliente removido') : (v.tipo==='uso_proprio'?'Uso próprio':'Presente');
-  document.getElementById('vd-lote').textContent = 'Lote: ' + (l?l.nome:'—');
+  document.getElementById('vd-lote').textContent = 'Pedido: ' + (l?l.nome:'—');
   document.getElementById('vd-qtd').value = v.quantidadePecas;
   document.getElementById('vd-data').value = v.data;
   document.getElementById('vd-obs').value = v.observacoes || '';
@@ -3596,12 +3596,12 @@ function renderLotes(){
   const blocos=[];
   if(abertos.length) blocos.push('<div class="slabel">Abertos</div>'+abertos.map(loteCardHtml).join(''));
   if(fechados.length) blocos.push('<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+fechados.length+')</summary>'+fechados.map(loteCardHtml).join('')+'</details>');
-  document.getElementById('lista-lotes').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum lote cadastrado</div>';
+  document.getElementById('lista-lotes').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido cadastrado</div>';
 }
 function sugerirNomeLote(){
   const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const d = new Date();
-  return 'Lote '+meses[d.getMonth()]+'/'+d.getFullYear();
+  return 'Pedido '+meses[d.getMonth()]+'/'+d.getFullYear();
 }
 const LOTE_PADRAO = { fornecedor:'Morena Lingerie', comissaoPercentual:30, bonusPontualidadePercentual:5 };
 function preencherFormLote(l){
@@ -3622,7 +3622,7 @@ function salvarLote(){
   const comissao = parseFloat(document.getElementById('lote-comissao').value||'0');
   const bonus = parseFloat(document.getElementById('lote-bonus').value||'0');
   const dataRec = document.getElementById('lote-data-recebimento').value;
-  if(!nome){ toast('Informe o nome do lote'); return; }
+  if(!nome){ toast('Informe o nome do pedido'); return; }
   if(!qtd || qtd<=0){ toast('Informe a quantidade de peças'); return; }
   if(!comissao || comissao<=0 || comissao>100){ toast('Informe a comissão (entre 0 e 100%)'); return; }
   if(!dataRec){ toast('Informe a data de recebimento'); return; }
@@ -3635,8 +3635,8 @@ function salvarLote(){
     bonusPontualidadePercentual: bonus,
     observacoes: document.getElementById('lote-obs').value.trim()
   };
-  if(loteEditId){ Object.assign(lote(loteEditId), dados); toast('Lote atualizado'); }
-  else { S.lotes.push({ id:uid(), status:'aberto', fechamento:null, criadoEm:Date.now(), ...dados }); toast('Lote criado'); }
+  if(loteEditId){ Object.assign(lote(loteEditId), dados); toast('Pedido atualizado'); }
+  else { S.lotes.push({ id:uid(), status:'aberto', fechamento:null, criadoEm:Date.now(), ...dados }); toast('Pedido criado'); }
   salvar();
   closeModal('modal-lote');
   renderTelaAtual();
@@ -3653,7 +3653,7 @@ function renderVendasDoLote(){
   const chip = (id,t)=>`<button class="${ldFiltro===id?'active':''}" onclick="setFiltroVendasLote('${id}')">${t} ${n[id]}</button>`;
   document.getElementById('ld-vendas-filtro').innerHTML = todas.length ? chip('todas','Todas')+chip('pendentes','Falta receber')+chip('pagas','Pagas') : '';
   const lista = todas.filter(v=> ldFiltro==='pendentes' ? pend(v) : ldFiltro==='pagas' ? statusPagamentoVenda(v)==='pago' : true);
-  document.getElementById('ld-vendas').innerHTML = lista.length ? lista.map(vendaCardHtml).join('') : '<div class="empty-sm">'+(todas.length?'Nenhuma venda neste filtro.':'Nenhuma venda neste lote ainda.')+'</div>';
+  document.getElementById('ld-vendas').innerHTML = lista.length ? lista.map(vendaCardHtml).join('') : '<div class="empty-sm">'+(todas.length?'Nenhuma venda neste filtro.':'Nenhuma venda neste pedido ainda.')+'</div>';
 }
 function abrirDetalheLote(id){
   loteDetalheId = id;
@@ -3693,7 +3693,7 @@ function abrirDetalheLote(id){
 
   const areaFechamento = document.getElementById('ld-fechamento-area');
   areaFechamento.innerHTML = (l.status==='fechado' && l.fechamento)
-    ? `<div class="alert a-warn mt16">Lote fechado em ${formatDate(l.fechamento.dataFechamentoReal)}<br>Peças devolvidas: ${l.fechamento.pecasDevolvidas}<br>Valor pago ao fornecedor: ${formatMoney(l.fechamento.valorPagoFornecedorCents)}${l.fechamento.bonusAplicado?` (com bônus de pontualidade — base era ${formatMoney(l.fechamento.valorBaseFornecedorCents)})`:''}</div>`
+    ? `<div class="alert a-warn mt16">Pedido fechado em ${formatDate(l.fechamento.dataFechamentoReal)}<br>Peças devolvidas: ${l.fechamento.pecasDevolvidas}<br>Valor pago ao fornecedor: ${formatMoney(l.fechamento.valorPagoFornecedorCents)}${l.fechamento.bonusAplicado?` (com bônus de pontualidade — base era ${formatMoney(l.fechamento.valorBaseFornecedorCents)})`:''}</div>`
     : '';
 
   ldFiltro = 'todas'; renderVendasDoLote();
@@ -3705,8 +3705,8 @@ function editarLoteAtual(){ preencherFormLote(lote(loteDetalheId)); closeModal('
 function excluirLoteAtual(){
   const vendasDoLoteAtual = S.vendas.filter(v=>v.loteId===loteDetalheId);
   const msg = vendasDoLoteAtual.length
-    ? `Este lote tem ${vendasDoLoteAtual.length} venda(s)/lançamento(s) registrados. Excluir o lote vai apagar esses lançamentos e os pagamentos associados também. Essa ação não pode ser desfeita. Continuar?`
-    : 'Excluir este lote? Essa ação não pode ser desfeita.';
+    ? `Este pedido tem ${vendasDoLoteAtual.length} venda(s)/lançamento(s) registrados. Excluir o pedido vai apagar esses lançamentos e os pagamentos associados também. Essa ação não pode ser desfeita. Continuar?`
+    : 'Excluir este pedido? Essa ação não pode ser desfeita.';
   if(!confirm(msg)) return;
   const vendaIds = vendasDoLoteAtual.map(v=>v.id);
   S.pagamentos = S.pagamentos.filter(p=>!vendaIds.includes(p.vendaId));
@@ -3714,14 +3714,14 @@ function excluirLoteAtual(){
   S.lotes = S.lotes.filter(l=>l.id!==loteDetalheId);
   salvar();
   closeModal('modal-lote-detalhe');
-  toast('Lote excluído');
+  toast('Pedido excluído');
   renderTelaAtual();
 }
 function reabrirLote(){
   const l = lote(loteDetalheId);
   l.status='aberto'; l.fechamento=null;
   salvar();
-  toast('Lote reaberto');
+  toast('Pedido reaberto');
   abrirDetalheLote(loteDetalheId);
   renderTelaAtual();
 }
@@ -3735,7 +3735,7 @@ function abrirModalFecharLote(){
   const presente = pecasPorTipo(l.id,'presente');
   const naoLancadas = l.quantidadeTotalPecas - (vendidas+usoProprio+presente);
   document.getElementById('fl-resumo').innerHTML = `
-    <div class="pf"><div class="fl">Total do lote</div><div class="fv">${l.quantidadeTotalPecas}</div></div>
+    <div class="pf"><div class="fl">Total do pedido</div><div class="fv">${l.quantidadeTotalPecas}</div></div>
     <div class="pf"><div class="fl">Vendidas</div><div class="fv">${vendidas}</div></div>
     <div class="pf"><div class="fl">Uso próprio</div><div class="fv">${usoProprio}</div></div>
     <div class="pf"><div class="fl">Presente</div><div class="fv">${presente}</div></div>
@@ -3759,7 +3759,7 @@ function abrirModalFecharLote(){
   const aReceber = aReceberLote(l.id);
   const avisoEl = document.getElementById('fl-aviso-receber');
   avisoEl.style.display = aReceber>0 ? 'block':'none';
-  avisoEl.textContent = `Ainda há ${formatMoney(aReceber)} a receber de clientes deste lote — isso não impede o fechamento.`;
+  avisoEl.textContent = `Ainda há ${formatMoney(aReceber)} a receber de clientes deste pedido — isso não impede o fechamento.`;
   document.getElementById('fl-obs').value='';
   closeModal('modal-lote-detalhe', {silent:true});
   openModal('modal-fechar-lote');
@@ -3785,7 +3785,7 @@ function confirmarFechamentoLote(){
   const devolvidas = parseInt(document.getElementById('fl-devolvidas').value||'0',10);
   const soma = vendidas+usoProprio+presente+devolvidas;
   if(soma !== l.quantidadeTotalPecas){
-    if(!confirm(`A soma das peças (${soma}) não bate com o total do lote (${l.quantidadeTotalPecas}). Deseja continuar mesmo assim?`)) return;
+    if(!confirm(`A soma das peças (${soma}) não bate com o total do pedido (${l.quantidadeTotalPecas}). Deseja continuar mesmo assim?`)) return;
   }
   const valorPagoCents = parseInt(document.getElementById('fl-valor-pagar').dataset.cents||'0',10);
   const bonusAplicado = l.bonusPontualidadePercentual>0 && document.getElementById('fl-bonus-check').checked;
@@ -3803,7 +3803,7 @@ function confirmarFechamentoLote(){
   };
   salvar();
   closeModal('modal-fechar-lote');
-  toast('Lote fechado');
+  toast('Pedido fechado');
   renderTelaAtual();
 }
 
