@@ -248,13 +248,11 @@ label.btn{display:flex}
     <div class="slabel" style="margin-top:14px">Atenção agora</div>
     <div id="rg-atencao"></div>
 
-    <div class="slabel" style="margin-top:22px">Lingerie · lotes abertos</div>
-    <div id="rs-lingerie"></div>
-
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;margin-bottom:6px">
       <div class="slabel" style="margin:0">Produtos</div>
       <div class="mes-nav" style="margin:0;gap:6px;display:none"><button onclick="mudarAnoResumo(-1)" aria-label="Ano anterior" style="width:36px;height:32px;font-size:18px">‹</button><span id="rs-ano" style="font-size:14px;min-width:42px;text-align:center"></span><button onclick="mudarAnoResumo(1)" id="rs-ano-prox" aria-label="Próximo ano" style="width:36px;height:32px;font-size:18px">›</button></div>
     </div>
+    <div id="rs-lingerie"></div>
     <div id="rs-marcas"></div>
 
     <div class="slabel" style="margin-top:22px">Consórcios · em andamento</div>
@@ -3224,7 +3222,7 @@ function renderResumo(){
     document.getElementById('rg-ano').textContent = resumoAno;
     document.getElementById('rg-ano-prox').disabled = resumoAno>=new Date().getFullYear();
     document.getElementById('rg-ganho').textContent = formatMoney(ling+prod+cons);
-    document.getElementById('rg-ganho-det').innerHTML = 'Lingerie '+formatMoney(ling)+' · Produtos '+formatMoney(prod)+' · Consórcios '+formatMoney(cons);
+    document.getElementById('rg-ganho-det').innerHTML = 'Morena Lingerie '+formatMoney(ling)+' · Marcas '+formatMoney(prod)+' · Consórcios '+formatMoney(cons);
   }
   // Lingerie
   const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
@@ -3232,11 +3230,11 @@ function renderResumo(){
     const dev = l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
     const devTxt = dev===null ? '' : dev<0 ? `devolução venceu há ${-dev} dia(s)` : dev===0 ? 'devolução hoje' : `devolução em ${dev} dia(s)`;
     return `<div class="lote-card" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)">
-      <div class="vc-top"><span class="vc-nome">${escapeHtml(l.nome)}</span><span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span></div>
+      <div class="vc-top"><span class="vc-nome">Morena Lingerie · ${escapeHtml(l.nome)}</span><span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span></div>
       ${linha('Vendeu', formatMoney(valorVendidoLote(l.id)))}${linha('Já recebeu', formatMoney(recebidoLote(l.id)))}${linha('Falta receber', formatMoney(aReceberLote(l.id)))}${linha('Pagar ao fornecedor', formatMoney(valorPagarFornecedorLote(l.id)))}${linha('Fica para ela', formatMoney(lucroLote(l.id)),'var(--ok)')}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
     </div>`;
-  }).join('') : '<div class="empty-sm">Nenhum lote aberto. Em Produtos › Morena Lingerie você cria um novo.</div>';
+  }).join('') : '<div class="vc-info" style="margin-bottom:8px">Morena Lingerie: nenhum lote aberto. Crie um em Produtos › Morena Lingerie.</div>';
 
   // Marcas
   document.getElementById('rs-ano').textContent = resumoAno;
@@ -3253,7 +3251,7 @@ function renderResumo(){
       ${linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===m.id && c.status!=='finalizado').length)}${linha('Vendas a entregar', entregar+falta)}${linha('Clientes ainda devem', formatMoney(receber))}${linha('Lucro em '+resumoAno, formatMoney(lucro),'var(--ok)')}
     </div>`;
   }).join('');
-  document.getElementById('rs-marcas').innerHTML = cardsM || '<div class="empty-sm">Quando lançar um pedido de marca, o cartão dela aparece aqui.</div>';
+  document.getElementById('rs-marcas').innerHTML = cardsM || '';
 
   // Consórcios
   const ativos = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
