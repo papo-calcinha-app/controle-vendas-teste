@@ -223,8 +223,7 @@ label.btn{display:flex}
 
 <nav class="nav">
   <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
-  <button id="tab-lingerie" onclick="go('lotes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-hanger"/></svg></span>Lingerie</button>
-  <button id="tab-pedidos" onclick="marcaSel=null;go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Marcas</button>
+  <button id="tab-pedidos" onclick="marcaSel=null;go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Produtos</button>
   <button id="tab-consorcios" onclick="go('consorcios')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-gift"/></svg></span>Consórcio</button>
   <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
 </nav>
@@ -240,7 +239,7 @@ label.btn{display:flex}
     <div id="rs-lingerie"></div>
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;margin-bottom:6px">
-      <div class="slabel" style="margin:0">Marcas</div>
+      <div class="slabel" style="margin:0">Produtos</div>
       <div class="mes-nav" style="margin:0;gap:6px"><button onclick="mudarAnoResumo(-1)" aria-label="Ano anterior" style="width:36px;height:32px;font-size:18px">‹</button><span id="rs-ano" style="font-size:14px;min-width:42px;text-align:center"></span><button onclick="mudarAnoResumo(1)" id="rs-ano-prox" aria-label="Próximo ano" style="width:36px;height:32px;font-size:18px">›</button></div>
     </div>
     <div id="rs-marcas"></div>
@@ -252,7 +251,7 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-compras" class="screen">
-    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="marcaSel=null;go('pedidos')">‹ Marcas</button>
+    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="marcaSel=null;go('pedidos')">‹ Produtos</button>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Pedidos às marcas</h2>
       <button class="btn btn-primary" onclick="abrirNovaCompra()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
@@ -270,7 +269,7 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-contas" class="screen">
-    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="marcaSel=null;go('pedidos')">‹ Marcas</button>
+    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="marcaSel=null;go('pedidos')">‹ Produtos</button>
     <h2 class="screen-title">Contas a pagar</h2>
     <div class="total-bar" style="background:var(--primary-bg)">
       <span>Total em aberto</span>
@@ -281,13 +280,19 @@ label.btn{display:flex}
 
   <div id="screen-pedidos" class="screen">
 <div id="marcas-escolha">
-      <h2 class="screen-title">Marcas</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+        <h2 class="screen-title" style="margin-bottom:0">Produtos</h2>
+        <button class="btn btn-primary" onclick="abrirNovoProduto()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo produto</button>
+      </div>
       <div id="marcas-cards"></div>
       <div class="slabel" style="margin-top:20px">Pedidos feitos à marca e contas</div>
       <div id="marcas-apoio"></div>
     </div>
     <div id="marcas-detalhe" style="display:none">
-      <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="voltarMarcas()">‹ Marcas</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <button type="button" class="btn btn-sm" style="width:auto" onclick="voltarMarcas()">‹ Produtos</button>
+        <button type="button" class="btn btn-sm" style="width:auto" onclick="abrirEditarProduto(marcaSel)">✏️ Editar produto</button>
+      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
         <h2 class="screen-title" style="margin-bottom:0" id="marca-titulo"></h2>
         <button class="btn btn-primary" onclick="abrirNovoPedido(marcaSel)" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
@@ -373,6 +378,7 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-lotes" class="screen">
+    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="marcaSel=null;go('pedidos')">‹ Produtos</button>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Lotes</h2>
       <button class="btn btn-primary" onclick="abrirNovoLote()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
@@ -909,6 +915,20 @@ label.btn{display:flex}
     <input type="text" id="marca-nome" class="field-input" placeholder="Nome da marca">
     <button class="btn btn-primary mt16" onclick="salvarMarca()">💾 Salvar</button>
     <button class="btn btn-ghost mt8" onclick="cancelarMarca()">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-produto">
+  <div class="modal">
+    <div class="modal-title" id="prod-titulo">Novo produto</div>
+    <div class="slabel">Nome</div>
+    <input type="text" id="prod-nome" class="field-input" placeholder="Ex.: Boticário">
+    <div class="slabel mt8">Sua margem padrão % (opcional)</div>
+    <input type="number" inputmode="decimal" id="prod-margem" class="field-input" placeholder="Ex.: 30">
+    <div style="font-size:12px;color:var(--text2);margin-top:4px">Já vem preenchida nos novos pedidos desse produto.</div>
+    <button class="btn btn-primary mt16" onclick="salvarProduto()">💾 Salvar</button>
+    <button class="btn btn-danger btn-ghost mt8" id="prod-btn-excluir" onclick="excluirProduto()">🗑️ Excluir produto</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-produto')">Cancelar</button>
   </div>
 </div>
 
@@ -1745,7 +1765,12 @@ function renderPedidos(){
       return { x, ps, falta:ps.filter(p=>!p.compraId && p.status!=='entregue').length, entregar:ps.filter(p=>p.compraId && p.status!=='entregue').length, deve:ps.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0) };
     };
     const lista = S.marcas.map(info).sort((a,b)=>(b.falta+b.entregar)-(a.falta+a.entregar) || a.x.nome.localeCompare(b.x.nome,'pt-BR'));
-    document.getElementById('marcas-cards').innerHTML = lista.map(i=>`<div class="lote-card" onclick="abrirMarca('${i.x.id}')">
+    const lotesAb = S.lotes.filter(l=>l.status==='aberto');
+    const cardLing = `<div class="lote-card" onclick="go('lotes')">
+      <div class="vc-top"><span class="vc-nome">Morena Lingerie</span><span class="badge badge-parcial">consignado</span></div>
+      ${linha('Lotes abertos', lotesAb.length)}${linha('Falta receber', formatMoney(lotesAb.reduce((s,l)=>s+aReceberLote(l.id),0)))}${linha('Pagar ao fornecedor', formatMoney(lotesAb.reduce((s,l)=>s+valorPagarFornecedorLote(l.id),0)))}
+    </div>`;
+    document.getElementById('marcas-cards').innerHTML = cardLing + lista.map(i=>`<div class="lote-card" onclick="abrirMarca('${i.x.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(i.x.nome)}</span>${(i.falta+i.entregar)?`<span class="badge badge-parcial">${i.falta+i.entregar} em andamento</span>`:''}</div>
       ${i.ps.length ? linha('Falta pedir à marca', i.falta)+linha('A entregar às clientes', i.entregar)+linha('Clientes ainda devem', formatMoney(i.deve)) : '<div class="vc-info">Nenhum pedido ainda</div>'}
     </div>`).join('');
@@ -1882,6 +1907,55 @@ function salvarMarca(){
   aoMudarMarcaPedido();
 }
 function cancelarMarca(){ closeModal('modal-marca'); }
+// Produtos: criar, editar e excluir
+let produtoEditId = null;
+function abrirNovoProduto(){
+  produtoEditId = null;
+  document.getElementById('prod-titulo').textContent = 'Novo produto';
+  document.getElementById('prod-nome').value = '';
+  document.getElementById('prod-margem').value = '';
+  document.getElementById('prod-btn-excluir').style.display = 'none';
+  openModal('modal-produto');
+}
+function abrirEditarProduto(id){
+  const m = marca(id); if(!m) return;
+  produtoEditId = id;
+  document.getElementById('prod-titulo').textContent = 'Editar produto';
+  document.getElementById('prod-nome').value = m.nome;
+  document.getElementById('prod-margem').value = m.margemPercentual!=null ? m.margemPercentual : '';
+  document.getElementById('prod-btn-excluir').style.display = 'block';
+  openModal('modal-produto');
+}
+function salvarProduto(){
+  const nome = document.getElementById('prod-nome').value.trim();
+  if(!nome){ toast('Informe o nome do produto'); return; }
+  const margem = parseFloat(document.getElementById('prod-margem').value);
+  const igual = S.marcas.find(m=>m.nome.toLowerCase()===nome.toLowerCase() && m.id!==produtoEditId);
+  if(igual){ toast('Já existe um produto com esse nome'); return; }
+  if(produtoEditId){
+    const m = marca(produtoEditId);
+    m.nome = nome; m.margemPercentual = isNaN(margem) ? null : margem;
+    toast('Produto atualizado');
+  } else {
+    S.marcas.push({ id:uid(), nome, margemPercentual: isNaN(margem) ? null : margem });
+    toast('Produto criado');
+  }
+  salvar();
+  closeModal('modal-produto');
+  renderTelaAtual();
+}
+function excluirProduto(){
+  const id = produtoEditId;
+  const usado = S.pedidos.some(p=>p.marcaId===id) || S.compras.some(c=>c.marcaId===id) || S.consorcios.some(c=>c.marcaId===id) || S.contas.some(c=>c.marcaId===id);
+  if(usado){ toast('Esse produto já tem pedidos ou contas e não pode ser excluído'); return; }
+  if(!confirm('Excluir este produto?')) return;
+  S.marcas = S.marcas.filter(m=>m.id!==id);
+  salvar();
+  closeModal('modal-produto', {silent:true});
+  marcaSel = null;
+  renderTelaAtual();
+  toast('Produto excluído');
+}
 function salvarPedido(){
   const clienteId = document.getElementById('pd-cliente').value;
   if(!clienteId){ toast('Escolha a cliente na lista ou digite o nome para cadastrar'); return; }
@@ -2905,7 +2979,7 @@ function go(tela){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('screen-'+tela).classList.add('active');
   const grupoLingerie = ['lotes','lancar','vendas'].includes(tela);
-  const tab = document.getElementById('tab-'+(grupoLingerie ? 'lingerie' : ((tela==='compras'||tela==='contas') ? 'pedidos' : tela)));
+  const tab = document.getElementById('tab-'+(grupoLingerie ? 'pedidos' : ((tela==='compras'||tela==='contas') ? 'pedidos' : tela)));
   if(tab) tab.classList.add('active');
   document.querySelectorAll('.sub-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.sub===tela));
   renderTela(tela);
