@@ -200,6 +200,7 @@ label.btn{display:flex}
 <nav class="nav">
   <button class="active" id="tab-lotes" onclick="go('lotes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-box"/></svg></span>Lotes</button>
   <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
+  <button id="tab-pedidos" onclick="go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Pedidos</button>
   <button id="tab-lancar" onclick="go('lancar')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-plus"/></svg></span>Lançar</button>
   <button id="tab-vendas" onclick="go('vendas')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-receipt"/></svg></span>Vendas</button>
   <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
@@ -228,6 +229,21 @@ label.btn{display:flex}
     </div>
     <div class="slabel" style="margin-top:20px">Lotes abertos</div>
     <div id="res-lotes-abertos"></div>
+    <div class="slabel" style="margin-top:20px">Pedidos de marcas</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Vendido</div><div class="stat-value" id="resp-vendido">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-value" id="resp-a-receber">R$ 0,00</div></div>
+      <div class="stat-card" style="background:var(--primary-bg)"><div class="stat-label">Lucro</div><div class="stat-value" id="resp-lucro">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">A entregar</div><div class="stat-value" id="resp-a-entregar">0</div></div>
+    </div>
+  </div>
+
+  <div id="screen-pedidos" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+      <h2 class="screen-title" style="margin-bottom:0">Pedidos</h2>
+      <button class="btn btn-primary" onclick="abrirNovoPedido()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
+    </div>
+    <div id="lista-pedidos"></div>
   </div>
 
   <div id="screen-lancar" class="screen">
@@ -530,6 +546,77 @@ label.btn{display:flex}
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-pedido">
+  <div class="modal">
+    <div class="modal-title" id="pd-titulo">Novo pedido</div>
+
+    <div class="slabel">Cliente</div>
+    <div style="display:flex;gap:8px">
+      <select id="pd-cliente" class="field-select" style="flex:1"></select>
+      <button type="button" class="btn btn-sm" onclick="abrirNovoCliente('pedido')"><svg class="icon" style="width:14px;height:14px"><use href="#i-plus"/></svg> Nova</button>
+    </div>
+
+    <div class="slabel" style="margin-top:12px">Marca</div>
+    <select id="pd-marca" class="field-select" onchange="aoMudarMarcaPedido()"></select>
+
+    <input type="text" id="pd-descricao" class="field-input mt8" placeholder="O que ela pediu? Ex: Egeo Choc + creme">
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <div>
+        <div class="slabel">Valor da venda</div>
+        <input type="text" id="pd-valor" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);recalcularCustoPedido()">
+      </div>
+      <div>
+        <div class="slabel">Sua margem %</div>
+        <input type="number" id="pd-margem" class="field-input" min="0" max="100" step="0.1" placeholder="Ex: 30" oninput="recalcularCustoPedido()">
+      </div>
+    </div>
+    <div class="slabel" style="margin-top:12px">Custo (o que você paga à marca)</div>
+    <input type="text" id="pd-custo" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);recalcularMargemPedido()">
+    <div id="pd-lucro-info" style="font-size:12px;color:var(--text2);margin-top:6px"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <div>
+        <div class="slabel">Data do pedido</div>
+        <input type="date" id="pd-data" class="field-input">
+      </div>
+      <div>
+        <div class="slabel">Entrega</div>
+        <select id="pd-status" class="field-select">
+          <option value="aberto">A entregar</option>
+          <option value="entregue">Entregue</option>
+        </select>
+      </div>
+    </div>
+    <input type="text" id="pd-obs" class="field-input mt8" placeholder="Observações (opcional)">
+
+    <div id="pd-area-pagamento" style="display:none">
+      <div id="pd-resumo-pagamento" class="total-bar mt16">
+        <div>
+          <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
+          <div><strong id="pd-total"></strong> · <span id="pd-pago"></span> · <span id="pd-saldo"></span></div>
+        </div>
+      </div>
+      <button class="btn btn-primary mt8" onclick="abrirModalPagamentoPedido()">💰 Registrar pagamento da cliente</button>
+      <div class="slabel" style="margin-top:16px">Pagamentos</div>
+      <div id="pd-lista-pagamentos"></div>
+    </div>
+
+    <button class="btn btn-primary mt16" onclick="salvarPedido()">💾 Salvar</button>
+    <button class="btn btn-danger btn-ghost mt8" id="pd-btn-excluir" onclick="excluirPedido()" style="display:none">🗑️ Excluir pedido</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-pedido')">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-marca">
+  <div class="modal">
+    <div class="modal-title">Nova marca</div>
+    <input type="text" id="marca-nome" class="field-input" placeholder="Nome da marca">
+    <button class="btn btn-primary mt16" onclick="salvarMarca()">💾 Salvar</button>
+    <button class="btn btn-ghost mt8" onclick="cancelarMarca()">Cancelar</button>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-filtro-lote">
   <div class="modal">
     <div class="modal-title">Filtrar por lote</div>
@@ -583,6 +670,7 @@ let zTop=500;
 let loteEditId=null, loteDetalheId=null, fecharLoteId=null;
 let clienteEditId=null, clienteDetalheId=null, clienteContextoLancar=false;
 let vendaDetalheId=null;
+let pedidoEditId=null, marcaAnteriorId='';
 let filtroVendasLotes=[];
 let filtroVendasStatus=[];
 let deferredPrompt=null;
@@ -960,12 +1048,17 @@ window.addEventListener('popstate', ()=>{
   fechandoPorPopstate=false;
 });
 
-function estadoPadrao(){ return { versao:1, lotes:[], clientes:[], vendas:[], pagamentos:[] }; }
+const MARCAS_PADRAO = ['Boticário','Natura','Tata Martelo','Hapukk','Epulari'];
+function estadoPadrao(){ return { versao:1, lotes:[], clientes:[], vendas:[], pagamentos:[], pedidos:[], marcas:[] }; }
 function normalizarEstado(){
   if(!Array.isArray(S.lotes)) S.lotes=[];
   if(!Array.isArray(S.clientes)) S.clientes=[];
   if(!Array.isArray(S.vendas)) S.vendas=[];
   if(!Array.isArray(S.pagamentos)) S.pagamentos=[];
+  if(!Array.isArray(S.pedidos)) S.pedidos=[];
+  if(!Array.isArray(S.marcas) || !S.marcas.length){
+    S.marcas = MARCAS_PADRAO.map(n=>({ id:'marca-'+n.toLowerCase().replace(/\s+/g,'-').normalize('NFD').replace(/[\u0300-\u036f]/g,''), nome:n }));
+  }
 }
 function carregarCacheLocal(){
   try{
@@ -1254,7 +1347,194 @@ function totalAReceberGeral(){ return totalVendidoGeral() - totalRecebidoGeral()
 function pecasInternasGeral(){ return S.lotes.reduce((s,l)=>s+pecasPorTipo(l.id,'uso_proprio')+pecasPorTipo(l.id,'presente'),0); }
 function custoInternoGeral(){ return S.lotes.reduce((s,l)=>s+repasseFornecedorLote(l.id,'uso_proprio')+repasseFornecedorLote(l.id,'presente'),0); }
 function totalAPagarFornecedorGeral(){ return S.lotes.filter(l=>l.status==='aberto').reduce((s,l)=>s+valorPagarFornecedorLote(l.id),0); }
-function saldoClienteTotal(clienteId){ return S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===clienteId).reduce((s,v)=>s+saldoVenda(v),0); }
+function saldoClienteTotal(clienteId){
+  return S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===clienteId).reduce((s,v)=>s+saldoVenda(v),0)
+    + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+saldoPedido(p),0);
+}
+
+// ─── PEDIDOS DE MARCAS (Boticário, Natura, Tata Martelo...) ──────
+// Ela vende primeiro, faz o pedido na marca e entrega. Os pagamentos da
+// cliente reutilizam S.pagamentos (vendaId = id do pedido).
+function marca(id){ return S.marcas.find(m=>m.id===id); }
+function pedido(id){ return S.pedidos.find(p=>p.id===id); }
+function valorPagoPedido(p){ return valorPagoVenda(p.id); }
+function saldoPedido(p){ return p.valorVendaCents - valorPagoPedido(p); }
+function lucroPedido(p){ return p.valorVendaCents - (p.custoCents||0); }
+function statusPagamentoPedido(p){
+  const pago = valorPagoPedido(p);
+  if(pago<=0) return 'pendente';
+  if(pago>=p.valorVendaCents) return 'pago';
+  return 'parcial';
+}
+function setDinheiro(id, cents){
+  const el = document.getElementById(id);
+  el.dataset.cents = cents;
+  el.value = cents ? formatMoney(cents) : '';
+}
+function getCents(id){ return parseInt(document.getElementById(id).dataset.cents||'0',10); }
+function pedidoCardHtml(p){
+  const cli = cliente(p.clienteId), m = marca(p.marcaId);
+  const status = statusPagamentoPedido(p);
+  const badge = status==='pago' ? '<span class="badge badge-pago">Pago</span>'
+    : status==='parcial' ? '<span class="badge badge-parcial">Parcial</span>'
+    : '<span class="badge badge-pendente">Pendente</span>';
+  return `<div class="venda-card" onclick="abrirEditarPedido('${p.id}')">
+    <div class="vc-top"><span class="vc-nome">${cli?escapeHtml(cli.nome):'Cliente removida'} · ${m?escapeHtml(m.nome):'—'}</span>${badge}</div>
+    <div class="vc-info">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)} · ${formatDate(p.data)}${saldoPedido(p)>0&&status!=='pendente'?' · falta '+formatMoney(saldoPedido(p)):''}</div>
+  </div>`;
+}
+function renderPedidos(){
+  const abertos = S.pedidos.filter(p=>p.status!=='entregue').sort((a,b)=>b.criadoEm-a.criadoEm);
+  const entregues = S.pedidos.filter(p=>p.status==='entregue').sort((a,b)=>b.criadoEm-a.criadoEm);
+  const blocos=[];
+  if(abertos.length) blocos.push('<div class="slabel">A entregar</div>'+abertos.map(pedidoCardHtml).join(''));
+  if(entregues.length) blocos.push('<div class="slabel" style="margin-top:16px">Entregues</div>'+entregues.map(pedidoCardHtml).join(''));
+  document.getElementById('lista-pedidos').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido ainda. Toque em Novo para lançar o primeiro.</div>';
+}
+function preencherSelectsPedido(clienteId, marcaId){
+  const selCli = document.getElementById('pd-cliente');
+  selCli.innerHTML = S.clientes.length
+    ? S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('')
+    : '<option value="">Cadastre uma cliente (botão Nova)</option>';
+  if(clienteId) selCli.value = clienteId;
+  const selMarca = document.getElementById('pd-marca');
+  selMarca.innerHTML = S.marcas.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('') + '<option value="__nova">＋ Outra marca...</option>';
+  if(marcaId && marca(marcaId)) selMarca.value = marcaId;
+  marcaAnteriorId = selMarca.value;
+}
+function abrirNovoPedido(){
+  pedidoEditId = null;
+  document.getElementById('pd-titulo').textContent = 'Novo pedido';
+  preencherSelectsPedido(null, null);
+  document.getElementById('pd-descricao').value='';
+  setDinheiro('pd-valor',0); setDinheiro('pd-custo',0);
+  const m = marca(document.getElementById('pd-marca').value);
+  document.getElementById('pd-margem').value = (m && m.margemPercentual!=null) ? m.margemPercentual : '';
+  document.getElementById('pd-data').value = hojeISO();
+  document.getElementById('pd-status').value = 'aberto';
+  document.getElementById('pd-obs').value='';
+  document.getElementById('pd-area-pagamento').style.display='none';
+  document.getElementById('pd-btn-excluir').style.display='none';
+  atualizarLucroPedidoInfo();
+  openModal('modal-pedido');
+}
+function abrirEditarPedido(id){
+  const p = pedido(id);
+  pedidoEditId = id;
+  document.getElementById('pd-titulo').textContent = 'Pedido';
+  preencherSelectsPedido(p.clienteId, p.marcaId);
+  document.getElementById('pd-descricao').value = p.descricao||'';
+  setDinheiro('pd-valor', p.valorVendaCents);
+  setDinheiro('pd-custo', p.custoCents||0);
+  document.getElementById('pd-margem').value = p.margemPercentual!=null ? p.margemPercentual : '';
+  document.getElementById('pd-data').value = p.data;
+  document.getElementById('pd-status').value = p.status==='entregue' ? 'entregue':'aberto';
+  document.getElementById('pd-obs').value = p.observacoes||'';
+  document.getElementById('pd-area-pagamento').style.display='block';
+  document.getElementById('pd-btn-excluir').style.display='block';
+  renderPagamentosPedido();
+  atualizarLucroPedidoInfo();
+  openModal('modal-pedido');
+}
+function renderPagamentosPedido(){
+  const p = pedido(pedidoEditId);
+  if(!p) return;
+  document.getElementById('pd-total').textContent = formatMoney(p.valorVendaCents);
+  document.getElementById('pd-pago').textContent = formatMoney(valorPagoPedido(p));
+  document.getElementById('pd-saldo').textContent = formatMoney(saldoPedido(p));
+  const pagamentos = pagamentosDaVenda(p.id).sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('pd-lista-pagamentos').innerHTML = pagamentos.length
+    ? pagamentos.map(x=>`<div class="pagamento-item"><span>${formatDate(x.data)}${x.forma?(' · '+x.forma):''}</span><span>${formatMoney(x.valorCents)}</span><button class="tr" onclick="excluirPagamento('${x.id}')">✕</button></div>`).join('')
+    : '<div class="empty-sm">Nenhum pagamento registrado</div>';
+}
+// Margem % e custo se calculam um a partir do outro (a partir do valor da venda).
+function recalcularCustoPedido(){
+  const venda = getCents('pd-valor');
+  const margem = parseFloat(document.getElementById('pd-margem').value);
+  if(venda>0 && !isNaN(margem)) setDinheiro('pd-custo', Math.round(venda*(100-margem)/100));
+  atualizarLucroPedidoInfo();
+}
+function recalcularMargemPedido(){
+  const venda = getCents('pd-valor'), custo = getCents('pd-custo');
+  if(venda>0 && custo>0) document.getElementById('pd-margem').value = Math.round((venda-custo)/venda*1000)/10;
+  atualizarLucroPedidoInfo();
+}
+function atualizarLucroPedidoInfo(){
+  const venda = getCents('pd-valor'), custo = getCents('pd-custo');
+  document.getElementById('pd-lucro-info').textContent = venda>0 ? 'Seu lucro neste pedido: '+formatMoney(venda-custo) : '';
+}
+function aoMudarMarcaPedido(){
+  const sel = document.getElementById('pd-marca');
+  if(sel.value==='__nova'){
+    sel.value = marcaAnteriorId;
+    document.getElementById('marca-nome').value='';
+    openModal('modal-marca');
+    return;
+  }
+  marcaAnteriorId = sel.value;
+  const m = marca(sel.value);
+  document.getElementById('pd-margem').value = (m && m.margemPercentual!=null) ? m.margemPercentual : '';
+  recalcularCustoPedido();
+}
+function salvarMarca(){
+  const nome = document.getElementById('marca-nome').value.trim();
+  if(!nome){ toast('Informe o nome da marca'); return; }
+  const existente = S.marcas.find(m=>m.nome.toLowerCase()===nome.toLowerCase());
+  const m = existente || { id:uid(), nome };
+  if(!existente) S.marcas.push(m);
+  salvar();
+  closeModal('modal-marca');
+  const sel = document.getElementById('pd-marca');
+  sel.innerHTML = S.marcas.map(x=>`<option value="${x.id}">${escapeHtml(x.nome)}</option>`).join('') + '<option value="__nova">＋ Outra marca...</option>';
+  sel.value = m.id;
+  aoMudarMarcaPedido();
+}
+function cancelarMarca(){ closeModal('modal-marca'); }
+function salvarPedido(){
+  const clienteId = document.getElementById('pd-cliente').value;
+  if(!clienteId){ toast('Selecione a cliente'); return; }
+  const marcaId = document.getElementById('pd-marca').value;
+  if(!marcaId || marcaId==='__nova'){ toast('Selecione a marca'); return; }
+  const valorVendaCents = getCents('pd-valor');
+  if(!valorVendaCents){ toast('Informe o valor da venda'); return; }
+  const margem = parseFloat(document.getElementById('pd-margem').value);
+  const dados = {
+    clienteId, marcaId,
+    descricao: document.getElementById('pd-descricao').value.trim(),
+    valorVendaCents,
+    custoCents: getCents('pd-custo'),
+    margemPercentual: isNaN(margem) ? null : margem,
+    data: document.getElementById('pd-data').value || hojeISO(),
+    status: document.getElementById('pd-status').value,
+    observacoes: document.getElementById('pd-obs').value.trim()
+  };
+  if(pedidoEditId){ Object.assign(pedido(pedidoEditId), dados); toast('Pedido atualizado'); }
+  else { S.pedidos.push({ id:uid(), criadoEm:Date.now(), ...dados }); toast('Pedido lançado'); }
+  if(!isNaN(margem)) marca(marcaId).margemPercentual = margem;
+  salvar();
+  closeModal('modal-pedido');
+  renderTelaAtual();
+}
+function excluirPedido(){
+  if(!confirm('Excluir este pedido e todos os pagamentos dele?')) return;
+  S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==pedidoEditId);
+  S.pedidos = S.pedidos.filter(p=>p.id!==pedidoEditId);
+  salvar();
+  closeModal('modal-pedido');
+  toast('Pedido excluído');
+  renderTelaAtual();
+}
+function abrirModalPagamentoPedido(){
+  const p = pedido(pedidoEditId);
+  document.getElementById('pagamento-venda-id').value = p.id;
+  document.getElementById('pagamento-data').value = hojeISO();
+  const el = document.getElementById('pagamento-valor');
+  const valor = Math.max(0, saldoPedido(p));
+  el.dataset.cents = valor;
+  el.value = formatMoney(valor);
+  document.getElementById('pagamento-forma').value='';
+  openModal('modal-pagamento');
+}
 
 function go(tela){
   telaAtual = tela;
@@ -1269,6 +1549,7 @@ function renderTelaAtual(){ renderTela(telaAtual); }
 function renderTela(tela){
   if(tela==='resumo') renderResumo();
   if(tela==='lancar') renderLancar();
+  if(tela==='pedidos') renderPedidos();
   if(tela==='vendas') renderVendas();
   if(tela==='lotes') renderLotes();
   if(tela==='clientes') renderClientes();
@@ -1297,6 +1578,11 @@ function renderResumo(){
         </div>`;
       }).join('')
     : '<div class="empty-sm">Nenhum lote aberto no momento</div>';
+
+  document.getElementById('resp-vendido').textContent = formatMoney(S.pedidos.reduce((s,p)=>s+p.valorVendaCents,0));
+  document.getElementById('resp-a-receber').textContent = formatMoney(S.pedidos.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0));
+  document.getElementById('resp-lucro').textContent = formatMoney(S.pedidos.reduce((s,p)=>s+lucroPedido(p),0));
+  document.getElementById('resp-a-entregar').textContent = S.pedidos.filter(p=>p.status!=='entregue').length;
 }
 
 function setTipoVenda(tipo){
@@ -1506,9 +1792,11 @@ function excluirVenda(){
 }
 function excluirPagamento(id){
   if(!confirm('Excluir este pagamento?')) return;
+  const pgto = S.pagamentos.find(p=>p.id===id);
+  const doPedido = pgto && pedido(pgto.vendaId);
   S.pagamentos = S.pagamentos.filter(p=>p.id!==id);
   salvar();
-  abrirDetalheVenda(vendaDetalheId);
+  if(doPedido) renderPagamentosPedido(); else abrirDetalheVenda(vendaDetalheId);
   renderTelaAtual();
 }
 function abrirModalPagamento(){
@@ -1534,6 +1822,7 @@ function confirmarPagamento(){
   closeModal('modal-pagamento');
   toast('Pagamento registrado');
   if(vendaDetalheId===vendaId) abrirDetalheVenda(vendaId);
+  if(pedidoEditId===vendaId) renderPagamentosPedido();
   renderTelaAtual();
 }
 
@@ -1757,9 +2046,9 @@ function renderClientes(){
   const lista = S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">Nenhuma cliente cadastrada</div>';
 }
-function abrirNovoCliente(doLancar){
+function abrirNovoCliente(contexto){
   clienteEditId = null;
-  clienteContextoLancar = !!doLancar;
+  clienteContextoLancar = contexto===true ? 'lancar' : (contexto || false);
   document.getElementById('cliente-nome').value='';
   document.getElementById('cliente-telefone').value='';
   document.getElementById('cliente-obs').value='';
@@ -1788,11 +2077,13 @@ function salvarCliente(){
   else { novoId = uid(); S.clientes.push({ id:novoId, criadoEm:Date.now(), ...dados }); toast('Cliente cadastrada'); }
   salvar();
   closeModal('modal-cliente');
-  if(clienteContextoLancar){
+  if(clienteContextoLancar==='lancar'){
     renderLancar();
     document.getElementById('lancar-cliente-select').value = novoId;
-    clienteContextoLancar = false;
+  } else if(clienteContextoLancar==='pedido'){
+    preencherSelectsPedido(novoId, document.getElementById('pd-marca').value);
   }
+  clienteContextoLancar = false;
   renderTelaAtual();
 }
 function abrirDetalheCliente(id){
@@ -1803,12 +2094,15 @@ function abrirDetalheCliente(id){
     ? `<a class="btn btn-ghost mt8" href="https://wa.me/55${c.telefone.replace(/\D/g,'')}" target="_blank">💬 WhatsApp</a>`
     : '';
   const vendas = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
-  document.getElementById('cd-lista-vendas').innerHTML = vendas.length ? vendas.map(vendaCardHtml).join('') : '<div class="empty-sm">Nenhuma compra registrada</div>';
+  const pedidosCli = S.pedidos.filter(p=>p.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('cd-lista-vendas').innerHTML = (vendas.length||pedidosCli.length)
+    ? vendas.map(vendaCardHtml).join('') + pedidosCli.map(p=>pedidoCardHtml(p).replace('onclick="abrirEditarPedido','onclick="closeModal(\'modal-cliente-detalhe\',{silent:true});abrirEditarPedido')).join('')
+    : '<div class="empty-sm">Nenhuma compra registrada</div>';
   document.getElementById('cd-saldo').textContent = formatMoney(saldoClienteTotal(id));
   openModal('modal-cliente-detalhe');
 }
 function excluirClienteAtual(){
-  const temVendas = S.vendas.some(v=>v.clienteId===clienteDetalheId);
+  const temVendas = S.vendas.some(v=>v.clienteId===clienteDetalheId) || S.pedidos.some(p=>p.clienteId===clienteDetalheId);
   if(temVendas){ toast('Não é possível excluir: cliente possui vendas registradas'); return; }
   if(!confirm('Excluir esta cliente?')) return;
   S.clientes = S.clientes.filter(c=>c.id!==clienteDetalheId);
@@ -1840,10 +2134,7 @@ function importarBackup(input){
       if(!dados || !Array.isArray(dados.lotes)) throw new Error('formato inválido');
       if(!confirm('Importar este backup vai SUBSTITUIR todos os dados atuais do app. Continuar?')) return;
       S = dados;
-      if(!Array.isArray(S.lotes)) S.lotes=[];
-      if(!Array.isArray(S.clientes)) S.clientes=[];
-      if(!Array.isArray(S.vendas)) S.vendas=[];
-      if(!Array.isArray(S.pagamentos)) S.pagamentos=[];
+      normalizarEstado();
       salvar();
       toast('Backup importado com sucesso');
       renderTelaAtual();
