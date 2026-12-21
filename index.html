@@ -65,6 +65,14 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .app{padding:16px;padding-bottom:96px;max-width:520px;margin:0 auto}
 .fab-venda{position:fixed;right:16px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:15;display:flex;align-items:center;gap:7px;padding:12px 18px;border-radius:28px;border:none;background:var(--primary);color:#fff;font:inherit;font-size:15px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer}
 .fab-venda:active{opacity:.8}
+.mes-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mes-nav button{width:44px;height:40px;border-radius:12px;border:.5px solid var(--border);background:var(--bg);font-size:22px;line-height:1;color:var(--text);cursor:pointer}
+.mes-nav button:disabled{opacity:.3}
+.mes-nav span{font-weight:600;font-size:16px;text-transform:capitalize}
+.linha-fluxo{display:flex;justify-content:space-between;padding:4px 0}
+.hist-linha{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;margin-bottom:6px;background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;font-size:14px}
+.hist-linha small{display:block;color:var(--text2);font-size:11px}
+
 .screen{padding-bottom:70px}
 .fab-venda .icon{width:18px;height:18px}
 .screen{display:none}
@@ -226,55 +234,35 @@ label.btn{display:flex}
 
   <div id="screen-resumo" class="screen active">
     <h2 class="screen-title">Resumo</h2>
-    <div class="slabel">O negócio todo</div>
-    <div class="stat-grid">
-      <div class="stat-card"><div class="stat-label">Já recebido</div><div class="stat-value" id="rg-recebido">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-value" id="rg-a-receber">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">A pagar (fornecedor e marcas)</div><div class="stat-value" id="rg-a-pagar">R$ 0,00</div></div>
-      <div class="stat-card" style="background:var(--primary-bg)"><div class="stat-label">Lucro até agora</div><div class="stat-value" id="rg-lucro">R$ 0,00</div></div>
-    </div>
-    <div style="font-size:11px;color:var(--text2);margin:6px 2px 0;line-height:1.4" id="rg-detalhe"></div>
-
-    <div class="slabel" style="margin-top:20px">Atenção agora</div>
+    <div class="slabel">Atenção agora</div>
     <div id="rg-atencao"></div>
 
-    <div class="slabel" style="margin-top:24px">Lingerie (consignado)</div>
-    <div class="total-bar" style="background:var(--primary-bg)">
-      <span>Valor a pagar ao fornecedor (lotes abertos)</span>
-      <strong id="res-a-pagar-fornecedor">R$ 0,00</strong>
+    <div class="slabel" style="margin-top:22px">Este mês</div>
+    <div class="mes-nav">
+      <button onclick="mudarMesResumo(-1)" aria-label="Mês anterior">‹</button>
+      <span id="rm-label"></span>
+      <button onclick="mudarMesResumo(1)" aria-label="Próximo mês" id="rm-prox">›</button>
     </div>
+    <div class="stat-card" id="rm-sobrou-card" style="text-align:center;padding:16px 12px">
+      <div class="stat-label">Sobrou no mês</div>
+      <div class="stat-value" id="rm-sobrou" style="font-size:28px">R$ 0,00</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:4px" id="rm-compara"></div>
+    </div>
+    <div class="stat-grid" style="margin-top:10px">
+      <div class="stat-card"><div class="stat-label">Entrou</div><div class="stat-value" id="rm-entrou" style="color:var(--ok)">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">Saiu</div><div class="stat-value" id="rm-saiu" style="color:var(--danger)">R$ 0,00</div></div>
+    </div>
+    <div class="info-card mt8" id="rm-detalhe" style="font-size:13px"></div>
+
+    <div class="slabel" style="margin-top:22px">Em aberto (vale de qualquer época)</div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="stat-label">Total vendido</div><div class="stat-value" id="res-vendido">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">Recebido</div><div class="stat-value" id="res-recebido">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-value" id="res-a-receber">R$ 0,00</div></div>
-      <div class="stat-card" style="background:var(--primary-bg)">
-        <div class="stat-label">Lucro líquido</div>
-        <div class="stat-value" id="res-lucro-liquido">R$ 0,00</div>
-        <div style="font-size:11px;color:var(--text2);margin-top:2px">bruto: <span id="res-lucro-bruto">R$ 0,00</span></div>
-      </div>
+      <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-value" id="ra-receber">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">A pagar</div><div class="stat-value" id="ra-pagar">R$ 0,00</div></div>
     </div>
-    <div class="info-card mt8">
-      <div class="pf"><div class="fl">Peças uso próprio/presente</div><div class="fv" id="res-pecas-internas">0</div></div>
-    </div>
-    <div class="slabel" style="margin-top:20px">Lotes abertos</div>
-    <div id="res-lotes-abertos"></div>
-    <div class="slabel" style="margin-top:20px">Pedidos de marcas</div>
-    <div class="stat-grid">
-      <div class="stat-card"><div class="stat-label">Vendido</div><div class="stat-value" id="resp-vendido">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-value" id="resp-a-receber">R$ 0,00</div></div>
-      <div class="stat-card" style="background:var(--primary-bg)"><div class="stat-label">Lucro</div><div class="stat-value" id="resp-lucro">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">Falta pedir à marca</div><div class="stat-value" id="resp-falta-pedir">0</div></div>
-      <div class="stat-card"><div class="stat-label">A entregar</div><div class="stat-value" id="resp-a-entregar">0</div></div>
-      <div class="stat-card"><div class="stat-label">A pagar às marcas</div><div class="stat-value" id="resp-a-pagar-marcas">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">Contas atrasadas</div><div class="stat-value" id="resp-contas-atrasadas">0</div></div>
-    </div>
-    <div class="slabel" style="margin-top:20px">Consórcios</div>
-    <div class="stat-grid">
-      <div class="stat-card"><div class="stat-label">Arrecadado</div><div class="stat-value" id="resc-arrecadado">R$ 0,00</div></div>
-      <div class="stat-card" style="background:var(--primary-bg)"><div class="stat-label">Caixa (já descontado prêmios)</div><div class="stat-value" id="resc-caixa">R$ 0,00</div></div>
-      <div class="stat-card"><div class="stat-label">Mensalidades atrasadas</div><div class="stat-value" id="resc-atrasadas">0</div></div>
-      <div class="stat-card"><div class="stat-label">Prêmios a entregar</div><div class="stat-value" id="resc-a-entregar">0</div></div>
-    </div>
+
+    <div class="slabel" style="margin-top:22px">Mês a mês</div>
+    <div id="rh-lista"></div>
+    <details class="mt8" id="rh-total-det"><summary style="font-size:13px;color:var(--text2);cursor:pointer;padding:6px 2px">Ver o total de sempre</summary><div class="info-card" id="rh-total" style="font-size:13px"></div></details>
   </div>
 
   <div id="screen-compras" class="screen">
@@ -2916,59 +2904,71 @@ function renderTela(tela){
   if(tela==='clientes') renderClientes();
 }
 
+// ---- Resumo: dinheiro que entrou e saiu, mês a mês (pela data do dinheiro) ----
+let resumoMes = null;
+const NOMES_MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function ymAtual(){ return hojeISO().slice(0,7); }
+function ymSoma(ym,d){ let [a,m]=ym.split('-').map(Number); m+=d; while(m>12){m-=12;a++;} while(m<1){m+=12;a--;} return a+'-'+String(m).padStart(2,'0'); }
+function ymLabel(ym){ const [a,m]=ym.split('-').map(Number); return NOMES_MES[m-1]+' de '+a; }
+function fluxoPorMes(){
+  const f = {};
+  const g = ym => f[ym] || (f[ym] = {linEnt:0, marEnt:0, conEnt:0, forSai:0, marSai:0, preSai:0});
+  const vendaIds = new Set(S.vendas.map(v=>v.id)), pedIds = new Set(S.pedidos.map(p=>p.id));
+  S.pagamentos.forEach(p=>{
+    if(!p.data) return;
+    if(vendaIds.has(p.vendaId)) g(p.data.slice(0,7)).linEnt += p.valorCents;
+    else if(pedIds.has(p.vendaId)) g(p.data.slice(0,7)).marEnt += p.valorCents;
+  });
+  S.consorcioPgtos.forEach(p=>{ if(p.data) g(p.data.slice(0,7)).conEnt += p.valorCents; });
+  S.contas.forEach(c=>{ if(c.pago && c.dataPagamento) g(c.dataPagamento.slice(0,7)).marSai += c.valorCents; });
+  S.lotes.forEach(l=>{ if(l.status==='fechado' && l.fechamento && l.fechamento.dataFechamentoReal) g(l.fechamento.dataFechamentoReal.slice(0,7)).forSai += (l.fechamento.valorPagoFornecedorCents||0); });
+  S.sorteios.forEach(s=>{ const c=S.consorcios.find(x=>x.id===s.consorcioId); if(c && s.data) g(s.data.slice(0,7)).preSai += custoSorteio(c,s); });
+  return f;
+}
+const fEnt = x => x ? x.linEnt+x.marEnt+x.conEnt : 0;
+const fSai = x => x ? x.forSai+x.marSai+x.preSai : 0;
+function mudarMesResumo(d){
+  const novo = ymSoma(resumoMes||ymAtual(), d);
+  if(novo>ymAtual()) return;
+  resumoMes = novo; renderResumo();
+}
+function irParaMesResumo(ym){ resumoMes = ym; renderResumo(); window.scrollTo({top:0,behavior:'smooth'}); }
 function renderResumo(){
-  const lucroBruto = lucroGeral();
-  const custoInterno = custoInternoGeral();
-  document.getElementById('res-a-pagar-fornecedor').textContent = formatMoney(totalAPagarFornecedorGeral());
-  document.getElementById('res-vendido').textContent = formatMoney(totalVendidoGeral());
-  document.getElementById('res-lucro-bruto').textContent = formatMoney(lucroBruto);
-  document.getElementById('res-lucro-liquido').textContent = formatMoney(lucroBruto - custoInterno);
-  document.getElementById('res-recebido').textContent = formatMoney(totalRecebidoGeral());
-  document.getElementById('res-a-receber').textContent = formatMoney(totalAReceberGeral());
-  document.getElementById('res-pecas-internas').textContent = pecasInternasGeral();
+  if(!resumoMes) resumoMes = ymAtual();
+  const f = fluxoPorMes(), x = f[resumoMes];
+  const ent = fEnt(x), sai = fSai(x), sobrou = ent - sai;
+  document.getElementById('rm-label').textContent = ymLabel(resumoMes);
+  document.getElementById('rm-prox').disabled = resumoMes>=ymAtual();
+  const so = document.getElementById('rm-sobrou');
+  so.textContent = formatMoney(sobrou);
+  so.style.color = sobrou<0 ? 'var(--danger)' : 'var(--ok)';
+  const ant = ymSoma(resumoMes,-1), xa = f[ant];
+  document.getElementById('rm-compara').textContent = xa ? (ymLabel(ant).split(' ')[0]+': '+formatMoney(fEnt(xa)-fSai(xa))) : '';
+  document.getElementById('rm-entrou').textContent = formatMoney(ent);
+  document.getElementById('rm-saiu').textContent = formatMoney(sai);
+  const L = (t,v,cor)=> v ? `<div class="linha-fluxo"><span>${t}</span><span style="color:${cor}">${formatMoney(v)}</span></div>` : '';
+  const det = x ? (
+    L('Entrou · Lingerie', x.linEnt,'var(--ok)') + L('Entrou · Pedidos de marcas', x.marEnt,'var(--ok)') + L('Entrou · Consórcio', x.conEnt,'var(--ok)') +
+    L('Saiu · Fornecedor da lingerie', x.forSai,'var(--danger)') + L('Saiu · Contas das marcas', x.marSai,'var(--danger)') + L('Saiu · Prêmios do consórcio', x.preSai,'var(--danger)')) : '';
+  document.getElementById('rm-detalhe').innerHTML = det || '<span style="color:var(--text2)">Nada entrou nem saiu neste mês.</span>';
 
-  const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
-  document.getElementById('res-lotes-abertos').innerHTML = abertos.length
-    ? abertos.map(l=>{
-        const restante = estoqueRestanteLote(l);
-        const aReceber = aReceberLote(l.id);
-        const aPagar = valorPagarFornecedorLote(l.id);
-        return `<div class="lote-card" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)">
-          <div class="vc-top"><span class="vc-nome">${escapeHtml(l.nome)}</span><span class="badge badge-parcial">Aberto</span></div>
-          <div class="vc-info">restam ${restante} peça(s) · a receber ${formatMoney(aReceber)} · a pagar ao fornecedor ${formatMoney(aPagar)}</div>
-        </div>`;
-      }).join('')
-    : '<div class="empty-sm">Nenhum lote aberto no momento</div>';
+  const pedAReceber = S.pedidos.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
+  document.getElementById('ra-receber').textContent = formatMoney(totalAReceberGeral() + pedAReceber);
+  document.getElementById('ra-pagar').textContent = formatMoney(totalAPagarFornecedorGeral() + totalContasAbertas());
 
-  document.getElementById('resp-vendido').textContent = formatMoney(S.pedidos.reduce((s,p)=>s+p.valorVendaCents,0));
-  document.getElementById('resp-a-receber').textContent = formatMoney(S.pedidos.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0));
-  document.getElementById('resp-lucro').textContent = formatMoney(S.pedidos.reduce((s,p)=>s+lucroPedido(p),0));
-  document.getElementById('resp-falta-pedir').textContent = S.pedidos.filter(p=>!p.compraId && p.status!=='entregue').length;
-  document.getElementById('resp-a-entregar').textContent = S.pedidos.filter(p=>p.status!=='entregue').length;
-  document.getElementById('resp-a-pagar-marcas').textContent = formatMoney(totalContasAbertas());
-  document.getElementById('resp-contas-atrasadas').textContent = S.contas.filter(contaAtrasada).length;
-  const cxs = S.consorcios.map(caixaConsorcio);
-  document.getElementById('resc-arrecadado').textContent = formatMoney(cxs.reduce((s,x)=>s+x.arrecadado,0));
-  document.getElementById('resc-caixa').textContent = formatMoney(cxs.reduce((s,x)=>s+x.resultado,0));
-  document.getElementById('resc-atrasadas').textContent = S.consorcios.reduce((s,c)=>s+totalAtrasosConsorcio(c),0);
-  document.getElementById('resc-a-entregar').textContent = S.sorteios.filter(x=>!x.entregue).length;
-  renderResumoGeral(lucroBruto - custoInterno, cxs);
+  const meses = Object.keys(f).sort().reverse();
+  document.getElementById('rh-lista').innerHTML = meses.length ? meses.slice(0,12).map(ym=>{
+    const e=fEnt(f[ym]), s=fSai(f[ym]), r=e-s;
+    return `<div class="hist-linha" onclick="irParaMesResumo('${ym}')"><div><b style="text-transform:capitalize">${ymLabel(ym)}</b><small>entrou ${formatMoney(e)} · saiu ${formatMoney(s)}</small></div><b style="color:${r<0?'var(--danger)':'var(--ok)'}">${formatMoney(r)}</b></div>`;
+  }).join('') : '<div class="empty-sm">Quando entrar ou sair dinheiro, os meses aparecem aqui.</div>';
+  const te = meses.reduce((s,ym)=>s+fEnt(f[ym]),0), ts = meses.reduce((s,ym)=>s+fSai(f[ym]),0);
+  document.getElementById('rh-total').innerHTML =
+    `<div class="linha-fluxo"><span>Entrou</span><b>${formatMoney(te)}</b></div><div class="linha-fluxo"><span>Saiu</span><b>${formatMoney(ts)}</b></div><div class="linha-fluxo"><span>Sobrou</span><b>${formatMoney(te-ts)}</b></div>`;
+  renderResumoGeral();
 }
 
 // Visão do negócio todo + lista do que precisa de atenção
-function renderResumoGeral(lucroLingerie, cxs){
-  const pedRecebido = S.pedidos.reduce((s,p)=>s+valorPagoPedido(p),0);
-  const pedAReceber = S.pedidos.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
-  const pedLucro = S.pedidos.reduce((s,p)=>s+lucroPedido(p),0);
-  const consArrec = cxs.reduce((s,x)=>s+x.arrecadado,0);
-  const consCaixa = cxs.reduce((s,x)=>s+x.resultado,0);
-  document.getElementById('rg-recebido').textContent = formatMoney(totalRecebidoGeral() + pedRecebido + consArrec);
-  document.getElementById('rg-a-receber').textContent = formatMoney(totalAReceberGeral() + pedAReceber);
-  document.getElementById('rg-a-pagar').textContent = formatMoney(totalAPagarFornecedorGeral() + totalContasAbertas());
-  document.getElementById('rg-lucro').textContent = formatMoney(lucroLingerie + pedLucro + consCaixa);
-  document.getElementById('rg-detalhe').innerHTML =
-    `Lucro = lingerie ${formatMoney(lucroLingerie)} + pedidos de marcas ${formatMoney(pedLucro)} + consórcios ${formatMoney(consCaixa)} (caixa já descontados os prêmios).`;
-
+function renderResumoGeral(){
   const itens = [];
   const add = (nivel, texto, tela)=>itens.push({nivel, texto, tela});
   // contas
