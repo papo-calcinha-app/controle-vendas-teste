@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle de Vendas TESTE</title>
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CV TESTE">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#fff;--bg2:#f6f6f6;--bg3:#ececec;
+  --text:#111;--text2:#666;--text3:#999;
+  --border:#ddd;--border2:#bbb;
+  --primary:#b5406b;--primary-fg:#fff;--primary-bg:rgba(181,64,107,.12);
+  --danger:#c0392b;--ok:#2e7d32;--warn:#b8860b;--radius:14px;--radius-sm:10px;
+  --ok-bg:rgba(46,125,50,.13);--warn-bg:rgba(184,134,11,.13);--danger-bg:rgba(192,57,43,.13);
+}
+/* --danger/--ok/--warn como texto sobre fundo escuro ficavam com contraste
+   baixo (cor "escura" sobre fundo quase preto) -- ganham par mais claro pro
+   tema escuro, igual foi feito no restante da paleta. */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+    --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+    --border:#38383a;--border2:#545456;
+    --primary:#e46a92;--primary-fg:#1c1c1e;--primary-bg:rgba(228,106,146,.16);
+    --danger:#e57368;--ok:#6fcf73;--warn:#e0a930;
+    --ok-bg:rgba(111,207,115,.16);--warn-bg:rgba(224,169,48,.16);--danger-bg:rgba(229,115,104,.16);
+  }
+}
+[data-theme="dark"]{
+  --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+  --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+  --border:#38383a;--border2:#545456;
+  --primary:#e46a92;--primary-fg:#1c1c1e;--primary-bg:rgba(228,106,146,.16);
+  --danger:#e57368;--ok:#6fcf73;--warn:#e0a930;
+  --ok-bg:rgba(111,207,115,.16);--warn-bg:rgba(224,169,48,.16);--danger-bg:rgba(229,115,104,.16);
+}
+[data-theme="light"]{
+  --bg:#fff;--bg2:#f6f6f6;--bg3:#ececec;
+  --text:#111;--text2:#666;--text3:#999;
+  --border:#ddd;--border2:#bbb;
+  --primary:#b5406b;--primary-fg:#fff;--primary-bg:rgba(181,64,107,.12);
+  --danger:#c0392b;--ok:#2e7d32;--warn:#b8860b;
+  --ok-bg:rgba(46,125,50,.13);--warn-bg:rgba(184,134,11,.13);--danger-bg:rgba(192,57,43,.13);
+}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:16px;overscroll-behavior:none;padding-bottom:24px}
+.hdr{padding:14px 16px 10px;border-bottom:.5px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:20}
+.btn-help{background:none;border:none;font-size:18px;cursor:pointer;color:var(--text)}
+/* Barra de abas fica no rodape (padrao de app mobile) em vez de colada no
+   cabecalho -- duas barras fixas empilhadas no topo pesavam visualmente. */
+.nav{display:flex;border-top:.5px solid var(--border);background:var(--bg);position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;z-index:20;overflow-x:auto;padding-bottom:env(safe-area-inset-bottom,0)}
+.nav button{flex:1;min-width:56px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;padding:8px 2px;font-size:10px;color:var(--text2);font-family:inherit;cursor:pointer}
+.nav button .ni{font-size:18px}
+.nav button.active{color:var(--primary);font-weight:600}
+.app{padding:16px;padding-bottom:96px;max-width:520px;margin:0 auto}
+.screen{display:none}
+.screen.active{display:block}
+.slabel{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+.field-input,.field-select,textarea.field-input{width:100%;padding:12px 13px;font-size:15px;font-family:inherit;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);outline:none;-webkit-appearance:none;appearance:none}
+.field-input:focus,.field-select:focus{border-color:var(--primary)}
+.btn{width:100%;padding:13px;font-size:15px;font-family:inherit;border:.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
+.btn-primary{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn-ghost{background:transparent}
+.btn-danger{color:var(--danger);border-color:var(--danger)}
+.btn-sm{width:auto;padding:8px 14px;font-size:13px}
+.mt8{margin-top:8px}.mt16{margin-top:16px}
+.tipo-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tipo-btn{padding:11px 6px;font-size:12px;font-family:inherit;border:.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tipo-btn.sel{border-color:var(--primary);color:var(--primary);background:var(--primary-bg)}
+.card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius);padding:13px 15px;margin-bottom:10px}
+.info-card{background:var(--bg2);border-radius:var(--radius);padding:13px 15px;margin-bottom:10px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-card{background:var(--bg2);border-radius:var(--radius);padding:14px}
+.stat-label{font-size:12px;color:var(--text2);margin-bottom:4px}
+.stat-value{font-size:19px;font-weight:700}
+.pf{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:.5px solid var(--border)}
+.pf:last-child{border-bottom:none}
+.fl{color:var(--text2);font-size:13px}
+.fv{font-weight:600;font-size:13px;text-align:right}
+.total-bar{background:var(--bg2);border-radius:var(--radius);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.lote-card,.cliente-card,.venda-card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius);padding:13px 15px;margin-bottom:10px;cursor:pointer}
+.lote-card:active,.cliente-card:active,.venda-card:active{background:var(--bg2)}
+.vc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.vc-nome{font-weight:600;font-size:14px}
+.vc-info{font-size:13px;color:var(--text2)}
+.badge{font-size:11px;padding:3px 8px;border-radius:20px;font-weight:600;white-space:nowrap}
+.badge-pago{background:var(--ok-bg);color:var(--ok)}
+.badge-parcial{background:var(--warn-bg);color:var(--warn)}
+.badge-pendente{background:var(--danger-bg);color:var(--danger)}
+.badge-interno{background:var(--bg3);color:var(--text2)}
+.alert{border-radius:var(--radius-sm);padding:12px 14px;font-size:13px}
+.a-warn{background:#b8860b18;color:var(--text)}
+.empty,.empty-sm{color:var(--text3);font-size:13px;text-align:center;padding:24px 0}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:500;opacity:0;pointer-events:none;transition:opacity .15s}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal{background:var(--bg);border-radius:20px 20px 0 0;padding:20px 16px 40px;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:16px}
+.pagamento-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:.5px solid var(--border);font-size:13px}
+.pagamento-item .tr{background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:900;max-width:80%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+label.btn{display:flex}
+.drop{border:1.5px dashed var(--border2);border-radius:var(--radius-sm);padding:16px;text-align:center;cursor:pointer;color:var(--text2);font-size:13px}
+.drop:active{background:var(--bg2)}
+.drop .di{font-size:22px;margin-bottom:4px}
+.foto-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.thumb{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:var(--radius-sm);padding:9px 12px;margin-top:6px;font-size:13px}
+.thumb .ti{font-size:16px}
+.thumb .tn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thumb .tr{background:none;border:none;color:var(--danger);cursor:pointer;font-size:15px;padding:0 4px}
+.thumb img{width:32px;height:32px;object-fit:cover;border-radius:6px}
+#qr-video-wrap{display:none;position:fixed;inset:0;background:#000;z-index:600;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#qr-video-wrap.open{display:flex}
+#qr-video{width:100%;max-width:100%;height:100dvh;object-fit:cover}
+.qr-focus-ring{position:absolute;width:64px;height:64px;margin-left:-32px;margin-top:-32px;border:2px solid #fff;border-radius:50%;opacity:0;transform:scale(1.3);transition:opacity .25s,transform .25s;pointer-events:none;z-index:5}
+.qr-focus-ring.active{opacity:.9;transform:scale(1)}
+.qr-frame{position:absolute;width:240px;height:240px;border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
+.qr-frame::before,.qr-frame::after{content:'';position:absolute;width:40px;height:40px;border-color:#fff;border-style:solid}
+.qr-frame::before{top:0;left:0;border-width:4px 0 0 4px;border-radius:12px 0 0 0}
+.qr-frame::after{bottom:0;right:0;border-width:0 4px 4px 0;border-radius:0 0 12px 0}
+.qr-cancel{margin-top:20px;padding:12px 32px;background:#fff;color:#000;border:none;border-radius:8px;font-size:16px;cursor:pointer}
+.icon{display:block;flex-shrink:0;width:16px;height:16px}
+.qr-btn{flex-shrink:0;width:46px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2)}
+.qr-btn:active{background:var(--bg3)}
+.qr-btn .icon{width:18px;height:18px}
+.filtro-btn{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 13px;font-size:14px;font-family:inherit;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);cursor:pointer;text-align:left;overflow:hidden}
+.filtro-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filtro-btn.ativo{border-color:var(--primary);color:var(--primary)}
+.filtro-btn .icon{flex-shrink:0;width:14px;height:14px;color:var(--text2)}
+.filtro-item{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:.5px solid var(--border);font-size:14px;cursor:pointer}
+.filtro-item:last-child{border-bottom:none}
+.filtro-item input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:var(--primary)}
+.screen-title{font-size:19px;font-weight:700;letter-spacing:-.2px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<svg style="display:none">
+<defs>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 9.5h16M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 20c1-4 4-6 7.5-6s6.5 2 7.5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v17l-2-1.3L14 20l-2-1.3L10 20l-2-1.3L6 20V3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 7.5h7M8.5 11h7M8.5 14.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M4 20h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-hanger" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 6.4v2M12 8.4l8 5.4c1 .7.5 2-.7 2H4.7c-1.2 0-1.7-1.3-.7-2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="9.5" width="16" height="10.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 13h16M12 9.5V20" stroke="currentColor" stroke-width="1.6"/><path d="M12 9.5c-2 0-3.2-1-3.2-2.5S9.6 4.5 10.8 4.5c1.3 0 1.4 2 1.2 3M12 9.5c2 0 3.2-1 3.2-2.5S14.4 4.5 13.2 4.5c-1.3 0-1.4 2-1.2 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 8.5v9A1.5 1.5 0 0 0 5.5 19h13a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18.5 9H5.5A1.5 1.5 0 0 1 4 7.5 1.5 1.5 0 0 1 5.5 6h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="13.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 11V8a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 19.5 5.2 16A8 8 0 1 1 8 18.6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 12.5 19 4M16 7l2 2M13.3 9.7l2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><path d="M14 21V5.5L6 4v17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 21h6M4 21h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="11.3" cy="13" r=".9" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h4l1.5 2H18.5A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 17l4.5-4.5 3 3 3.2-3.2L19 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-1.6A1.5 1.5 0 0 1 9.8 4.6h4.4a1.5 1.5 0 0 1 1.3.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="6" y="6" width="2" height="2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="16" y="6" width="2" height="2" fill="currentColor"/><rect x="3" y="13" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="6" y="16" width="2" height="2" fill="currentColor"/><rect x="14" y="14" width="3" height="3" fill="currentColor"/><rect x="19" y="14" width="2" height="2" fill="currentColor"/><rect x="14" y="19" width="2" height="2" fill="currentColor"/><rect x="18" y="18" width="3" height="3" fill="currentColor"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l.9-3.6L15.6 5.7a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L7.6 19.1 4 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.8 7.5l2.7 2.7" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.3 10.5v6M13.7 10.5v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.3M12 18.2v2.3M20.5 12h-2.3M5.8 12H3.5M17.7 6.3l-1.6 1.6M7.9 16.1l-1.6 1.6M17.7 17.7l-1.6-1.6M7.9 7.9 6.3 6.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M7.5 12l4.5 4.5 4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs>
+</svg>
+
+<div id="login-screen" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:999;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center">
+  <img src="icon-192.png" style="width:88px;height:88px;border-radius:20px;margin-bottom:20px" alt="">
+  <div style="font-size:20px;font-weight:700;margin-bottom:8px">Controle de Vendas (TESTE)</div>
+  <div style="font-size:14px;color:var(--text2);margin-bottom:28px;max-width:320px">Entre com sua conta Google para acessar seus dados de qualquer aparelho</div>
+  <button id="btn-google-login" onclick="loginComGoogle()"
+    style="display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--border2);border-radius:12px;padding:14px 24px;font-size:16px;font-weight:500;cursor:pointer;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.1);width:100%;max-width:280px;justify-content:center">
+    <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+    Entrar com Google
+  </button>
+  <div id="login-loading" style="display:none;font-size:14px;color:var(--text2);margin-top:16px">Conectando...</div>
+</div>
+
+<div id="main-app" style="display:none">
+<div class="hdr">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px">
+      <img src="icon-72.png" style="width:22px;height:22px;border-radius:6px" alt="">
+      Controle de Vendas
+    </div>
+    <div style="display:flex;gap:4px">
+      <button class="btn-help" onclick="go('config')" title="Configurações"><svg class="icon" style="width:18px;height:18px"><use href="#i-gear"/></svg></button>
+      <button class="btn-help" onclick="alternarTema()" id="btn-tema" title="Alternar tema">🌙</button>
+    </div>
+  </div>
+  <div id="sync-status" style="font-size:11px;color:var(--text2);margin-top:2px"></div>
+</div>
+
+<nav class="nav">
+  <button class="active" id="tab-lotes" onclick="go('lotes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-box"/></svg></span>Lotes</button>
+  <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
+  <button id="tab-lancar" onclick="go('lancar')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-plus"/></svg></span>Lançar</button>
+  <button id="tab-vendas" onclick="go('vendas')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-receipt"/></svg></span>Vendas</button>
+  <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
+</nav>
+
+<div class="app">
+
+  <div id="screen-resumo" class="screen active">
+    <h2 class="screen-title">Resumo</h2>
+    <div class="total-bar" style="background:var(--primary-bg)">
+      <span>Valor a pagar ao fornecedor (lotes abertos)</span>
+      <strong id="res-a-pagar-fornecedor">R$ 0,00</strong>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Total vendido</div><div class="stat-value" id="res-vendido">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">Recebido</div><div class="stat-value" id="res-recebido">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-value" id="res-a-receber">R$ 0,00</div></div>
+      <div class="stat-card" style="background:var(--primary-bg)">
+        <div class="stat-label">Lucro líquido</div>
+        <div class="stat-value" id="res-lucro-liquido">R$ 0,00</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">bruto: <span id="res-lucro-bruto">R$ 0,00</span></div>
+      </div>
+    </div>
+    <div class="info-card mt8">
+      <div class="pf"><div class="fl">Peças uso próprio/presente</div><div class="fv" id="res-pecas-internas">0</div></div>
+    </div>
+    <div class="slabel" style="margin-top:20px">Lotes abertos</div>
+    <div id="res-lotes-abertos"></div>
+  </div>
+
+  <div id="screen-lancar" class="screen">
+    <h2 class="screen-title">Lançar venda</h2>
+    <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
+      Nenhum lote aberto. Cadastre um lote na aba <b>Lotes</b> antes de lançar vendas.
+    </div>
+    <div id="lancar-form">
+      <div class="slabel">Lote ativo</div>
+      <select id="lancar-lote-select" class="field-select"></select>
+
+      <div class="slabel" style="margin-top:16px">Tipo</div>
+      <div class="tipo-grid" id="lancar-tipos">
+        <button type="button" class="tipo-btn sel" id="tipo-btn-venda" onclick="setTipoVenda('venda')"><svg class="icon" style="width:18px;height:18px"><use href="#i-bag"/></svg><span>Venda</span></button>
+        <button type="button" class="tipo-btn" id="tipo-btn-uso_proprio" onclick="setTipoVenda('uso_proprio')"><svg class="icon" style="width:18px;height:18px"><use href="#i-hanger"/></svg><span>Uso próprio</span></button>
+        <button type="button" class="tipo-btn" id="tipo-btn-presente" onclick="setTipoVenda('presente')"><svg class="icon" style="width:18px;height:18px"><use href="#i-gift"/></svg><span>Presente</span></button>
+      </div>
+
+      <div id="campo-cliente" style="margin-top:16px">
+        <div class="slabel">Cliente</div>
+        <div style="display:flex;gap:8px">
+          <select id="lancar-cliente-select" class="field-select" style="flex:1"></select>
+          <button type="button" class="btn btn-sm" onclick="abrirNovoCliente(true)"><svg class="icon" style="width:14px;height:14px"><use href="#i-plus"/></svg> Nova</button>
+        </div>
+      </div>
+      <div id="campo-beneficiario" style="display:none;margin-top:16px">
+        <div class="slabel">Presente para (opcional)</div>
+        <input type="text" id="lancar-beneficiario" class="field-input" placeholder="Ex: irmã, mãe...">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
+        <div>
+          <div class="slabel">Quantidade</div>
+          <input type="number" id="lancar-qtd" class="field-input" min="1">
+        </div>
+        <div>
+          <div class="slabel">Valor de etiqueta</div>
+          <input type="text" id="lancar-valor" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
+        </div>
+      </div>
+
+      <div style="position:relative;margin-top:16px">
+        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
+        <input type="date" id="lancar-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
+      </div>
+
+      <input type="text" id="lancar-obs" class="field-input mt16" placeholder="Observações (opcional) — ex: sutiã rendado preto">
+
+      <div class="slabel" style="margin-top:16px">Foto da etiqueta</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="drop" onclick="document.getElementById('lancar-foto-camera').click()">
+          <div class="di">📷</div>Tirar foto
+        </div>
+        <div class="drop" onclick="document.getElementById('lancar-foto-galeria').click()">
+          <div class="di">📁</div>Da galeria
+        </div>
+      </div>
+      <input type="file" id="lancar-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="attachFotoLancar(event)">
+      <input type="file" id="lancar-foto-galeria" accept="image/*" style="display:none" onchange="attachFotoLancar(event)">
+      <div id="lancar-fotos-list"></div>
+
+      <div class="slabel" style="margin-top:16px">Link do produto</div>
+      <div id="lancar-link-input-row" style="display:flex;gap:8px">
+        <button type="button" onclick="iniciarQR('lancar')" id="lancar-qr-area" title="Escanear QR code da etiqueta" class="qr-btn">
+          <svg class="icon"><use href="#i-qr"/></svg>
+        </button>
+        <input type="text" id="lancar-link-manual" class="field-input" style="flex:1" placeholder="Ou cole o link aqui" oninput="setLinkProdutoManual('lancar', this.value)">
+      </div>
+      <div id="lancar-link-show" style="display:none" class="thumb">
+        <span class="ti">🔗</span>
+        <span class="tn" id="lancar-link-text"></span>
+        <button class="tr" onclick="limparLinkProduto('lancar')">✕</button>
+      </div>
+
+      <button class="btn btn-primary mt16" onclick="addVenda()">➕ Adicionar</button>
+    </div>
+  </div>
+
+  <div id="screen-vendas" class="screen">
+    <h2 class="screen-title">Vendas</h2>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button type="button" class="filtro-btn" id="btn-filtro-lote" onclick="abrirFiltroLote()">
+        <span id="btn-filtro-lote-texto">Todos os lotes</span>
+        <svg class="icon"><use href="#i-chevron"/></svg>
+      </button>
+      <button type="button" class="filtro-btn" id="btn-filtro-status" onclick="abrirFiltroStatus()">
+        <span id="btn-filtro-status-texto">Todos status</span>
+        <svg class="icon"><use href="#i-chevron"/></svg>
+      </button>
+    </div>
+    <div id="lista-vendas"></div>
+  </div>
+
+  <div id="screen-lotes" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+      <h2 class="screen-title" style="margin-bottom:0">Lotes</h2>
+      <button class="btn btn-primary" onclick="abrirNovoLote()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
+    </div>
+    <div id="lista-lotes"></div>
+  </div>
+
+  <div id="screen-clientes" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+      <h2 class="screen-title" style="margin-bottom:0">Clientes</h2>
+      <button class="btn btn-primary" onclick="abrirNovoCliente(false)" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Nova</button>
+    </div>
+    <div id="lista-clientes"></div>
+  </div>
+
+  <div id="screen-config" class="screen">
+    <h2 class="screen-title">Configurações</h2>
+    <div class="slabel">Conta</div>
+    <div class="info-card" style="font-size:13px">
+      <div id="config-conta-info">Conectada</div>
+      <button class="btn btn-sm btn-ghost mt8" onclick="sair()">🚪 Sair da conta</button>
+    </div>
+    <div class="slabel" style="margin-top:16px">Armazenamento</div>
+    <div class="info-card" style="font-size:13px">
+      Os dados ficam salvos no Google Drive da conta conectada — sincronizam automaticamente entre qualquer aparelho que fizer login com essa mesma conta. Também é mantida uma cópia local para uso offline.
+      <button class="btn btn-sm mt8" onclick="exportarBackup()">💾 Exportar backup</button>
+      <label class="btn btn-sm mt8" style="cursor:pointer">
+        📂 Importar backup
+        <input type="file" accept="application/json" style="display:none" onchange="importarBackup(this)">
+      </label>
+    </div>
+    <div class="slabel" style="margin-top:16px">Instalar app</div>
+    <div class="info-card" style="font-size:13px">
+      Instale o app na tela inicial do celular para acesso rápido, mesmo offline.
+      <button class="btn btn-primary mt8" id="btn-instalar" onclick="instalarApp()" style="display:none">📲 Instalar app</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<div class="modal-overlay" id="modal-lote">
+  <div class="modal">
+    <div class="modal-title">Lote</div>
+    <div class="slabel">Nome do lote</div>
+    <input type="text" id="lote-nome" class="field-input">
+    <input type="text" id="lote-fornecedor" class="field-input mt8" placeholder="Fornecedor (opcional)">
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <div>
+        <div class="slabel">Recebimento</div>
+        <input type="date" id="lote-data-recebimento" class="field-input">
+      </div>
+      <div>
+        <div class="slabel">Devolução prevista</div>
+        <input type="date" id="lote-data-devolucao" class="field-input">
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px">
+      <div>
+        <div class="slabel">Peças</div>
+        <input type="number" id="lote-quantidade" class="field-input" min="1">
+      </div>
+      <div>
+        <div class="slabel">Comissão %</div>
+        <input type="number" id="lote-comissao" class="field-input" min="0" max="100" step="0.1" placeholder="30">
+      </div>
+      <div>
+        <div class="slabel">Bônus %</div>
+        <input type="number" id="lote-bonus" class="field-input" min="0" max="100" step="0.1" placeholder="5">
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4">Comissão: % que fica com ela por venda. Bônus (opcional): desconto extra no repasse se devolver no prazo.</div>
+
+    <textarea id="lote-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
+    <button class="btn btn-primary mt16" onclick="salvarLote()">💾 Salvar</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-lote')">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-lote-detalhe">
+  <div class="modal">
+    <div class="modal-title" id="ld-titulo"></div>
+    <div class="info-card" id="ld-info"></div>
+    <div id="ld-valor-fornecedor"></div>
+    <div class="slabel">Números do lote</div>
+    <div class="info-card" id="ld-stats"></div>
+    <div id="ld-fechamento-area"></div>
+    <button class="btn btn-sm mt8" onclick="editarLoteAtual()">✏️ Editar</button>
+    <button class="btn btn-primary mt16" id="ld-btn-fechar" onclick="abrirModalFecharLote()">📦 Fechar lote (devolução)</button>
+    <button class="btn mt8" id="ld-btn-reabrir" onclick="reabrirLote()">🔓 Reabrir lote</button>
+    <button class="btn btn-danger btn-ghost mt16" id="ld-btn-excluir" onclick="excluirLoteAtual()">🗑️ Excluir lote</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-lote-detalhe')">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-fechar-lote">
+  <div class="modal">
+    <div class="modal-title">Fechar lote / devolução</div>
+    <div class="info-card" id="fl-resumo"></div>
+    <div class="slabel">Quantidade devolvida ao fornecedor</div>
+    <input type="number" id="fl-devolvidas" class="field-input" min="0">
+    <div id="fl-bonus-area" style="display:none;margin-top:12px">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px">
+        <input type="checkbox" id="fl-bonus-check" onchange="recalcularValorFecharLote()">
+        <span id="fl-bonus-label">Devolveu dentro do prazo (ganha bônus)</span>
+      </label>
+    </div>
+    <div class="info-card" id="fl-detalhe-calculo" style="margin-top:12px"></div>
+    <div class="slabel" style="margin-top:12px">Valor a pagar ao fornecedor</div>
+    <input type="text" id="fl-valor-pagar" class="field-input" inputmode="numeric" oninput="mascaraValor(this)">
+    <div class="alert a-warn mt8" id="fl-aviso-receber" style="display:none"></div>
+    <div class="slabel" style="margin-top:12px">Observações (opcional)</div>
+    <textarea id="fl-obs" class="field-input" rows="2"></textarea>
+    <button class="btn btn-primary mt16" onclick="confirmarFechamentoLote()">✅ Confirmar fechamento</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-fechar-lote')">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-cliente">
+  <div class="modal">
+    <div class="modal-title">Cliente</div>
+    <button type="button" class="btn btn-sm btn-ghost" id="btn-importar-contato" onclick="importarContato()" style="display:none;margin-bottom:12px">
+      <svg class="icon" style="width:15px;height:15px"><use href="#i-person"/></svg> Importar da agenda
+    </button>
+    <form id="form-cliente" onsubmit="event.preventDefault();salvarCliente()">
+      <div class="slabel">Nome</div>
+      <input type="text" id="cliente-nome" class="field-input" name="name" autocomplete="name">
+      <div class="slabel" style="margin-top:12px">Telefone (opcional)</div>
+      <input type="tel" id="cliente-telefone" class="field-input" name="tel" autocomplete="tel" placeholder="DDD + número">
+      <div class="slabel" style="margin-top:12px">Observações (opcional)</div>
+      <textarea id="cliente-obs" class="field-input" rows="2"></textarea>
+      <button type="submit" class="btn btn-primary mt16">💾 Salvar</button>
+      <button type="button" class="btn btn-ghost mt8" onclick="closeModal('modal-cliente')">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-cliente-detalhe">
+  <div class="modal">
+    <div class="modal-title" id="cd-titulo"></div>
+    <div id="cd-telefone-area"></div>
+    <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
+    <div class="slabel">Histórico de compras</div>
+    <div id="cd-lista-vendas"></div>
+    <button class="btn btn-sm mt16" onclick="editarClienteAtual()">✏️ Editar</button>
+    <button class="btn btn-danger btn-ghost mt8" onclick="excluirClienteAtual()">🗑️ Excluir cliente</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-cliente-detalhe')">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-venda">
+  <div class="modal">
+    <div class="modal-title" id="vd-titulo"></div>
+    <div class="info-card" style="font-size:13px" id="vd-lote"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div>
+        <div class="slabel">Quantidade</div>
+        <input type="number" id="vd-qtd" class="field-input" min="1">
+      </div>
+      <div>
+        <div class="slabel">Data</div>
+        <input type="date" id="vd-data" class="field-input">
+      </div>
+    </div>
+    <div class="slabel" style="margin-top:12px">Valor total</div>
+    <input type="text" id="vd-valor" class="field-input" inputmode="numeric" oninput="mascaraValor(this)">
+    <input type="text" id="vd-obs" class="field-input" style="margin-top:12px" placeholder="Observações">
+    <div class="slabel" style="margin-top:16px">Fotos</div>
+    <div id="vd-fotos-list"></div>
+    <div id="vd-link-area"></div>
+    <div id="vd-resumo-pagamento" class="total-bar mt16">
+      <div>
+        <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
+        <div><strong id="vd-total"></strong> · <span id="vd-pago"></span> · <span id="vd-saldo"></span></div>
+      </div>
+    </div>
+    <button class="btn btn-primary mt8" id="vd-btn-pagamento" onclick="abrirModalPagamento()">💰 Registrar pagamento</button>
+    <div class="slabel" style="margin-top:16px">Pagamentos</div>
+    <div id="vd-lista-pagamentos"></div>
+    <button class="btn btn-sm mt16" onclick="salvarEdicaoVenda()">💾 Salvar alterações</button>
+    <button class="btn btn-danger btn-ghost mt8" onclick="excluirVenda()">🗑️ Excluir venda</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-venda')">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-pagamento">
+  <div class="modal">
+    <div class="modal-title">Registrar pagamento</div>
+    <input type="hidden" id="pagamento-venda-id">
+    <div class="slabel">Valor pago</div>
+    <input type="text" id="pagamento-valor" class="field-input" inputmode="numeric" oninput="mascaraValor(this)">
+    <div class="slabel" style="margin-top:12px">Data</div>
+    <input type="date" id="pagamento-data" class="field-input">
+    <div class="slabel" style="margin-top:12px">Forma (opcional)</div>
+    <select id="pagamento-forma" class="field-select">
+      <option value="">—</option>
+      <option value="pix">Pix</option>
+      <option value="dinheiro">Dinheiro</option>
+      <option value="cartao">Cartão</option>
+      <option value="outro">Outro</option>
+    </select>
+    <button class="btn btn-primary mt16" onclick="confirmarPagamento()">✅ Confirmar</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-pagamento')">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-filtro-lote">
+  <div class="modal">
+    <div class="modal-title">Filtrar por lote</div>
+    <div id="filtro-lote-lista"></div>
+    <button class="btn btn-ghost mt16" onclick="limparFiltroLote()">Limpar seleção</button>
+    <button class="btn btn-primary mt8" onclick="closeModal('modal-filtro-lote')">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-filtro-status">
+  <div class="modal">
+    <div class="modal-title">Filtrar por status</div>
+    <div id="filtro-status-lista"></div>
+    <button class="btn btn-ghost mt16" onclick="limparFiltroStatus()">Limpar seleção</button>
+    <button class="btn btn-primary mt8" onclick="closeModal('modal-filtro-status')">Fechar</button>
+  </div>
+</div>
+
+<div id="qr-video-wrap">
+  <video id="qr-video" autoplay playsinline muted></video>
+  <div id="qr-focus-ring" class="qr-focus-ring"></div>
+  <div class="qr-frame">
+    <span style="position:absolute;top:0;right:0;width:40px;height:40px;border-top:4px solid #fff;border-right:4px solid #fff;border-radius:0 12px 0 0"></span>
+    <span style="position:absolute;bottom:0;left:0;width:40px;height:40px;border-bottom:4px solid #fff;border-left:4px solid #fff;border-radius:0 0 0 12px"></span>
+  </div>
+  <p style="position:absolute;bottom:216px;color:#fff;font-size:14px;text-align:center;padding:0 32px;opacity:.85">Se não focar sozinho, toque na tela sobre o QR ou use um dos botões abaixo</p>
+  <button class="qr-cancel" onclick="abrirCameraNativa()" style="position:absolute;bottom:156px;background:#34c759;color:#fff">🎯 Usar app de câmera do celular</button>
+  <button class="qr-cancel" id="qr-capture-btn" onclick="capturarFotoQR()" style="position:absolute;bottom:96px;background:#0a84ff;color:#fff">📸 Focar e capturar foto</button>
+  <button class="qr-cancel" onclick="pararQR()" style="position:absolute;bottom:36px">✕ Cancelar</button>
+</div>
+<input type="file" id="qr-file-camera" accept="image/*" capture="environment" style="display:none" onchange="lerQRDeArquivo(event)" />
+
+<div class="modal-overlay" id="qr-confirm-modal">
+  <div class="modal">
+    <div class="modal-title">Link encontrado</div>
+    <div style="background:var(--bg2);border-radius:var(--radius-sm);padding:12px;font-size:12px;word-break:break-all;color:var(--text);line-height:1.5;margin-bottom:16px" id="qr-confirm-text"></div>
+    <button class="btn btn-primary" onclick="aceitarQR()">✅ Confirmar e usar</button>
+    <button class="btn mt8" onclick="rejeitarQR()">🔄 Ler novamente</button>
+    <button class="btn btn-ghost mt8" onclick="cancelarQRConfirm()">Cancelar</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/@zxing/library@latest/umd/index.min.js"></script>
+<script>
+const STORAGE_KEY='cvt_state';
+const THEME_KEY='cvt_tema';
+let S=null;
+let telaAtual='resumo';
+let tipoAtual='venda';
+let zTop=500;
+let loteEditId=null, loteDetalheId=null, fecharLoteId=null;
+let clienteEditId=null, clienteDetalheId=null, clienteContextoLancar=false;
+let vendaDetalheId=null;
+let filtroVendasLotes=[];
+let filtroVendasStatus=[];
+let deferredPrompt=null;
+let fotosAtuais=[];
+let linkProdutoAtual='';
+let qrContexto='lancar';
+let zxingReader=null;
+let qrStream=null;
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function formatDate(iso){ if(!iso) return '—'; const p=iso.split('-'); return p.length===3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
+function hojeISO(){
+  // toISOString() sempre retorna UTC -- perto da meia-noite no Brasil (UTC-3),
+  // a data "pulava" pro dia seguinte. Usa os componentes locais.
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function formatMoney(cents){ const n=(cents||0)/100; return 'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function mascaraValor(el){
+  let digits = el.value.replace(/\D/g,'');
+  if(digits.length>9) digits = digits.slice(0,9);
+  const cents = digits ? parseInt(digits,10) : 0;
+  el.dataset.cents = cents;
+  el.value = formatMoney(cents);
+}
+
+// ─── FOTOS DO PRODUTO ─────────────────────────────────────────
+// Fotos de câmera saem em 8-12+ megapixels -- muito além do que uma foto de
+// referência de produto precisa (nem existe geração de PDF aqui pra
+// justificar isso). Sem redimensionar, cada foto ia cheia pro localStorage
+// e pro Drive, estourando a cota do localStorage bem mais rápido. Limita o
+// lado maior a 1600px, mantendo a correção de orientação já existente.
+const FOTO_MAX_DIM = 1600;
+function corrigirOrientacaoImagem(file){
+  return new Promise((resolve, reject)=>{
+    if(window.createImageBitmap){
+      createImageBitmap(file, {imageOrientation:'from-image'}).then(bitmap=>{
+        let w=bitmap.width, h=bitmap.height;
+        if(w>FOTO_MAX_DIM||h>FOTO_MAX_DIM){
+          const escala=FOTO_MAX_DIM/Math.max(w,h);
+          w=Math.round(w*escala); h=Math.round(h*escala);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+        bitmap.close && bitmap.close();
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      }).catch(()=>{
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
+        reader.readAsDataURL(file);
+      });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
+    reader.readAsDataURL(file);
+  });
+}
+function attachFotoLancar(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  corrigirOrientacaoImagem(f).then(dataUrl=>{
+    fotosAtuais.push({ name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null });
+    renderFotosAtuais('lancar');
+  }).catch(()=>{ toast('Não foi possível carregar a foto'); });
+  e.target.value='';
+}
+function renderFotosAtuais(){
+  const el = document.getElementById('lancar-fotos-list');
+  el.innerHTML = fotosAtuais.map((f,i)=>`
+    <div class="thumb">
+      <img src="${f.data}" alt="">
+      <span class="tn">${escapeHtml(f.name)}</span>
+      <button class="tr" onclick="rmFotoAtual(${i})">✕</button>
+    </div>`).join('');
+}
+function rmFotoAtual(i){ fotosAtuais.splice(i,1); renderFotosAtuais(); }
+
+// ─── LINK DO PRODUTO / QR CODE ────────────────────────────────
+async function iniciarQR(contexto){
+  qrContexto = contexto;
+  document.getElementById('qr-video-wrap').classList.add('open');
+  try{
+    if(!zxingReader){
+      const hints = new Map();
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.QR_CODE]);
+      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      zxingReader = new ZXing.BrowserMultiFormatReader(hints);
+    }
+
+    // Stream com máxima qualidade e foco contínuo
+    qrStream=await navigator.mediaDevices.getUserMedia({
+      video:{
+        facingMode:{ideal:'environment'},
+        width:{min:1280, ideal:1920, max:3840},
+        height:{min:720, ideal:1080, max:2160},
+        frameRate:{ideal:30},
+        advanced:[
+          {focusMode:'continuous'},
+          {exposureMode:'continuous'},
+          {whiteBalanceMode:'continuous'}
+        ]
+      }
+    });
+
+    // Aplica constraints na track diretamente
+    const track=qrStream.getVideoTracks()[0];
+    if(track){
+      try{
+        const caps=track.getCapabilities()||{};
+        const apply={};
+        if(caps.focusMode?.includes('continuous')) apply.focusMode='continuous';
+        if(caps.exposureMode?.includes('continuous')) apply.exposureMode='continuous';
+        if(caps.whiteBalanceMode?.includes('continuous')) apply.whiteBalanceMode='continuous';
+        // Zoom neutro (1x) — nunca abaixo disso: em aparelhos com múltiplas lentes,
+        // zoom < 1x costuma trocar para a lente ultra-wide, que tem foco ruim/fixo
+        // e é a causa mais comum de "não foca" ao ler QR code de perto.
+        if(caps.zoom) apply.zoom=Math.min(caps.zoom.max, Math.max(1, caps.zoom.min));
+        if(Object.keys(apply).length) await track.applyConstraints({advanced:[apply]});
+      }catch(e){console.warn('applyConstraints:',e)}
+    }
+
+    const video = document.getElementById('qr-video');
+    video.srcObject = qrStream;
+    video.setAttribute('playsinline','true');
+    await video.play();
+    video.onclick=focarQR;
+
+    await zxingReader.decodeFromStream(qrStream, video, (result)=>{
+      if(result){
+        const txt = result.getText();
+        if(txt){ pararQR(); confirmarQR(txt); }
+      }
+    });
+  }catch(e){
+    console.error('QR error:', e);
+    pararQR();
+    toast('Câmera não disponível. Cole o link manualmente.');
+  }
+}
+
+// Foco manual: muitos celulares Android ignoram o focusMode:'continuous' do getUserMedia.
+// Tocar na tela força um refoco (single-shot) no ponto tocado e volta ao contínuo em seguida.
+function focarQR(evt){
+  if(!qrStream)return;
+  const track=qrStream.getVideoTracks()[0];
+  if(!track||!track.getCapabilities)return;
+  const caps=track.getCapabilities()||{};
+  const video=document.getElementById('qr-video');
+  const rect=video.getBoundingClientRect();
+  const x=(evt.clientX-rect.left)/rect.width;
+  const y=(evt.clientY-rect.top)/rect.height;
+  mostrarAnelFoco(evt.clientX-rect.left, evt.clientY-rect.top);
+
+  if(!caps.focusMode||!caps.focusMode.includes('single-shot')){
+    if(caps.focusMode?.includes('continuous')) track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+    return;
+  }
+  const apply={focusMode:'single-shot'};
+  if(caps.pointsOfInterest) apply.pointsOfInterest=[{x,y}];
+  track.applyConstraints({advanced:[apply]}).then(()=>{
+    if(caps.focusMode.includes('continuous')){
+      setTimeout(()=>{track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});},1500);
+    }
+  }).catch(e=>console.warn('Foco manual falhou:',e));
+}
+
+function mostrarAnelFoco(x,y){
+  const ring=document.getElementById('qr-focus-ring');
+  if(!ring)return;
+  ring.style.left=x+'px';
+  ring.style.top=y+'px';
+  ring.classList.remove('active');
+  void ring.offsetWidth;
+  ring.classList.add('active');
+  clearTimeout(ring._t);
+  ring._t=setTimeout(()=>ring.classList.remove('active'),700);
+}
+
+// Fallback para quando o foco contínuo/manual via getUserMedia simplesmente não é
+// suportado pelo aparelho: tira uma foto de verdade via ImageCapture (aciona o
+// mesmo pipeline de captura do app de câmera nativo, com seu próprio ciclo de
+// foco) e decodifica essa imagem.
+async function capturarFotoQR(){
+  if(!qrStream||!zxingReader)return;
+  const track=qrStream.getVideoTracks()[0];
+  const video=document.getElementById('qr-video');
+  const btn=document.getElementById('qr-capture-btn');
+  if(btn){btn.disabled=true;btn.textContent='🔎 Focando...';}
+  let objectUrl=null;
+  try{
+    if(track&&track.getCapabilities){
+      const caps=track.getCapabilities()||{};
+      if(caps.focusMode?.includes('single-shot')){
+        const apply={focusMode:'single-shot'};
+        if(caps.pointsOfInterest) apply.pointsOfInterest=[{x:0.5,y:0.5}];
+        try{await track.applyConstraints({advanced:[apply]});}catch(e){}
+      }
+    }
+    await new Promise(r=>setTimeout(r,600));
+
+    if(btn) btn.textContent='📸 Lendo...';
+    let dataUrl=null;
+    if(window.ImageCapture&&track){
+      try{
+        const imageCapture=new ImageCapture(track);
+        let photoOptions={};
+        try{
+          const photoCaps=await imageCapture.getPhotoCapabilities();
+          if(photoCaps.imageWidth&&photoCaps.imageHeight){
+            photoOptions.imageWidth=photoCaps.imageWidth.max;
+            photoOptions.imageHeight=photoCaps.imageHeight.max;
+          }
+        }catch(e){}
+        const blob=await imageCapture.takePhoto(photoOptions);
+        objectUrl=URL.createObjectURL(blob);
+        dataUrl=objectUrl;
+      }catch(e){console.warn('ImageCapture falhou, usando frame do vídeo:',e);}
+    }
+    if(!dataUrl){
+      const canvas=document.createElement('canvas');
+      canvas.width=video.videoWidth;
+      canvas.height=video.videoHeight;
+      canvas.getContext('2d').drawImage(video,0,0);
+      dataUrl=canvas.toDataURL('image/jpeg',0.95);
+    }
+
+    const result=await zxingReader.decodeFromImageUrl(dataUrl);
+    const txt=result.getText();
+    if(txt){pararQR();confirmarQR(txt);}
+  }catch(e){
+    toast('Não consegui ler o QR nessa foto. Afaste um pouco o celular e tente de novo.');
+  }finally{
+    if(objectUrl) URL.revokeObjectURL(objectUrl);
+    if(btn){btn.disabled=false;btn.textContent='📸 Focar e capturar foto';}
+  }
+}
+
+// Usa o app de câmera nativo do celular (fora do controle do navegador) para tirar
+// a foto e decodifica o QR a partir do arquivo resultante. Caminho mais confiável
+// quando a câmera via getUserMedia não foca bem nesse aparelho.
+function abrirCameraNativa(){
+  if(qrStream){
+    try{qrStream.getTracks().forEach(t=>t.stop());}catch(e){}
+    qrStream=null;
+  }
+  document.getElementById('qr-file-camera').click();
+}
+
+async function lerQRDeArquivo(e){
+  const f=e.target.files[0];
+  e.target.value='';
+  if(!f){
+    iniciarQR(qrContexto);
+    return;
+  }
+  try{
+    if(!zxingReader){
+      const hints=new Map();
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.QR_CODE]);
+      hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+      zxingReader=new ZXing.BrowserMultiFormatReader(hints);
+    }
+    const reader=new FileReader();
+    const dataUrl=await new Promise((res,rej)=>{
+      reader.onload=ev=>res(ev.target.result);
+      reader.onerror=()=>rej(new Error('Erro ao ler arquivo'));
+      reader.readAsDataURL(f);
+    });
+    const result=await zxingReader.decodeFromImageUrl(dataUrl);
+    const txt=result.getText();
+    if(txt){pararQR();confirmarQR(txt);}
+  }catch(err){
+    toast('Não consegui ler o QR nessa foto. Tire de novo, de frente e com boa luz.');
+  }
+}
+
+function pararQR(){
+  if(zxingReader){ try{ zxingReader.reset(); }catch(e){} }
+  if(qrStream){ qrStream.getTracks().forEach(t=>t.stop()); qrStream=null; }
+  document.getElementById('qr-video-wrap').classList.remove('open');
+}
+function confirmarQR(txt){
+  document.getElementById('qr-confirm-text').textContent = txt;
+  document.getElementById('qr-confirm-modal').classList.add('open');
+  window._pendingQR = txt;
+}
+function aceitarQR(){
+  document.getElementById('qr-confirm-modal').classList.remove('open');
+  if(window._pendingQR) setLinkProdutoManual(qrContexto, window._pendingQR);
+  window._pendingQR = null;
+}
+function rejeitarQR(){
+  document.getElementById('qr-confirm-modal').classList.remove('open');
+  window._pendingQR = null;
+  setTimeout(()=>iniciarQR(qrContexto), 300);
+}
+function cancelarQRConfirm(){
+  document.getElementById('qr-confirm-modal').classList.remove('open');
+  window._pendingQR = null;
+}
+function setLinkProdutoManual(contexto, v){
+  if(!v || !v.trim().startsWith('http')) return;
+  if(contexto==='lancar'){
+    linkProdutoAtual = v.trim();
+    document.getElementById('lancar-link-text').textContent = linkProdutoAtual;
+    document.getElementById('lancar-link-show').style.display='flex';
+    document.getElementById('lancar-link-input-row').style.display='none';
+    document.getElementById('lancar-link-manual').value='';
+  }
+}
+function limparLinkProduto(contexto){
+  if(contexto==='lancar'){
+    linkProdutoAtual = '';
+    document.getElementById('lancar-link-show').style.display='none';
+    document.getElementById('lancar-link-input-row').style.display='flex';
+    document.getElementById('lancar-link-manual').value='';
+  }
+}
+
+function toast(msg){
+  let t = document.getElementById('toast');
+  if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// Modais fecham com o botão/gesto "voltar" do celular, e não só no X — cada
+// abertura empilha uma entrada de histórico; voltar consome essa entrada e
+// fecha só o modal do topo (funciona empilhado, ex: editar lote aberto de
+// dentro do detalhe do lote).
+let modalStack=[];
+let voltarDisparadoPorNos=false;
+let fechandoPorPopstate=false;
+
+function openModal(id){
+  zTop++;
+  const el=document.getElementById(id);
+  el.style.zIndex=zTop;
+  el.classList.add('open');
+  modalStack.push(id);
+  history.pushState({cvModal:id}, '', location.href);
+}
+
+function closeModal(id, opts){
+  const el=document.getElementById(id);
+  const estavaAberto=el.classList.contains('open');
+  el.classList.remove('open');
+  const idx=modalStack.lastIndexOf(id);
+  if(idx!==-1) modalStack.splice(idx,1);
+  // silent: usado ao trocar direto de um modal pra outro (ex: detalhe -> editar).
+  // history.back() é assíncrono -- encadear com um pushState do openModal
+  // logo em seguida bagunçaria a pilha do histórico. Só tira da nossa
+  // modalStack e deixa o back físico seguinte fechar o modal novo.
+  if(estavaAberto && !fechandoPorPopstate && !(opts&&opts.silent)){
+    voltarDisparadoPorNos=true;
+    history.back();
+  }
+}
+
+window.addEventListener('popstate', ()=>{
+  if(voltarDisparadoPorNos){ voltarDisparadoPorNos=false; return; }
+  if(!modalStack.length) return;
+  const topo=modalStack[modalStack.length-1];
+  fechandoPorPopstate=true;
+  closeModal(topo);
+  fechandoPorPopstate=false;
+});
+
+function estadoPadrao(){ return { versao:1, lotes:[], clientes:[], vendas:[], pagamentos:[] }; }
+function normalizarEstado(){
+  if(!Array.isArray(S.lotes)) S.lotes=[];
+  if(!Array.isArray(S.clientes)) S.clientes=[];
+  if(!Array.isArray(S.vendas)) S.vendas=[];
+  if(!Array.isArray(S.pagamentos)) S.pagamentos=[];
+}
+function carregarCacheLocal(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    S = raw ? JSON.parse(raw) : estadoPadrao();
+  }catch(e){ S = estadoPadrao(); }
+  normalizarEstado();
+}
+let salvarTimer = null;
+function estadoParaPersistir(){
+  return {
+    ...S,
+    vendas: S.vendas.map(v=>({
+      ...v,
+      fotos: (v.fotos||[]).map(f=>({name:f.name, type:f.type, driveId:f.driveId||null, driveLink:f.driveLink||null}))
+    }))
+  };
+}
+function salvar(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoParaPersistir())); }catch(e){}
+  clearTimeout(salvarTimer);
+  salvarTimer = setTimeout(salvarNoDrive, 400);
+}
+
+// ─── AUTH + STORAGE (Google Drive) ───────────────────────────
+const CLIENT_ID = '269633658350-e3arrtm0jcmihufe5rrcbaa3vhisgg60.apps.googleusercontent.com';
+const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
+const ROOT_FOLDER_NAME = 'Controle de Vendas (TESTE)';
+let accessToken = null;
+let currentUser = null;
+let rootFolderId = null;
+let dadosFileId = null;
+
+function initGoogle(){
+  const hash = window.location.hash;
+  if(hash.includes('access_token')){
+    const params = new URLSearchParams(hash.slice(1));
+    const token = params.get('access_token');
+    const expiresIn = parseInt(params.get('expires_in')||'3600');
+    if(token){
+      accessToken = token;
+      const expiry = Date.now() + (expiresIn - 60) * 1000;
+      localStorage.setItem('cvt_access_token', token);
+      localStorage.setItem('cvt_token_expiry', expiry.toString());
+      history.replaceState(null, '', window.location.pathname);
+      fetch('https://www.googleapis.com/oauth2/v3/userinfo', {headers:{'Authorization':'Bearer '+token}})
+        .then(r=>r.json()).then(u=>{
+          currentUser = {name:u.name||'Usuário', email:u.email||''};
+          localStorage.setItem('cvt_user', JSON.stringify(currentUser));
+          iniciarDrive();
+        }).catch(()=>{ currentUser={name:'Usuário',email:''}; iniciarDrive(); });
+      return;
+    }
+  }
+  const savedToken = localStorage.getItem('cvt_access_token');
+  const savedExpiry = parseInt(localStorage.getItem('cvt_token_expiry')||'0');
+  const savedUser = localStorage.getItem('cvt_user');
+  if(savedToken && savedExpiry > Date.now()){
+    accessToken = savedToken;
+    currentUser = savedUser ? JSON.parse(savedUser) : {name:'Usuário', email:''};
+    iniciarDrive();
+    return;
+  }
+  document.getElementById('login-screen').style.display='flex';
+}
+function loginComGoogle(){
+  document.getElementById('btn-google-login').style.display='none';
+  document.getElementById('login-loading').style.display='block';
+  const params = new URLSearchParams({
+    client_id: CLIENT_ID,
+    redirect_uri: window.location.origin + window.location.pathname,
+    response_type: 'token',
+    scope: SCOPES,
+    include_granted_scopes: 'true'
+  });
+  window.location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
+}
+function sair(){
+  localStorage.removeItem('cvt_access_token');
+  localStorage.removeItem('cvt_token_expiry');
+  localStorage.removeItem('cvt_user');
+  location.reload();
+}
+function setSyncStatus(msg, isError){
+  const el = document.getElementById('sync-status');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.color = isError ? 'var(--danger)' : 'var(--text2)';
+}
+function mostrarApp(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('main-app').style.display='block';
+  const info = document.getElementById('config-conta-info');
+  if(info) info.textContent = currentUser && currentUser.email ? ('Conectada como ' + currentUser.email) : 'Conectada';
+  go('resumo');
+}
+
+async function driveReq(method, url, body){
+  const headers = {'Authorization':'Bearer '+accessToken};
+  if(body) headers['Content-Type']='application/json';
+  const res = await fetch(url, {method, headers, body: body ? JSON.stringify(body) : undefined});
+  if(!res.ok) throw new Error('Drive '+res.status+' '+await res.text());
+  const ct = res.headers.get('content-type')||'';
+  return ct.includes('json') ? res.json() : res.text();
+}
+// Escapa aspas simples e barras invertidas antes de usar um valor dentro de
+// uma query do Drive (name='...'). Nomes de lote/cliente digitados pelo
+// usuário podem conter aspas simples — sem isso a query quebra e a busca
+// falha silenciosamente, fazendo o lote/cliente parecer "sumido" mesmo com
+// os dados intactos no Drive.
+function escDriveQ(s){
+  return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+}
+async function buscarOuCriarPasta(nome, parentId){
+  const q = `name='${escDriveQ(nome)}' and mimeType='application/vnd.google-apps.folder' and trashed=false`
+    + (parentId ? ` and '${parentId}' in parents` : '');
+  // orderBy=createdTime é essencial: o Drive permite várias pastas com o mesmo
+  // nome, e uma falha de rede/consistência eventual pode fazer o app criar uma
+  // segunda pasta vazia. Sem ordenação, a busca podia retornar ora a pasta
+  // certa, ora a duplicata vazia, e os dados pareciam ter sumido. Pegando
+  // sempre a mais antiga, o resultado é estável.
+  const r = await driveReq('GET', `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=createdTime&fields=files(id)`);
+  if(r.files && r.files.length > 1){
+    console.warn(`Encontradas ${r.files.length} pastas "${nome}" — usando a mais antiga. Vale limpar as duplicatas no Drive.`);
+  }
+  if(r.files && r.files.length > 0) return r.files[0].id;
+  const body = {name:nome, mimeType:'application/vnd.google-apps.folder'};
+  if(parentId) body.parents = [parentId];
+  const f = await driveReq('POST', 'https://www.googleapis.com/drive/v3/files?fields=id', body);
+  return f.id;
+}
+async function buscarOuCriarArquivo(nome, parentId, conteudoInicial){
+  const q = `name='${escDriveQ(nome)}' and trashed=false and '${parentId}' in parents`;
+  const r = await driveReq('GET', `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=createdTime&fields=files(id)`);
+  if(r.files && r.files.length > 1){
+    console.warn(`Encontrados ${r.files.length} arquivos "${nome}" nessa pasta — usando o mais antigo. Vale limpar as duplicatas no Drive.`);
+  }
+  if(r.files && r.files.length > 0) return r.files[0].id;
+  const meta = new Blob([JSON.stringify({name:nome, mimeType:'application/json', parents:[parentId]})], {type:'application/json'});
+  const dados = new Blob([JSON.stringify(conteudoInicial)], {type:'application/json'});
+  const form = new FormData();
+  form.append('metadata', meta);
+  form.append('file', dados);
+  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+    {method:'POST', headers:{'Authorization':'Bearer '+accessToken}, body:form});
+  const j = await res.json();
+  return j.id;
+}
+async function lerArquivo(fileId){
+  const txt = await driveReq('GET', `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
+  return typeof txt === 'string' ? JSON.parse(txt) : txt;
+}
+async function salvarArquivoDrive(fileId, dados){
+  await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
+    method:'PATCH',
+    headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+    body: JSON.stringify(dados)
+  });
+}
+async function salvarImagemDrive(nome, base64, parentId){
+  const mimeType = base64.split(';')[0].split(':')[1] || 'image/jpeg';
+  const byteStr = atob(base64.split(',')[1]);
+  const arr = new Uint8Array(byteStr.length);
+  for(let i=0;i<byteStr.length;i++) arr[i]=byteStr.charCodeAt(i);
+  const blob = new Blob([arr], {type:mimeType});
+  const meta = new Blob([JSON.stringify({name:nome, parents:[parentId]})], {type:'application/json'});
+  const form = new FormData();
+  form.append('metadata', meta);
+  form.append('file', blob);
+  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',
+    {method:'POST', headers:{'Authorization':'Bearer '+accessToken}, body:form});
+  return await res.json();
+}
+let pastaFotosIdCache = null;
+async function getPastaFotosId(){
+  if(pastaFotosIdCache) return pastaFotosIdCache;
+  pastaFotosIdCache = await buscarOuCriarPasta('fotos', rootFolderId);
+  return pastaFotosIdCache;
+}
+async function processarFotosParaSalvar(){
+  const pastaId = await getPastaFotosId();
+  for(const v of S.vendas){
+    if(!v.fotos || !v.fotos.length) continue;
+    for(const foto of v.fotos){
+      if(foto.driveId) continue;
+      if(foto.data && foto.data.startsWith('data:')){
+        try{
+          const f = await salvarImagemDrive(v.id+'_'+foto.name, foto.data, pastaId);
+          foto.driveId = f.id;
+          foto.driveLink = f.webViewLink;
+        }catch(e){ console.warn('Falha ao enviar foto para o Drive', e); }
+      }
+    }
+  }
+}
+// O debounce de 400ms em salvar() já evita disparar uma gravação a cada
+// tecla, mas se salvarNoDrive() ainda estiver rodando (aguardando o Drive)
+// quando o timer disparar de novo, duas gravações do mesmo arquivo podiam
+// rodar ao mesmo tempo -- e se a resposta da mais antiga chegasse depois da
+// mais nova, ela sobrescrevia o Drive com dados desatualizados. Essa fila
+// garante que só uma gravação roda por vez.
+let salvarNoDriveEmAndamento=null;
+let salvarNoDrivePendente=false;
+
+function salvarNoDrive(){
+  salvarNoDrivePendente=true;
+  if(salvarNoDriveEmAndamento) return salvarNoDriveEmAndamento;
+  salvarNoDriveEmAndamento=(async()=>{
+    while(salvarNoDrivePendente){
+      salvarNoDrivePendente=false;
+      await salvarNoDriveUmaVez();
+    }
+    salvarNoDriveEmAndamento=null;
+  })();
+  return salvarNoDriveEmAndamento;
+}
+
+async function salvarNoDriveUmaVez(){
+  if(!accessToken || !dadosFileId) return;
+  setSyncStatus('sincronizando...');
+  try{
+    await processarFotosParaSalvar();
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoParaPersistir())); }catch(e){}
+    await salvarArquivoDrive(dadosFileId, estadoParaPersistir());
+    setSyncStatus('✓ sincronizado');
+  }catch(e){
+    console.error('Erro ao sincronizar com o Drive', e);
+    setSyncStatus('⚠️ não sincronizou — verifique a conexão', true);
+  }
+}
+async function iniciarDrive(){
+  setSyncStatus('conectando...');
+  try{
+    rootFolderId = await buscarOuCriarPasta(ROOT_FOLDER_NAME, null);
+    dadosFileId = await buscarOuCriarArquivo('dados.json', rootFolderId, estadoPadrao());
+    S = await lerArquivo(dadosFileId);
+    normalizarEstado();
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }catch(e){}
+    mostrarApp();
+    setSyncStatus('✓ sincronizado');
+  }catch(e){
+    console.error('Drive init error:', e);
+    setSyncStatus('⚠️ sem conexão — usando dados salvos neste aparelho', true);
+    carregarCacheLocal();
+    mostrarApp();
+  }
+}
+
+function lote(id){ return S.lotes.find(l=>l.id===id); }
+function cliente(id){ return S.clientes.find(c=>c.id===id); }
+function vendasDoLote(loteId){ return S.vendas.filter(v=>v.loteId===loteId); }
+function pagamentosDaVenda(vendaId){ return S.pagamentos.filter(p=>p.vendaId===vendaId); }
+function valorPagoVenda(vendaId){ return pagamentosDaVenda(vendaId).reduce((s,p)=>s+p.valorCents,0); }
+function saldoVenda(venda){ if(venda.tipo!=='venda') return 0; return venda.valorTotalCents - valorPagoVenda(venda.id); }
+function statusPagamentoVenda(venda){
+  if(venda.tipo!=='venda') return 'interno';
+  const pago = valorPagoVenda(venda.id);
+  if(pago<=0) return 'pendente';
+  if(pago>=venda.valorTotalCents) return 'pago';
+  return 'parcial';
+}
+function pecasPorTipo(loteId, tipo){ return vendasDoLote(loteId).filter(v=>v.tipo===tipo).reduce((s,v)=>s+v.quantidadePecas,0); }
+function estoqueRestanteLote(l){ const usadas = vendasDoLote(l.id).reduce((s,v)=>s+v.quantidadePecas,0); return l.quantidadeTotalPecas - usadas; }
+function valorVendidoLote(loteId){ return vendasDoLote(loteId).filter(v=>v.tipo==='venda').reduce((s,v)=>s+v.valorTotalCents,0); }
+function repasseFornecedorVenda(v){
+  const l = lote(v.loteId);
+  return Math.round(v.valorTotalCents * (100 - l.comissaoPercentual) / 100);
+}
+function comissaoVenda(v){ return v.valorTotalCents - repasseFornecedorVenda(v); }
+function repasseFornecedorLote(loteId, tipo){
+  return vendasDoLote(loteId).filter(v=>v.tipo===tipo).reduce((s,v)=>s+repasseFornecedorVenda(v),0);
+}
+function valorPagarFornecedorLote(loteId){
+  return vendasDoLote(loteId).reduce((s,v)=>s+repasseFornecedorVenda(v),0);
+}
+function lucroLote(loteId){
+  return vendasDoLote(loteId).filter(v=>v.tipo==='venda').reduce((s,v)=>s+comissaoVenda(v),0);
+}
+function recebidoLote(loteId){ return vendasDoLote(loteId).filter(v=>v.tipo==='venda').reduce((s,v)=>s+valorPagoVenda(v.id),0); }
+function aReceberLote(loteId){ return valorVendidoLote(loteId) - recebidoLote(loteId); }
+
+function totalVendidoGeral(){ return S.lotes.reduce((s,l)=>s+valorVendidoLote(l.id),0); }
+function lucroGeral(){ return S.lotes.reduce((s,l)=>s+lucroLote(l.id),0); }
+function totalRecebidoGeral(){ return S.lotes.reduce((s,l)=>s+recebidoLote(l.id),0); }
+function totalAReceberGeral(){ return totalVendidoGeral() - totalRecebidoGeral(); }
+function pecasInternasGeral(){ return S.lotes.reduce((s,l)=>s+pecasPorTipo(l.id,'uso_proprio')+pecasPorTipo(l.id,'presente'),0); }
+function custoInternoGeral(){ return S.lotes.reduce((s,l)=>s+repasseFornecedorLote(l.id,'uso_proprio')+repasseFornecedorLote(l.id,'presente'),0); }
+function totalAPagarFornecedorGeral(){ return S.lotes.filter(l=>l.status==='aberto').reduce((s,l)=>s+valorPagarFornecedorLote(l.id),0); }
+function saldoClienteTotal(clienteId){ return S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===clienteId).reduce((s,v)=>s+saldoVenda(v),0); }
+
+function go(tela){
+  telaAtual = tela;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+tela).classList.add('active');
+  const tab = document.getElementById('tab-'+tela);
+  if(tab) tab.classList.add('active');
+  renderTela(tela);
+}
+function renderTelaAtual(){ renderTela(telaAtual); }
+function renderTela(tela){
+  if(tela==='resumo') renderResumo();
+  if(tela==='lancar') renderLancar();
+  if(tela==='vendas') renderVendas();
+  if(tela==='lotes') renderLotes();
+  if(tela==='clientes') renderClientes();
+}
+
+function renderResumo(){
+  const lucroBruto = lucroGeral();
+  const custoInterno = custoInternoGeral();
+  document.getElementById('res-a-pagar-fornecedor').textContent = formatMoney(totalAPagarFornecedorGeral());
+  document.getElementById('res-vendido').textContent = formatMoney(totalVendidoGeral());
+  document.getElementById('res-lucro-bruto').textContent = formatMoney(lucroBruto);
+  document.getElementById('res-lucro-liquido').textContent = formatMoney(lucroBruto - custoInterno);
+  document.getElementById('res-recebido').textContent = formatMoney(totalRecebidoGeral());
+  document.getElementById('res-a-receber').textContent = formatMoney(totalAReceberGeral());
+  document.getElementById('res-pecas-internas').textContent = pecasInternasGeral();
+
+  const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('res-lotes-abertos').innerHTML = abertos.length
+    ? abertos.map(l=>{
+        const restante = estoqueRestanteLote(l);
+        const aReceber = aReceberLote(l.id);
+        const aPagar = valorPagarFornecedorLote(l.id);
+        return `<div class="lote-card" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)">
+          <div class="vc-top"><span class="vc-nome">${escapeHtml(l.nome)}</span><span class="badge badge-parcial">Aberto</span></div>
+          <div class="vc-info">restam ${restante} peça(s) · a receber ${formatMoney(aReceber)} · a pagar ao fornecedor ${formatMoney(aPagar)}</div>
+        </div>`;
+      }).join('')
+    : '<div class="empty-sm">Nenhum lote aberto no momento</div>';
+}
+
+function setTipoVenda(tipo){
+  tipoAtual = tipo;
+  document.querySelectorAll('#lancar-tipos .tipo-btn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('tipo-btn-'+tipo).classList.add('sel');
+  document.getElementById('campo-cliente').style.display = tipo==='venda' ? 'block':'none';
+  document.getElementById('campo-beneficiario').style.display = tipo==='presente' ? 'block':'none';
+}
+function renderLancar(){
+  const abertos = S.lotes.filter(l=>l.status==='aberto');
+  const sel = document.getElementById('lancar-lote-select');
+  const anterior = sel.value;
+  sel.innerHTML = abertos.length
+    ? abertos.map(l=>`<option value="${l.id}">${escapeHtml(l.nome)} (comissão ${l.comissaoPercentual}%)</option>`).join('')
+    : `<option value="">Nenhum lote aberto</option>`;
+  if(abertos.some(l=>l.id===anterior)) sel.value = anterior;
+
+  const selCli = document.getElementById('lancar-cliente-select');
+  selCli.innerHTML = S.clientes.length
+    ? S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('')
+    : `<option value="">Nenhuma cliente cadastrada</option>`;
+
+  const dataEl = document.getElementById('lancar-data');
+  if(!dataEl.value) dataEl.value = hojeISO();
+
+  document.getElementById('lancar-sem-lote').style.display = abertos.length ? 'none':'block';
+  document.getElementById('lancar-form').style.display = abertos.length ? 'block':'none';
+}
+function addVenda(){
+  const loteId = document.getElementById('lancar-lote-select').value;
+  const l = lote(loteId);
+  if(!l){ toast('Selecione um lote'); return; }
+  const qtd = parseInt(document.getElementById('lancar-qtd').value||'0',10);
+  if(!qtd || qtd<=0){ toast('Informe a quantidade de peças'); return; }
+
+  let clienteId=null, beneficiario='';
+  if(tipoAtual==='venda'){
+    clienteId = document.getElementById('lancar-cliente-select').value;
+    if(!clienteId){ toast('Selecione o cliente'); return; }
+  }
+  if(tipoAtual==='presente'){
+    beneficiario = document.getElementById('lancar-beneficiario').value.trim();
+  }
+
+  const valorCents = parseInt(document.getElementById('lancar-valor').dataset.cents||'0',10);
+  if(!valorCents){ toast('Informe o valor de etiqueta do produto'); return; }
+
+  const restanteAntes = estoqueRestanteLote(l);
+  if(qtd > restanteAntes){
+    if(!confirm(`Atenção: só restam ${restanteAntes} peça(s) em estoque neste lote. Deseja lançar mesmo assim?`)) return;
+  }
+
+  const data = document.getElementById('lancar-data').value || hojeISO();
+  const obs = document.getElementById('lancar-obs').value.trim();
+  S.vendas.push({
+    id:uid(), loteId, tipo:tipoAtual, clienteId, beneficiario, data,
+    quantidadePecas:qtd, valorTotalCents:valorCents, observacoes:obs,
+    fotos: fotosAtuais.slice(), linkProduto: linkProdutoAtual,
+    criadoEm:Date.now()
+  });
+  salvar();
+  toast('Lançamento adicionado');
+
+  document.getElementById('lancar-qtd').value='';
+  document.getElementById('lancar-obs').value='';
+  document.getElementById('lancar-beneficiario').value='';
+  const v=document.getElementById('lancar-valor'); v.value=''; v.dataset.cents='0';
+  fotosAtuais = [];
+  renderFotosAtuais('lancar');
+  limparLinkProduto('lancar');
+  renderLancar();
+}
+
+function vendaCardHtml(v){
+  const l = lote(v.loteId);
+  const cli = v.clienteId ? cliente(v.clienteId) : null;
+  const status = statusPagamentoVenda(v);
+  const label = v.tipo==='venda' ? (cli?escapeHtml(cli.nome):'Cliente removido') : (v.tipo==='uso_proprio' ? 'Uso próprio' : 'Presente'+(v.beneficiario?': '+escapeHtml(v.beneficiario):''));
+  const badge = status==='pago' ? '<span class="badge badge-pago">Pago</span>'
+    : status==='parcial' ? '<span class="badge badge-parcial">Parcial</span>'
+    : status==='pendente' ? '<span class="badge badge-pendente">Pendente</span>'
+    : '<span class="badge badge-interno">Interno</span>';
+  const marcadores = ((v.fotos&&v.fotos.length)?' 📎':'') + (v.linkProduto?' 🔗':'');
+  return `<div class="venda-card" onclick="abrirDetalheVenda('${v.id}')">
+    <div class="vc-top"><span class="vc-nome">${label}${marcadores}</span>${badge}</div>
+    <div class="vc-info">${v.quantidadePecas} peça(s) · ${formatMoney(v.valorTotalCents)} · ${formatDate(v.data)}${l?(' · '+escapeHtml(l.nome)):''}</div>
+  </div>`;
+}
+const STATUS_VENDAS = [
+  {v:'pago', label:'Pago'},
+  {v:'parcial', label:'Parcial'},
+  {v:'pendente', label:'Pendente'},
+  {v:'interno', label:'Interno'}
+];
+
+function renderVendas(){
+  // Remove da seleção lotes que não existem mais (ex: excluídos)
+  filtroVendasLotes = filtroVendasLotes.filter(id=>S.lotes.some(l=>l.id===id));
+
+  const lotesOrdenados = S.lotes.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('filtro-lote-lista').innerHTML = lotesOrdenados.length
+    ? lotesOrdenados.map(l=>`
+      <label class="filtro-item">
+        <input type="checkbox" ${filtroVendasLotes.includes(l.id)?'checked':''} onchange="toggleFiltroLote('${l.id}')">
+        <span>${escapeHtml(l.nome)}</span>
+      </label>`).join('')
+    : '<div class="empty-sm">Nenhum lote cadastrado</div>';
+  document.getElementById('filtro-status-lista').innerHTML = STATUS_VENDAS.map(s=>`
+    <label class="filtro-item">
+      <input type="checkbox" ${filtroVendasStatus.includes(s.v)?'checked':''} onchange="toggleFiltroStatus('${s.v}')">
+      <span>${s.label}</span>
+    </label>`).join('');
+
+  const btnLote = document.getElementById('btn-filtro-lote');
+  const btnLoteTexto = document.getElementById('btn-filtro-lote-texto');
+  if(!filtroVendasLotes.length){ btnLoteTexto.textContent='Todos os lotes'; btnLote.classList.remove('ativo'); }
+  else{
+    btnLoteTexto.textContent = filtroVendasLotes.length===1
+      ? (S.lotes.find(l=>l.id===filtroVendasLotes[0])?.nome || '1 lote')
+      : filtroVendasLotes.length+' lotes selecionados';
+    btnLote.classList.add('ativo');
+  }
+  const btnStatus = document.getElementById('btn-filtro-status');
+  const btnStatusTexto = document.getElementById('btn-filtro-status-texto');
+  if(!filtroVendasStatus.length){ btnStatusTexto.textContent='Todos status'; btnStatus.classList.remove('ativo'); }
+  else{
+    btnStatusTexto.textContent = filtroVendasStatus.length===1
+      ? STATUS_VENDAS.find(s=>s.v===filtroVendasStatus[0]).label
+      : filtroVendasStatus.length+' status selecionados';
+    btnStatus.classList.add('ativo');
+  }
+
+  let lista = S.vendas.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+  if(filtroVendasLotes.length) lista = lista.filter(v=>filtroVendasLotes.includes(v.loteId));
+  if(filtroVendasStatus.length) lista = lista.filter(v=>filtroVendasStatus.includes(statusPagamentoVenda(v)));
+  document.getElementById('lista-vendas').innerHTML = lista.length ? lista.map(vendaCardHtml).join('') : '<div class="empty">Nenhuma venda encontrada</div>';
+}
+function abrirFiltroLote(){ renderVendas(); openModal('modal-filtro-lote'); }
+function abrirFiltroStatus(){ renderVendas(); openModal('modal-filtro-status'); }
+function toggleFiltroLote(id){
+  const idx = filtroVendasLotes.indexOf(id);
+  if(idx===-1) filtroVendasLotes.push(id); else filtroVendasLotes.splice(idx,1);
+  renderVendas();
+}
+function toggleFiltroStatus(status){
+  const idx = filtroVendasStatus.indexOf(status);
+  if(idx===-1) filtroVendasStatus.push(status); else filtroVendasStatus.splice(idx,1);
+  renderVendas();
+}
+function limparFiltroLote(){ filtroVendasLotes=[]; renderVendas(); }
+function limparFiltroStatus(){ filtroVendasStatus=[]; renderVendas(); }
+
+function abrirDetalheVenda(id){
+  vendaDetalheId = id;
+  const v = S.vendas.find(x=>x.id===id);
+  const l = lote(v.loteId);
+  const cli = v.clienteId ? cliente(v.clienteId) : null;
+  document.getElementById('vd-titulo').textContent = v.tipo==='venda' ? (cli?cli.nome:'Cliente removido') : (v.tipo==='uso_proprio'?'Uso próprio':'Presente');
+  document.getElementById('vd-lote').textContent = 'Lote: ' + (l?l.nome:'—');
+  document.getElementById('vd-qtd').value = v.quantidadePecas;
+  document.getElementById('vd-data').value = v.data;
+  document.getElementById('vd-obs').value = v.observacoes || '';
+  const valorEl = document.getElementById('vd-valor');
+  valorEl.dataset.cents = v.valorTotalCents;
+  valorEl.value = formatMoney(v.valorTotalCents);
+  document.getElementById('vd-fotos-list').innerHTML = (v.fotos||[]).length
+    ? v.fotos.map(f=> f.data
+        ? `<div class="thumb"><img src="${f.data}" alt=""><span class="tn">${escapeHtml(f.name)}</span></div>`
+        : `<div class="thumb"><span class="ti">🖼️</span><a class="tn" href="${escapeHtml(f.driveLink)}" target="_blank">${escapeHtml(f.name)}</a></div>`
+      ).join('')
+    : '<div class="empty-sm">Nenhuma foto anexada</div>';
+  document.getElementById('vd-link-area').innerHTML = v.linkProduto
+    ? `<a class="btn btn-ghost mt8" href="${escapeHtml(v.linkProduto)}" target="_blank">🔗 Ver produto no site do fornecedor</a>`
+    : '';
+  document.getElementById('vd-btn-pagamento').style.display = v.tipo==='venda' ? 'block':'none';
+  document.getElementById('vd-resumo-pagamento').style.display = v.tipo==='venda' ? 'flex':'none';
+  const pago = valorPagoVenda(v.id);
+  document.getElementById('vd-total').textContent = formatMoney(v.valorTotalCents);
+  document.getElementById('vd-pago').textContent = formatMoney(pago);
+  document.getElementById('vd-saldo').textContent = formatMoney(saldoVenda(v));
+  const pagamentos = pagamentosDaVenda(v.id).sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('vd-lista-pagamentos').innerHTML = pagamentos.length
+    ? pagamentos.map(p=>`<div class="pagamento-item"><span>${formatDate(p.data)}${p.forma?(' · '+p.forma):''}</span><span>${formatMoney(p.valorCents)}</span><button class="tr" onclick="excluirPagamento('${p.id}')">✕</button></div>`).join('')
+    : '<div class="empty-sm">Nenhum pagamento registrado</div>';
+  openModal('modal-venda');
+}
+function salvarEdicaoVenda(){
+  const v = S.vendas.find(x=>x.id===vendaDetalheId);
+  v.quantidadePecas = parseInt(document.getElementById('vd-qtd').value||'0',10);
+  v.data = document.getElementById('vd-data').value;
+  v.observacoes = document.getElementById('vd-obs').value.trim();
+  v.valorTotalCents = parseInt(document.getElementById('vd-valor').dataset.cents||'0',10);
+  salvar();
+  toast('Venda atualizada');
+  closeModal('modal-venda');
+  renderTelaAtual();
+}
+function excluirVenda(){
+  if(!confirm('Excluir esta venda e todos os pagamentos associados?')) return;
+  S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==vendaDetalheId);
+  S.vendas = S.vendas.filter(v=>v.id!==vendaDetalheId);
+  salvar();
+  closeModal('modal-venda');
+  toast('Venda excluída');
+  renderTelaAtual();
+}
+function excluirPagamento(id){
+  if(!confirm('Excluir este pagamento?')) return;
+  S.pagamentos = S.pagamentos.filter(p=>p.id!==id);
+  salvar();
+  abrirDetalheVenda(vendaDetalheId);
+  renderTelaAtual();
+}
+function abrirModalPagamento(){
+  const v = S.vendas.find(x=>x.id===vendaDetalheId);
+  document.getElementById('pagamento-venda-id').value = v.id;
+  document.getElementById('pagamento-data').value = hojeISO();
+  const saldo = saldoVenda(v);
+  const el = document.getElementById('pagamento-valor');
+  const valor = saldo>0?saldo:0;
+  el.dataset.cents = valor;
+  el.value = formatMoney(valor);
+  document.getElementById('pagamento-forma').value='';
+  openModal('modal-pagamento');
+}
+function confirmarPagamento(){
+  const vendaId = document.getElementById('pagamento-venda-id').value;
+  const valorCents = parseInt(document.getElementById('pagamento-valor').dataset.cents||'0',10);
+  if(!valorCents || valorCents<=0){ toast('Informe o valor pago'); return; }
+  const data = document.getElementById('pagamento-data').value || hojeISO();
+  const forma = document.getElementById('pagamento-forma').value;
+  S.pagamentos.push({ id:uid(), vendaId, data, valorCents, forma, criadoEm:Date.now() });
+  salvar();
+  closeModal('modal-pagamento');
+  toast('Pagamento registrado');
+  if(vendaDetalheId===vendaId) abrirDetalheVenda(vendaId);
+  renderTelaAtual();
+}
+
+function loteCardHtml(l){
+  const restante = estoqueRestanteLote(l);
+  return `<div class="lote-card" onclick="abrirDetalheLote('${l.id}')">
+    <div class="vc-top"><span class="vc-nome">${escapeHtml(l.nome)}</span>${l.status==='aberto'?'<span class="badge badge-parcial">Aberto</span>':'<span class="badge badge-interno">Fechado</span>'}</div>
+    <div class="vc-info">${l.quantidadeTotalPecas} peças · comissão ${l.comissaoPercentual}%${l.status==='aberto'?(' · restam '+restante):''}</div>
+  </div>`;
+}
+function renderLotes(){
+  const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
+  const fechados = S.lotes.filter(l=>l.status==='fechado').sort((a,b)=>b.criadoEm-a.criadoEm);
+  const blocos=[];
+  if(abertos.length) blocos.push('<div class="slabel">Abertos</div>'+abertos.map(loteCardHtml).join(''));
+  if(fechados.length) blocos.push('<div class="slabel" style="margin-top:16px">Fechados</div>'+fechados.map(loteCardHtml).join(''));
+  document.getElementById('lista-lotes').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum lote cadastrado</div>';
+}
+function sugerirNomeLote(){
+  const meses=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const d = new Date();
+  return 'Lote '+meses[d.getMonth()]+'/'+d.getFullYear();
+}
+const LOTE_PADRAO = { fornecedor:'Morena Lingerie', comissaoPercentual:30, bonusPontualidadePercentual:5 };
+function preencherFormLote(l){
+  document.getElementById('lote-nome').value = l ? l.nome : sugerirNomeLote();
+  document.getElementById('lote-fornecedor').value = l ? (l.fornecedor||'') : LOTE_PADRAO.fornecedor;
+  document.getElementById('lote-data-recebimento').value = l ? l.dataRecebimento : hojeISO();
+  document.getElementById('lote-data-devolucao').value = l ? (l.dataDevolucao||'') : '';
+  document.getElementById('lote-quantidade').value = l ? l.quantidadeTotalPecas : '';
+  document.getElementById('lote-comissao').value = l ? l.comissaoPercentual : LOTE_PADRAO.comissaoPercentual;
+  document.getElementById('lote-bonus').value = l ? (l.bonusPontualidadePercentual||'') : LOTE_PADRAO.bonusPontualidadePercentual;
+  document.getElementById('lote-obs').value = l ? (l.observacoes||'') : '';
+  loteEditId = l ? l.id : null;
+}
+function abrirNovoLote(){ preencherFormLote(null); openModal('modal-lote'); }
+function salvarLote(){
+  const nome = document.getElementById('lote-nome').value.trim();
+  const qtd = parseInt(document.getElementById('lote-quantidade').value||'0',10);
+  const comissao = parseFloat(document.getElementById('lote-comissao').value||'0');
+  const bonus = parseFloat(document.getElementById('lote-bonus').value||'0');
+  const dataRec = document.getElementById('lote-data-recebimento').value;
+  if(!nome){ toast('Informe o nome do lote'); return; }
+  if(!qtd || qtd<=0){ toast('Informe a quantidade de peças'); return; }
+  if(!comissao || comissao<=0 || comissao>100){ toast('Informe a comissão (entre 0 e 100%)'); return; }
+  if(!dataRec){ toast('Informe a data de recebimento'); return; }
+  const dados = {
+    nome, fornecedor: document.getElementById('lote-fornecedor').value.trim(),
+    dataRecebimento: dataRec,
+    dataDevolucao: document.getElementById('lote-data-devolucao').value,
+    quantidadeTotalPecas: qtd,
+    comissaoPercentual: comissao,
+    bonusPontualidadePercentual: bonus,
+    observacoes: document.getElementById('lote-obs').value.trim()
+  };
+  if(loteEditId){ Object.assign(lote(loteEditId), dados); toast('Lote atualizado'); }
+  else { S.lotes.push({ id:uid(), status:'aberto', fechamento:null, criadoEm:Date.now(), ...dados }); toast('Lote criado'); }
+  salvar();
+  closeModal('modal-lote');
+  renderTelaAtual();
+}
+function abrirDetalheLote(id){
+  loteDetalheId = id;
+  const l = lote(id);
+  const vendidas = pecasPorTipo(id,'venda');
+  const usoProprio = pecasPorTipo(id,'uso_proprio');
+  const presente = pecasPorTipo(id,'presente');
+  const restante = estoqueRestanteLote(l);
+  const vendido = valorVendidoLote(id);
+  const recebido = recebidoLote(id);
+  const aReceber = aReceberLote(id);
+  const lucro = lucroLote(id);
+  const custoInterno = repasseFornecedorLote(id,'uso_proprio') + repasseFornecedorLote(id,'presente');
+
+  document.getElementById('ld-titulo').textContent = l.nome;
+  document.getElementById('ld-info').innerHTML = `
+    ${l.fornecedor?`<div class="pf"><div class="fl">Fornecedor</div><div class="fv">${escapeHtml(l.fornecedor)}</div></div>`:''}
+    <div class="pf"><div class="fl">Recebido em</div><div class="fv">${formatDate(l.dataRecebimento)}</div></div>
+    <div class="pf"><div class="fl">Devolução prevista</div><div class="fv">${formatDate(l.dataDevolucao)}</div></div>
+    <div class="pf"><div class="fl">Total de peças</div><div class="fv">${l.quantidadeTotalPecas}</div></div>
+    <div class="pf"><div class="fl">Comissão</div><div class="fv">${l.comissaoPercentual}%</div></div>`;
+  const valorPagarFornecedor = valorPagarFornecedorLote(id);
+  document.getElementById('ld-valor-fornecedor').innerHTML = l.status==='aberto'
+    ? `<div class="total-bar" style="background:var(--primary-bg)"><span>Valor a pagar ao fornecedor (até agora)</span><strong>${formatMoney(valorPagarFornecedor)}</strong></div>`
+    : '';
+  document.getElementById('ld-stats').innerHTML = `
+    <div class="pf"><div class="fl">Vendidas</div><div class="fv">${vendidas}</div></div>
+    <div class="pf"><div class="fl">Uso próprio</div><div class="fv">${usoProprio}</div></div>
+    <div class="pf"><div class="fl">Presente</div><div class="fv">${presente}</div></div>
+    <div class="pf"><div class="fl">Ainda em estoque</div><div class="fv">${restante}</div></div>
+    <div class="pf"><div class="fl">Valor vendido</div><div class="fv">${formatMoney(vendido)}</div></div>
+    <div class="pf"><div class="fl">Recebido</div><div class="fv">${formatMoney(recebido)}</div></div>
+    <div class="pf"><div class="fl">A receber</div><div class="fv">${formatMoney(aReceber)}</div></div>
+    <div class="pf"><div class="fl">Lucro bruto</div><div class="fv">${formatMoney(lucro)}</div></div>
+    <div class="pf"><div class="fl">Repasse ao fornecedor (uso próprio/presente)</div><div class="fv">${formatMoney(custoInterno)}</div></div>
+    <div class="pf"><div class="fl">Lucro líquido</div><div class="fv">${formatMoney(lucro-custoInterno)}</div></div>`;
+
+  const areaFechamento = document.getElementById('ld-fechamento-area');
+  areaFechamento.innerHTML = (l.status==='fechado' && l.fechamento)
+    ? `<div class="alert a-warn mt16">Lote fechado em ${formatDate(l.fechamento.dataFechamentoReal)}<br>Peças devolvidas: ${l.fechamento.pecasDevolvidas}<br>Valor pago ao fornecedor: ${formatMoney(l.fechamento.valorPagoFornecedorCents)}${l.fechamento.bonusAplicado?` (com bônus de pontualidade — base era ${formatMoney(l.fechamento.valorBaseFornecedorCents)})`:''}</div>`
+    : '';
+
+  document.getElementById('ld-btn-fechar').style.display = l.status==='aberto' ? 'block':'none';
+  document.getElementById('ld-btn-reabrir').style.display = l.status==='fechado' ? 'block':'none';
+  openModal('modal-lote-detalhe');
+}
+function editarLoteAtual(){ preencherFormLote(lote(loteDetalheId)); closeModal('modal-lote-detalhe', {silent:true}); openModal('modal-lote'); }
+function excluirLoteAtual(){
+  const vendasDoLoteAtual = S.vendas.filter(v=>v.loteId===loteDetalheId);
+  const msg = vendasDoLoteAtual.length
+    ? `Este lote tem ${vendasDoLoteAtual.length} venda(s)/lançamento(s) registrados. Excluir o lote vai apagar esses lançamentos e os pagamentos associados também. Essa ação não pode ser desfeita. Continuar?`
+    : 'Excluir este lote? Essa ação não pode ser desfeita.';
+  if(!confirm(msg)) return;
+  const vendaIds = vendasDoLoteAtual.map(v=>v.id);
+  S.pagamentos = S.pagamentos.filter(p=>!vendaIds.includes(p.vendaId));
+  S.vendas = S.vendas.filter(v=>v.loteId!==loteDetalheId);
+  S.lotes = S.lotes.filter(l=>l.id!==loteDetalheId);
+  salvar();
+  closeModal('modal-lote-detalhe');
+  toast('Lote excluído');
+  renderTelaAtual();
+}
+function reabrirLote(){
+  const l = lote(loteDetalheId);
+  l.status='aberto'; l.fechamento=null;
+  salvar();
+  toast('Lote reaberto');
+  abrirDetalheLote(loteDetalheId);
+  renderTelaAtual();
+}
+let flValorBrutoCents = 0;
+let flValorLiquidoCents = 0;
+function abrirModalFecharLote(){
+  fecharLoteId = loteDetalheId;
+  const l = lote(fecharLoteId);
+  const vendidas = pecasPorTipo(l.id,'venda');
+  const usoProprio = pecasPorTipo(l.id,'uso_proprio');
+  const presente = pecasPorTipo(l.id,'presente');
+  const naoLancadas = l.quantidadeTotalPecas - (vendidas+usoProprio+presente);
+  document.getElementById('fl-resumo').innerHTML = `
+    <div class="pf"><div class="fl">Total do lote</div><div class="fv">${l.quantidadeTotalPecas}</div></div>
+    <div class="pf"><div class="fl">Vendidas</div><div class="fv">${vendidas}</div></div>
+    <div class="pf"><div class="fl">Uso próprio</div><div class="fv">${usoProprio}</div></div>
+    <div class="pf"><div class="fl">Presente</div><div class="fv">${presente}</div></div>
+    <div class="pf"><div class="fl">Ainda não lançadas</div><div class="fv">${naoLancadas}</div></div>`;
+  document.getElementById('fl-devolvidas').value = naoLancadas>0?naoLancadas:0;
+  flValorBrutoCents = vendasDoLote(l.id).reduce((s,v)=>s+v.valorTotalCents,0);
+  flValorLiquidoCents = valorPagarFornecedorLote(l.id);
+
+  const bonusArea = document.getElementById('fl-bonus-area');
+  const bonusCheck = document.getElementById('fl-bonus-check');
+  if(l.bonusPontualidadePercentual>0){
+    bonusArea.style.display = 'block';
+    document.getElementById('fl-bonus-label').textContent = `Devolveu dentro do prazo (ganha ${l.bonusPontualidadePercentual}% de desconto no valor líquido total)`;
+    bonusCheck.checked = !l.dataDevolucao || hojeISO() <= l.dataDevolucao;
+  } else {
+    bonusArea.style.display = 'none';
+    bonusCheck.checked = false;
+  }
+  recalcularValorFecharLote();
+
+  const aReceber = aReceberLote(l.id);
+  const avisoEl = document.getElementById('fl-aviso-receber');
+  avisoEl.style.display = aReceber>0 ? 'block':'none';
+  avisoEl.textContent = `Ainda há ${formatMoney(aReceber)} a receber de clientes deste lote — isso não impede o fechamento.`;
+  document.getElementById('fl-obs').value='';
+  closeModal('modal-lote-detalhe', {silent:true});
+  openModal('modal-fechar-lote');
+}
+function recalcularValorFecharLote(){
+  const l = lote(fecharLoteId);
+  const bonusCheck = document.getElementById('fl-bonus-check');
+  const aplicarBonus = l.bonusPontualidadePercentual>0 && bonusCheck.checked;
+  const valorFinal = aplicarBonus ? Math.round(flValorLiquidoCents * (100-l.bonusPontualidadePercentual)/100) : flValorLiquidoCents;
+  const valorEl = document.getElementById('fl-valor-pagar');
+  valorEl.dataset.cents = valorFinal;
+  valorEl.value = formatMoney(valorFinal);
+  document.getElementById('fl-detalhe-calculo').innerHTML = `
+    <div class="pf"><div class="fl">Valor bruto total (vendas + uso próprio/presente)</div><div class="fv">${formatMoney(flValorBrutoCents)}</div></div>
+    <div class="pf"><div class="fl">Valor líquido (comissão ${l.comissaoPercentual}%)</div><div class="fv">${formatMoney(flValorLiquidoCents)}</div></div>
+    ${aplicarBonus?`<div class="pf"><div class="fl">Bônus pontualidade (-${l.bonusPontualidadePercentual}%)</div><div class="fv">-${formatMoney(flValorLiquidoCents-valorFinal)}</div></div>`:''}`;
+}
+function confirmarFechamentoLote(){
+  const l = lote(fecharLoteId);
+  const vendidas = pecasPorTipo(l.id,'venda');
+  const usoProprio = pecasPorTipo(l.id,'uso_proprio');
+  const presente = pecasPorTipo(l.id,'presente');
+  const devolvidas = parseInt(document.getElementById('fl-devolvidas').value||'0',10);
+  const soma = vendidas+usoProprio+presente+devolvidas;
+  if(soma !== l.quantidadeTotalPecas){
+    if(!confirm(`A soma das peças (${soma}) não bate com o total do lote (${l.quantidadeTotalPecas}). Deseja continuar mesmo assim?`)) return;
+  }
+  const valorPagoCents = parseInt(document.getElementById('fl-valor-pagar').dataset.cents||'0',10);
+  const bonusAplicado = l.bonusPontualidadePercentual>0 && document.getElementById('fl-bonus-check').checked;
+  l.status='fechado';
+  l.fechamento = {
+    dataFechamentoReal: hojeISO(),
+    pecasVendidasSnapshot: vendidas,
+    pecasUsoProprioSnapshot: usoProprio,
+    pecasPresenteSnapshot: presente,
+    pecasDevolvidas: devolvidas,
+    valorBaseFornecedorCents: flValorLiquidoCents,
+    bonusAplicado: bonusAplicado,
+    valorPagoFornecedorCents: valorPagoCents,
+    observacoes: document.getElementById('fl-obs').value.trim()
+  };
+  salvar();
+  closeModal('modal-fechar-lote');
+  toast('Lote fechado');
+  renderTelaAtual();
+}
+
+function clienteCardHtml(c){
+  const saldo = saldoClienteTotal(c.id);
+  return `<div class="cliente-card" onclick="abrirDetalheCliente('${c.id}')">
+    <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${saldo>0?`<span class="badge badge-pendente">Deve ${formatMoney(saldo)}</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
+    ${c.telefone?`<div class="vc-info">${escapeHtml(c.telefone)}</div>`:''}
+  </div>`;
+}
+function renderClientes(){
+  const lista = S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">Nenhuma cliente cadastrada</div>';
+}
+function abrirNovoCliente(doLancar){
+  clienteEditId = null;
+  clienteContextoLancar = !!doLancar;
+  document.getElementById('cliente-nome').value='';
+  document.getElementById('cliente-telefone').value='';
+  document.getElementById('cliente-obs').value='';
+  openModal('modal-cliente');
+}
+function editarClienteAtual(){
+  const c = cliente(clienteDetalheId);
+  clienteEditId = c.id;
+  clienteContextoLancar = false;
+  document.getElementById('cliente-nome').value = c.nome;
+  document.getElementById('cliente-telefone').value = c.telefone||'';
+  document.getElementById('cliente-obs').value = c.observacoes||'';
+  closeModal('modal-cliente-detalhe', {silent:true});
+  openModal('modal-cliente');
+}
+function salvarCliente(){
+  const nome = document.getElementById('cliente-nome').value.trim();
+  if(!nome){ toast('Informe o nome'); return; }
+  const dados = {
+    nome,
+    telefone: document.getElementById('cliente-telefone').value.trim(),
+    observacoes: document.getElementById('cliente-obs').value.trim()
+  };
+  let novoId = clienteEditId;
+  if(clienteEditId){ Object.assign(cliente(clienteEditId), dados); toast('Cliente atualizada'); }
+  else { novoId = uid(); S.clientes.push({ id:novoId, criadoEm:Date.now(), ...dados }); toast('Cliente cadastrada'); }
+  salvar();
+  closeModal('modal-cliente');
+  if(clienteContextoLancar){
+    renderLancar();
+    document.getElementById('lancar-cliente-select').value = novoId;
+    clienteContextoLancar = false;
+  }
+  renderTelaAtual();
+}
+function abrirDetalheCliente(id){
+  clienteDetalheId = id;
+  const c = cliente(id);
+  document.getElementById('cd-titulo').textContent = c.nome;
+  document.getElementById('cd-telefone-area').innerHTML = c.telefone
+    ? `<a class="btn btn-ghost mt8" href="https://wa.me/55${c.telefone.replace(/\D/g,'')}" target="_blank">💬 WhatsApp</a>`
+    : '';
+  const vendas = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('cd-lista-vendas').innerHTML = vendas.length ? vendas.map(vendaCardHtml).join('') : '<div class="empty-sm">Nenhuma compra registrada</div>';
+  document.getElementById('cd-saldo').textContent = formatMoney(saldoClienteTotal(id));
+  openModal('modal-cliente-detalhe');
+}
+function excluirClienteAtual(){
+  const temVendas = S.vendas.some(v=>v.clienteId===clienteDetalheId);
+  if(temVendas){ toast('Não é possível excluir: cliente possui vendas registradas'); return; }
+  if(!confirm('Excluir esta cliente?')) return;
+  S.clientes = S.clientes.filter(c=>c.id!==clienteDetalheId);
+  salvar();
+  closeModal('modal-cliente-detalhe');
+  toast('Cliente excluída');
+  renderTelaAtual();
+}
+
+function exportarBackup(){
+  const blob = new Blob([JSON.stringify(estadoParaPersistir(),null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `controle-vendas-backup-${hojeISO()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast('Backup exportado');
+}
+function importarBackup(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const dados = JSON.parse(reader.result);
+      if(!dados || !Array.isArray(dados.lotes)) throw new Error('formato inválido');
+      if(!confirm('Importar este backup vai SUBSTITUIR todos os dados atuais do app. Continuar?')) return;
+      S = dados;
+      if(!Array.isArray(S.lotes)) S.lotes=[];
+      if(!Array.isArray(S.clientes)) S.clientes=[];
+      if(!Array.isArray(S.vendas)) S.vendas=[];
+      if(!Array.isArray(S.pagamentos)) S.pagamentos=[];
+      salvar();
+      toast('Backup importado com sucesso');
+      renderTelaAtual();
+    }catch(e){ toast('Arquivo inválido'); }
+  };
+  reader.readAsText(file);
+  input.value='';
+}
+
+function estaEscuro(){
+  const t = document.documentElement.getAttribute('data-theme');
+  if(t==='dark') return true;
+  if(t==='light') return false;
+  return matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function aplicarTema(t){
+  if(t) document.documentElement.setAttribute('data-theme', t);
+  else document.documentElement.removeAttribute('data-theme');
+  document.getElementById('btn-tema').textContent = estaEscuro() ? '☀️' : '🌙';
+}
+function alternarTema(){
+  const novo = estaEscuro() ? 'light' : 'dark';
+  localStorage.setItem(THEME_KEY, novo);
+  aplicarTema(novo);
+}
+
+function configurarInstalacao(){
+  window.addEventListener('beforeinstallprompt', (e)=>{
+    e.preventDefault();
+    deferredPrompt = e;
+    const btn = document.getElementById('btn-instalar');
+    if(btn) btn.style.display='block';
+  });
+}
+function instalarApp(){
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.finally(()=>{ deferredPrompt=null; document.getElementById('btn-instalar').style.display='none'; });
+}
+function registrarServiceWorker(){
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+}
+
+function iniciar(){
+  aplicarTema(localStorage.getItem(THEME_KEY));
+  setTipoVenda('venda');
+  configurarInstalacao();
+  registrarServiceWorker();
+  initGoogle();
+  // Contact Picker API só existe no Chrome/Android -- no Safari/iPhone o
+  // botão fica escondido e quem usa lá conta com o autofill nativo do
+  // formulário (autocomplete="name"/"tel").
+  if('contacts' in navigator && 'ContactsManager' in window){
+    document.getElementById('btn-importar-contato').style.display='flex';
+  }
+}
+async function importarContato(){
+  try{
+    const props = ['name','tel'];
+    const contatos = await navigator.contacts.select(props, {multiple:false});
+    if(!contatos.length) return;
+    const c = contatos[0];
+    if(c.name && c.name.length) document.getElementById('cliente-nome').value = c.name[0];
+    if(c.tel && c.tel.length) document.getElementById('cliente-telefone').value = c.tel[0].replace(/[^\d+]/g,'');
+  }catch(e){
+    console.warn('Contact Picker falhou:', e);
+  }
+}
+document.addEventListener('DOMContentLoaded', iniciar);
+</script>
+</body>
+</html>
