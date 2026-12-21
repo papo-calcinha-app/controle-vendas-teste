@@ -224,9 +224,8 @@ label.btn{display:flex}
 <nav class="nav">
   <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
   <button id="tab-lingerie" onclick="go('lotes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-hanger"/></svg></span>Lingerie</button>
-  <button id="tab-pedidos" onclick="go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Pedidos</button>
+  <button id="tab-pedidos" onclick="marcaSel=null;go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Marcas</button>
   <button id="tab-consorcios" onclick="go('consorcios')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-gift"/></svg></span>Consórcio</button>
-  <button id="tab-contas" onclick="go('contas')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-cal"/></svg></span>Contas</button>
   <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
 </nav>
 
@@ -253,7 +252,7 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-compras" class="screen">
-    <div class="sub-tabs"><button data-sub="pedidos" onclick="go('pedidos')">Das clientes</button><button data-sub="compras" onclick="go('compras')">Às marcas</button></div>
+    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="marcaSel=null;go('pedidos')">‹ Marcas</button>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Pedidos às marcas</h2>
       <button class="btn btn-primary" onclick="abrirNovaCompra()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
@@ -271,6 +270,7 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-contas" class="screen">
+    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="marcaSel=null;go('pedidos')">‹ Marcas</button>
     <h2 class="screen-title">Contas a pagar</h2>
     <div class="total-bar" style="background:var(--primary-bg)">
       <span>Total em aberto</span>
@@ -280,16 +280,24 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-pedidos" class="screen">
-    <div class="sub-tabs"><button data-sub="pedidos" onclick="go('pedidos')">Das clientes</button><button data-sub="compras" onclick="go('compras')">Às marcas</button></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
-      <h2 class="screen-title" style="margin-bottom:0">Pedidos das clientes</h2>
-      <button class="btn btn-primary" onclick="abrirNovoPedido()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
+<div id="marcas-escolha">
+      <h2 class="screen-title">Marcas</h2>
+      <div id="marcas-cards"></div>
+      <div class="slabel" style="margin-top:20px">Pedidos feitos à marca e contas</div>
+      <div id="marcas-apoio"></div>
     </div>
-    <div id="lista-pedidos"></div>
+    <div id="marcas-detalhe" style="display:none">
+      <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="voltarMarcas()">‹ Marcas</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+        <h2 class="screen-title" style="margin-bottom:0" id="marca-titulo"></h2>
+        <button class="btn btn-primary" onclick="abrirNovoPedido(marcaSel)" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
+      </div>
+      <div id="lista-pedidos"></div>
+    </div>
   </div>
 
   <div id="screen-lancar" class="screen">
-    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button></div>
+    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="go('lotes')">‹ Lotes</button>
     <h2 class="screen-title">Lançar venda</h2>
     <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
       Nenhum lote aberto. Cadastre um lote na aba <b>Lotes</b> antes de lançar vendas.
@@ -365,7 +373,6 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-lotes" class="screen">
-    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Lotes</h2>
       <button class="btn btn-primary" onclick="abrirNovoLote()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
@@ -1723,16 +1730,42 @@ function marcarPedidoEntregue(id){
   toast('Pedido marcado como entregue');
   renderTelaAtual();
 }
+let marcaSel = null;
+function abrirMarca(id){ marcaSel = id; go('pedidos'); window.scrollTo(0,0); }
+function voltarMarcas(){ marcaSel = null; renderPedidos(); window.scrollTo(0,0); }
 function renderPedidos(){
+  const m = marcaSel ? marca(marcaSel) : null;
+  if(!m) marcaSel = null;
+  document.getElementById('marcas-escolha').style.display = m ? 'none' : 'block';
+  document.getElementById('marcas-detalhe').style.display = m ? 'block' : 'none';
+  if(!m){
+    const linha = (t,v)=>`<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b>${v}</b></div>`;
+    const info = x=>{
+      const ps = S.pedidos.filter(p=>p.marcaId===x.id);
+      return { x, ps, falta:ps.filter(p=>!p.compraId && p.status!=='entregue').length, entregar:ps.filter(p=>p.compraId && p.status!=='entregue').length, deve:ps.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0) };
+    };
+    const lista = S.marcas.map(info).sort((a,b)=>(b.falta+b.entregar)-(a.falta+a.entregar) || a.x.nome.localeCompare(b.x.nome,'pt-BR'));
+    document.getElementById('marcas-cards').innerHTML = lista.map(i=>`<div class="lote-card" onclick="abrirMarca('${i.x.id}')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(i.x.nome)}</span>${(i.falta+i.entregar)?`<span class="badge badge-parcial">${i.falta+i.entregar} em andamento</span>`:''}</div>
+      ${i.ps.length ? linha('Falta pedir à marca', i.falta)+linha('A entregar às clientes', i.entregar)+linha('Clientes ainda devem', formatMoney(i.deve)) : '<div class="vc-info">Nenhum pedido ainda</div>'}
+    </div>`).join('');
+    const atras = S.contas.filter(contaAtrasada).length;
+    document.getElementById('marcas-apoio').innerHTML =
+      `<div class="lote-card" onclick="go('compras')"><div class="vc-top"><span class="vc-nome">📦 Pedidos feitos às marcas</span><span style="color:var(--text2)">›</span></div><div class="vc-info">Junte pedidos de clientes em um só e veja como paga</div></div>
+       <div class="lote-card" onclick="go('contas')"><div class="vc-top"><span class="vc-nome">🗓️ Contas a pagar</span>${atras?`<span class="badge badge-pendente">${atras} atrasada(s)</span>`:'<span style="color:var(--text2)">›</span>'}</div><div class="vc-info">Em aberto: ${formatMoney(totalContasAbertas())}</div></div>`;
+    return;
+  }
+  document.getElementById('marca-titulo').textContent = m.nome;
   const ordena = (a,b)=>b.criadoEm-a.criadoEm;
-  const faltaPedir = S.pedidos.filter(p=>p.status!=='entregue' && !p.compraId).sort(ordena);
-  const aguardando = S.pedidos.filter(p=>p.status!=='entregue' && p.compraId).sort(ordena);
-  const entregues = S.pedidos.filter(p=>p.status==='entregue').sort(ordena);
+  const meus = S.pedidos.filter(p=>p.marcaId===m.id);
+  const faltaPedir = meus.filter(p=>p.status!=='entregue' && !p.compraId).sort(ordena);
+  const aguardando = meus.filter(p=>p.status!=='entregue' && p.compraId).sort(ordena);
+  const entregues = meus.filter(p=>p.status==='entregue').sort(ordena);
   const blocos=[];
-  if(faltaPedir.length) blocos.push('<div class="slabel">Falta pedir à marca</div>'+faltaPedir.map(pedidoCardHtml).join(''));
-  if(aguardando.length) blocos.push('<div class="slabel" style="margin-top:16px">Aguardando entrega</div>'+aguardando.map(pedidoCardHtml).join(''));
-  if(entregues.length) blocos.push('<div class="slabel" style="margin-top:16px">Entregues</div>'+entregues.map(pedidoCardHtml).join(''));
-  document.getElementById('lista-pedidos').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido ainda. Toque em Novo para lançar o pedido de uma cliente.</div>';
+  if(faltaPedir.length) blocos.push('<div class="slabel">Falta pedir à marca</div>'+faltaPedir.map(p=>pedidoCardHtml(p)).join(''));
+  if(aguardando.length) blocos.push('<div class="slabel" style="margin-top:16px">Aguardando entrega</div>'+aguardando.map(p=>pedidoCardHtml(p)).join(''));
+  if(entregues.length) blocos.push('<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Entregues ('+entregues.length+')</summary>'+entregues.map(p=>pedidoCardHtml(p)).join('')+'</details>');
+  document.getElementById('lista-pedidos').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido de '+escapeHtml(m.nome)+' ainda. Toque em Novo.</div>';
 }
 function preencherSelectsPedido(clienteId, marcaId){
   const selCli = document.getElementById('pd-cliente');
@@ -2872,7 +2905,7 @@ function go(tela){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('screen-'+tela).classList.add('active');
   const grupoLingerie = ['lotes','lancar','vendas'].includes(tela);
-  const tab = document.getElementById('tab-'+(grupoLingerie ? 'lingerie' : (tela==='compras' ? 'pedidos' : tela)));
+  const tab = document.getElementById('tab-'+(grupoLingerie ? 'lingerie' : ((tela==='compras'||tela==='contas') ? 'pedidos' : tela)));
   if(tab) tab.classList.add('active');
   document.querySelectorAll('.sub-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.sub===tela));
   renderTela(tela);
@@ -2921,7 +2954,7 @@ function renderResumo(){
     const entregar = ps.filter(p=>p.compraId && p.status!=='entregue').length;
     const receber = ps.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
     const lucro = ps.filter(p=>(p.data||'').slice(0,4)==String(resumoAno)).reduce((s,p)=>s+lucroPedido(p),0);
-    return `<div class="lote-card" onclick="go('pedidos')">
+    return `<div class="lote-card" onclick="abrirMarca('${m.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)}</span></div>
       ${linha('Falta pedir à marca', falta)}${linha('A entregar às clientes', entregar)}${linha('Clientes ainda devem', formatMoney(receber))}${linha('Lucro em '+resumoAno, formatMoney(lucro),'var(--ok)')}
     </div>`;
