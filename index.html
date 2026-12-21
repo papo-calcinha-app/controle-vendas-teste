@@ -309,7 +309,7 @@ label.btn{display:flex}
     <div id="marcas-detalhe" style="display:none">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <button type="button" class="btn btn-sm" style="width:auto" onclick="voltarMarcas()">‹ Produtos</button>
-        <button type="button" class="btn btn-sm" style="width:auto" onclick="abrirEditarProduto(marcaSel)">✏️ Editar produto</button>
+        <span class="exp-actions" style="margin:0"><button type="button" onclick="abrirEditarProduto(marcaSel)" title="Editar produto" aria-label="Editar produto"><svg class="icon"><use href="#i-pencil"/></svg></button><button type="button" class="danger" onclick="excluirProduto(marcaSel)" title="Excluir produto" aria-label="Excluir produto"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
         <h2 class="screen-title" style="margin-bottom:0" id="marca-titulo"></h2>
@@ -441,6 +441,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-lote">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-lote')" aria-label="Fechar">✕</button>
     <div class="modal-title">Lote</div>
     <div class="slabel">Nome do lote</div>
     <input type="text" id="lote-nome" class="field-input">
@@ -475,7 +476,6 @@ label.btn{display:flex}
 
     <textarea id="lote-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
     <button class="btn btn-primary mt16" onclick="salvarLote()">💾 Salvar</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-lote')">Cancelar</button>
   </div>
 </div>
 
@@ -497,6 +497,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-fechar-lote">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-fechar-lote')" aria-label="Fechar">✕</button>
     <div class="modal-title">Fechar lote / devolução</div>
     <div class="info-card" id="fl-resumo"></div>
     <div class="slabel">Quantidade devolvida ao fornecedor</div>
@@ -514,12 +515,12 @@ label.btn{display:flex}
     <div class="slabel" style="margin-top:12px">Observações (opcional)</div>
     <textarea id="fl-obs" class="field-input" rows="2"></textarea>
     <button class="btn btn-primary mt16" onclick="confirmarFechamentoLote()">✅ Confirmar fechamento</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-fechar-lote')">Cancelar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-cliente">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-cliente')" aria-label="Fechar">✕</button>
     <div class="modal-title">Cliente</div>
     <button type="button" class="btn btn-sm btn-ghost" id="btn-importar-contato" onclick="importarContato()" style="display:none;margin-bottom:12px">
       <svg class="icon" style="width:15px;height:15px"><use href="#i-person"/></svg> Importar da agenda
@@ -533,16 +534,15 @@ label.btn{display:flex}
       <div class="slabel" style="margin-top:12px">Observações (opcional)</div>
       <textarea id="cliente-obs" class="field-input" rows="2"></textarea>
       <button type="submit" class="btn btn-primary mt16">💾 Salvar</button>
-      <button type="button" class="btn btn-ghost mt8" onclick="closeModal('modal-cliente')">Cancelar</button>
     </form>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-nova-venda">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-nova-venda')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="nv-titulo">O que você vendeu?</div>
     <div id="nv-opcoes"></div>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-nova-venda')">Cancelar</button>
   </div>
 </div>
 
@@ -572,6 +572,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-venda">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-venda')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="vd-titulo"></div>
     <div class="info-card" style="font-size:13px" id="vd-lote"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -600,13 +601,12 @@ label.btn{display:flex}
     <div class="slabel" style="margin-top:16px">Pagamentos</div>
     <div id="vd-lista-pagamentos"></div>
     <button class="btn btn-sm mt16" onclick="salvarEdicaoVenda()">💾 Salvar alterações</button>
-    <button class="btn btn-danger btn-ghost mt8" onclick="excluirVenda()">🗑️ Excluir venda</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-venda')">Fechar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-pagamento">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-pagamento')" aria-label="Fechar">✕</button>
     <div class="modal-title">Registrar pagamento</div>
     <input type="hidden" id="pagamento-venda-id">
     <div class="slabel">Valor pago</div>
@@ -622,12 +622,12 @@ label.btn{display:flex}
       <option value="outro">Outro</option>
     </select>
     <button class="btn btn-primary mt16" onclick="confirmarPagamento()">✅ Confirmar</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-pagamento')">Cancelar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-pedido">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-pedido')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="pd-titulo">Nova venda</div>
     <div id="pd-compra-info" style="margin-bottom:8px"></div>
 
@@ -702,8 +702,7 @@ label.btn{display:flex}
 
 
     <button class="btn btn-primary mt16" onclick="salvarPedido()">💾 Salvar</button>
-    <button class="btn btn-danger btn-ghost mt8" id="pd-btn-excluir" onclick="excluirPedido()" style="display:none">🗑️ Excluir pedido</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-pedido')">Fechar</button>
+    <span id="pd-btn-excluir" style="display:none"></span>
   </div>
 </div>
 
@@ -749,6 +748,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-plano">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-plano')" aria-label="Fechar">✕</button>
     <div class="modal-title">Como você paga a marca</div>
     <div id="pl-resumo" style="font-size:13px;color:var(--text2);margin-bottom:12px"></div>
 
@@ -781,12 +781,12 @@ label.btn{display:flex}
     <div id="pl-preview" class="info-card" style="margin-top:12px;font-size:13px"></div>
 
     <button class="btn btn-primary mt16" onclick="confirmarPlano()">✅ Confirmar</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-plano')">Cancelar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-consorcio">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-consorcio')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="pc-titulo">Novo consórcio</div>
     <div class="slabel">Marca</div>
     <select id="pc-marca" class="field-select" onchange="aoMudarMarcaConsorcio()"></select>
@@ -823,7 +823,6 @@ label.btn{display:flex}
     <input type="date" id="pc-inicio" class="field-input">
 
     <button class="btn btn-primary mt16" onclick="salvarConsorcio()">💾 Salvar</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-consorcio')">Cancelar</button>
   </div>
 </div>
 
@@ -866,6 +865,7 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="modal-participante">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-participante')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="pp-titulo"></div>
     <div class="info-card" id="pp-info" style="font-size:13px;line-height:1.5"></div>
 
@@ -880,12 +880,12 @@ label.btn{display:flex}
     <button class="btn btn-danger btn-ghost mt16" onclick="removerParticipanteConfirmar()">🗑️ Remover (adicionei por engano)</button>
     <div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4">Apaga a participante e tudo dela neste consórcio: mensalidades e sorteio.</div>
 
-    <button class="btn btn-ghost mt16" onclick="closeModal('modal-participante')">Fechar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-sorteio-manual">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-sorteio-manual')" aria-label="Fechar">✕</button>
     <div class="modal-title">Registrar sorteio que já aconteceu</div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -917,12 +917,12 @@ label.btn{display:flex}
     </div>
 
     <button class="btn btn-primary mt16" onclick="salvarSorteioManual()">💾 Salvar</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-sorteio-manual')">Cancelar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-sorteio">
   <div class="modal" style="text-align:center">
+    <button class="modal-close" onclick="cancelarSorteio()" aria-label="Fechar">✕</button>
     <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px"><div class="modal-title" id="sr-titulo" style="margin-bottom:0">Sorteio</div><button type="button" id="sr-som" class="btn btn-sm btn-ghost" style="width:auto;padding:4px 8px" onclick="alternarSomSorteio()" title="Som"></button></div>
 
     <div style="text-align:left">
@@ -943,30 +943,30 @@ label.btn{display:flex}
       <button class="btn mt8" onclick="compartilharSorteioAtual()">📲 Enviar resultado no WhatsApp</button>
     </div>
 
-    <button class="btn btn-ghost mt8" onclick="cancelarSorteio()">Cancelar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-marca">
   <div class="modal">
+    <button class="modal-close" onclick="cancelarMarca()" aria-label="Fechar">✕</button>
     <div class="modal-title">Nova marca</div>
     <input type="text" id="marca-nome" class="field-input" placeholder="Nome da marca">
     <button class="btn btn-primary mt16" onclick="salvarMarca()">💾 Salvar</button>
-    <button class="btn btn-ghost mt8" onclick="cancelarMarca()">Cancelar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-recebi">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-recebi')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="rc-titulo">Quem pagou?</div>
     <div id="rc-corpo"></div>
     <button class="btn btn-ghost mt8" id="rc-voltar" onclick="rcVoltar()">Voltar</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-recebi')">Fechar</button>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-produto">
   <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-produto')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="prod-titulo">Novo produto</div>
     <div class="slabel">Nome</div>
     <input type="text" id="prod-nome" class="field-input" placeholder="Ex.: Boticário">
@@ -974,8 +974,7 @@ label.btn{display:flex}
     <input type="number" inputmode="decimal" id="prod-margem" class="field-input" placeholder="Ex.: 30">
     <div style="font-size:12px;color:var(--text2);margin-top:4px">Já vem preenchida nos novos pedidos desse produto.</div>
     <button class="btn btn-primary mt16" onclick="salvarProduto()">💾 Salvar</button>
-    <button class="btn btn-danger btn-ghost mt8" id="prod-btn-excluir" onclick="excluirProduto()">🗑️ Excluir produto</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-produto')">Cancelar</button>
+    <span id="prod-btn-excluir" style="display:none"></span>
   </div>
 </div>
 
@@ -1013,11 +1012,11 @@ label.btn{display:flex}
 
 <div class="modal-overlay" id="qr-confirm-modal">
   <div class="modal">
+    <button class="modal-close" onclick="cancelarQRConfirm()" aria-label="Fechar">✕</button>
     <div class="modal-title">Link encontrado</div>
     <div style="background:var(--bg2);border-radius:var(--radius-sm);padding:12px;font-size:12px;word-break:break-all;color:var(--text);line-height:1.5;margin-bottom:16px" id="qr-confirm-text"></div>
     <button class="btn btn-primary" onclick="aceitarQR()">✅ Confirmar e usar</button>
     <button class="btn mt8" onclick="rejeitarQR()">🔄 Ler novamente</button>
-    <button class="btn btn-ghost mt8" onclick="cancelarQRConfirm()">Cancelar</button>
   </div>
 </div>
 
@@ -1769,14 +1768,14 @@ function pedidoCardHtml(p, semAcoes, ctx){
     : (p.compraId||p.brinde) ? 'st-info' : 'st-warn';
   const botoes = [];
   if(!semAcoes){
-    if(saldo>0) botoes.push(`<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();abrirRecebiPedido('${p.id}')">💰 Recebi</button>`);
-    if(p.status!=='entregue' && (p.compraId||p.brinde)) botoes.push(`<button class="btn btn-sm" onclick="event.stopPropagation();marcarPedidoEntregue('${p.id}')">📦 Entreguei</button>`);
+    if(saldo>0) botoes.push(`<button class="tag-btn" onclick="abrirRecebiPedido('${p.id}')">💰 Recebi</button>`);
+    if(p.status!=='entregue' && (p.compraId||p.brinde)) botoes.push(`<button class="tag-btn" onclick="marcarPedidoEntregue('${p.id}')">📦 Entreguei</button>`);
   }
   return `<div class="venda-card ${faixa}" onclick="abrirEditarPedido('${p.id}')">
     <div class="vc-top"><span class="vc-nome">${ctx==='cliente' ? (m?escapeHtml(m.nome):'—') : ctx==='pedido' ? (cli?escapeHtml(cli.nome):'Cliente removida') : (cli?escapeHtml(cli.nome):'Cliente removida')+' · '+(m?escapeHtml(m.nome):'—')}</span>${badge}</div>
     <div class="vc-info">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)} · ${formatDate(p.data)}${saldo>0&&status!=='pendente'?' · falta '+formatMoney(saldo):''}${chip?' · '+chip:''}</div>
     ${(()=>{ const pr=proxParcela(p); if(!pr||saldo<=0) return ''; const i=p.parcelas.indexOf(pr)+1, d=diasAte(pr.venc); return '<div class="vc-info" style="color:'+(d<0?'var(--danger)':d<=7?'var(--warn)':'var(--text2)')+'">Parcela '+i+'/'+p.parcelas.length+' · '+formatMoney(pr.valorCents)+' · '+(d<0?'atrasada '+(-d)+'d':formatDate(pr.venc))+'</div>'; })()}
-    ${botoes.length?'<div class="card-acoes">'+botoes.join('')+'</div>':''}
+    <div class="exp-actions" onclick="event.stopPropagation()">${botoes.join('')}<div class="spacer"></div><button onclick="abrirEditarPedido('${p.id}')" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirPedido('${p.id}')" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></div>
   </div>`;
 }
 // Recebi: abre o pagamento já com o saldo e a data de hoje (um toque para confirmar)
@@ -2014,8 +2013,8 @@ function salvarProduto(){
   closeModal('modal-produto');
   renderTelaAtual();
 }
-function excluirProduto(){
-  const id = produtoEditId;
+function excluirProduto(id0){
+  const id = (typeof id0==='string' && id0) ? id0 : produtoEditId;
   const usado = S.pedidos.some(p=>p.marcaId===id) || S.compras.some(c=>c.marcaId===id) || S.consorcios.some(c=>c.marcaId===id) || S.contas.some(c=>c.marcaId===id);
   if(usado){ toast('Esse produto já tem pedidos ou contas e não pode ser excluído'); return; }
   if(!confirm('Excluir este produto?')) return;
@@ -2099,12 +2098,14 @@ function salvarPedido(){
   closeModal('modal-pedido');
   renderTelaAtual();
 }
-function excluirPedido(){
-  if(!confirm('Excluir este pedido e os pagamentos da cliente?')) return;
-  S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==pedidoEditId);
-  S.pedidos = S.pedidos.filter(p=>p.id!==pedidoEditId);
+function excluirPedido(id){
+  id = id || pedidoEditId;
+  const p0 = pedido(id); const pg0 = S.pagamentos.filter(p=>p.vendaId===id).length;
+  if(!confirm('Excluir esta venda'+(p0?' de '+formatMoney(p0.valorVendaCents):'')+(pg0?' e '+pg0+' pagamento(s)':'')+'? Não pode ser desfeito.')) return;
+  S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==id);
+  S.pedidos = S.pedidos.filter(p=>p.id!==id);
   salvar();
-  closeModal('modal-pedido');
+  if(document.getElementById('modal-pedido').classList.contains('open')) closeModal('modal-pedido');
   toast('Pedido excluído');
   renderTelaAtual();
 }
@@ -3486,7 +3487,7 @@ function vendaCardHtml(v, ctx){
     : status==='pendente' ? '<span class="badge badge-pendente">Pendente</span>'
     : '<span class="badge badge-interno">Interno</span>';
   const marcadores = ((v.fotos&&v.fotos.length)?' 📎':'') + (v.linkProduto?' 🔗':'');
-  const recebi = v.tipo==='venda' && saldoVenda(v)>0 ? `<div class="card-acoes"><button class="btn btn-sm btn-primary" onclick="event.stopPropagation();abrirRecebiVenda('${v.id}')">💰 Recebi</button></div>` : '';
+  const recebi = `<div class="exp-actions" onclick="event.stopPropagation()">${v.tipo==='venda' && saldoVenda(v)>0 ? `<button class="tag-btn" onclick="abrirRecebiVenda('${v.id}')">💰 Recebi</button>` : ''}<div class="spacer"></div><button onclick="abrirDetalheVenda('${v.id}')" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirVenda('${v.id}')" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></div>`;
   return `<div class="venda-card" onclick="abrirDetalheVenda('${v.id}')">
     <div class="vc-top"><span class="vc-nome">${label}${marcadores}</span>${badge}</div>
     <div class="vc-info">${v.quantidadePecas} peça(s) · ${formatMoney(v.valorTotalCents)} · ${formatDate(v.data)}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}</div>
@@ -3604,12 +3605,14 @@ function salvarEdicaoVenda(){
   closeModal('modal-venda');
   renderTelaAtual();
 }
-function excluirVenda(){
-  if(!confirm('Excluir esta venda e todos os pagamentos associados?')) return;
-  S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==vendaDetalheId);
-  S.vendas = S.vendas.filter(v=>v.id!==vendaDetalheId);
+function excluirVenda(id){
+  id = id || vendaDetalheId;
+  const v0 = S.vendas.find(v=>v.id===id); const pg0 = S.pagamentos.filter(p=>p.vendaId===id).length;
+  if(!confirm('Excluir esta venda'+(v0?' de '+formatMoney(v0.valorTotalCents):'')+(pg0?' e '+pg0+' pagamento(s)':'')+'? Não pode ser desfeito.')) return;
+  S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==id);
+  S.vendas = S.vendas.filter(v=>v.id!==id);
   salvar();
-  closeModal('modal-venda');
+  if(document.getElementById('modal-venda').classList.contains('open')) closeModal('modal-venda');
   toast('Venda excluída');
   renderTelaAtual();
 }
