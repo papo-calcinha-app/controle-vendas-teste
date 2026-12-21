@@ -111,6 +111,8 @@ details.mais[open]>summary{margin-bottom:4px}
 .fv{font-weight:600;font-size:13px;text-align:right}
 .total-bar{background:var(--bg2);border-radius:var(--radius);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .lote-card,.cliente-card,.venda-card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius);padding:13px 15px;margin-bottom:10px;cursor:pointer}
+.cliente-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;margin-bottom:6px;background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer}
+.cliente-row:active{background:var(--bg2)}
 .lote-card:active,.cliente-card:active,.venda-card:active{background:var(--bg2)}
 .venda-card.st-danger{border-left:4px solid var(--danger)}
 .venda-card.st-warn{border-left:4px solid var(--warn)}
@@ -568,6 +570,7 @@ label.btn{display:flex}
 <div class="modal-overlay" id="modal-cliente-detalhe">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-cliente-detalhe')" aria-label="Fechar">✕</button>
+    <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button onclick="editarClienteAtual()" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirClienteAtual()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
     <div class="modal-title" id="cd-titulo"></div>
     <div id="cd-telefone-area"></div>
     <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
@@ -3897,10 +3900,10 @@ function confirmarFechamentoLote(){
 
 function clienteCardHtml(c){
   const saldo = saldoClienteTotal(c.id);
-  return `<div class="cliente-card" onclick="abrirDetalheCliente('${c.id}')">
-    <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${saldo>0?`<span class="badge badge-pendente">Deve ${formatMoney(saldo)}</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-    ${c.telefone?`<div class="vc-info">${escapeHtml(formatarTelefone(c.telefone)||c.telefone)}</div>`:'<div class="vc-info" style="color:#d98a00">⚠️ sem telefone</div>'}
-    ${acoesCard('cliente', c.id, {principal: saldo>0 ? '<button class="tag-btn" onclick="acaoCliente(\''+c.id+'\',\'principal\')" title="Recebi">💰 Recebi</button>' : ''})}
+  const sub = c.telefone ? escapeHtml(formatarTelefone(c.telefone)||c.telefone) : '<span style="color:var(--warn)">sem telefone</span>';
+  return `<div class="cliente-row" onclick="abrirDetalheCliente('${c.id}')">
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.nome)}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${sub}</div></div>
+    ${saldo>0?`<span class="badge badge-pendente" style="flex-shrink:0">Deve ${formatMoney(saldo)}</span>`:''}
   </div>`;
 }
 function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
@@ -3917,7 +3920,7 @@ function renderClientes(){
   if(!n[filtroClientes]) filtroClientes = 'todas';
   const chip = (id,rotulo)=>`<button class="${filtroClientes===id?'active':''}" onclick="setFiltroClientes('${id}')">${rotulo} ${n[id]}</button>`;
   document.getElementById('aviso-clientes').innerHTML = S.clientes.length
-    ? `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todas')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.semtel?chip('semtel','⚠️ Sem telefone'):''}</div>`
+    ? `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todas')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.semtel?chip('semtel','Sem fone'):''}</div>`
     : '';
   const ok = c => filtroClientes==='devem' ? dev(c) : filtroClientes==='emdia' ? !dev(c) : filtroClientes==='semtel' ? semTelefone(c) : true;
   const lista = S.clientes.filter(ok).sort((x,y)=>x.nome.localeCompare(y.nome,'pt-BR'));
