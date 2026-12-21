@@ -784,10 +784,12 @@ label.btn{display:flex}
 
     <div class="slabel" style="margin-top:16px">Mensalidades do mês</div>
     <div id="cs-mensalidades"></div>
+    <button class="btn btn-sm mt8" onclick="marcarTodosPagosMes()">✓ Marcar todos como pagos neste mês</button>
 
     <div class="slabel" style="margin-top:16px" id="cs-sorteios-titulo">Sorteios do mês</div>
     <div id="cs-sorteios"></div>
     <button class="btn btn-primary mt8" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
+    <button class="btn btn-sm mt8" onclick="abrirSorteioManual()">➕ Registrar sorteio que já aconteceu</button>
 
     <div class="slabel" style="margin-top:20px" id="cs-part-titulo">Participantes</div>
     <div id="cs-participantes"></div>
@@ -808,6 +810,10 @@ label.btn{display:flex}
     <div class="modal-title" id="pp-titulo"></div>
     <div class="info-card" id="pp-info" style="font-size:13px;line-height:1.5"></div>
 
+    <div class="slabel" style="margin-top:16px">Mensalidades pagas (toque no mês para marcar)</div>
+    <div id="pp-meses" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px"></div>
+    <button class="btn btn-sm mt8" onclick="marcarMesesAteAgora()">✓ Marcar todos os meses vencidos como pagos</button>
+
     <button class="btn mt16" id="pp-btn-desistiu" onclick="marcarDesistente(true)">🚪 Desistiu do consórcio</button>
     <div id="pp-desc-desistiu" style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4">Para de cobrar e de entrar nos sorteios. O que ela já pagou continua no caixa.</div>
     <button class="btn mt16" id="pp-btn-voltou" onclick="marcarDesistente(false)" style="display:none">↩ Voltou ao consórcio</button>
@@ -816,6 +822,43 @@ label.btn{display:flex}
     <div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4">Apaga a participante e tudo dela neste consórcio: mensalidades e sorteio.</div>
 
     <button class="btn btn-ghost mt16" onclick="closeModal('modal-participante')">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-sorteio-manual">
+  <div class="modal">
+    <div class="modal-title">Registrar sorteio que já aconteceu</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div>
+        <div class="slabel">Mês do consórcio</div>
+        <select id="sm-mes" class="field-select" onchange="aoMudarMesSorteioManual()"></select>
+      </div>
+      <div>
+        <div class="slabel">Data do sorteio</div>
+        <input type="date" id="sm-data" class="field-input">
+      </div>
+    </div>
+
+    <div class="slabel" style="margin-top:12px">Quem foi sorteada</div>
+    <select id="sm-part" class="field-select"></select>
+
+    <div class="slabel" style="margin-top:12px">Valor do pedido dela</div>
+    <input type="text" id="sm-pedido" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
+    <input type="text" id="sm-desc" class="field-input mt8" placeholder="O que ela pediu? (opcional)">
+
+    <div class="slabel" style="margin-top:12px">Já recebeu o prêmio?</div>
+    <select id="sm-entregue" class="field-select" onchange="aoMudarEntregueManual()">
+      <option value="nao">Ainda não</option>
+      <option value="sim">Sim, já recebeu</option>
+    </select>
+    <div id="sm-entrega-area" style="display:none;margin-top:12px">
+      <div class="slabel">Data da entrega</div>
+      <input type="date" id="sm-data-entrega" class="field-input">
+    </div>
+
+    <button class="btn btn-primary mt16" onclick="salvarSorteioManual()">💾 Salvar</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-sorteio-manual')">Cancelar</button>
   </div>
 </div>
 
@@ -1830,6 +1873,13 @@ function elegiveisSorteio(c){
   return c.participantes.filter(p=>!ganhadores.has(p.id) && !p.desistiu);
 }
 function custoPremioCents(c){ return Math.round(c.premioCents * (100 - (c.margemPercentual||0)) / 100); }
+// Custo real de um prêmio já sorteado: se ela informou o valor do pedido da
+// sorteada, vale esse valor × (100 - margem)%; senão, o prêmio cheio.
+function custoSorteio(c, s){
+  return s.pedidoCents>0 ? Math.round(s.pedidoCents * (100 - (c.margemPercentual||0)) / 100) : custoPremioCents(c);
+}
+// Para lançar meses que já passaram: usa o vencimento como data do pagamento.
+function dataRetro(c, mes){ const v = vencimentoMes(c, mes); return v < hojeISO() ? v : hojeISO(); }
 function caixaConsorcio(c){
   const arrecadado = S.consorcioPgtos.filter(p=>p.consorcioId===c.id).reduce((s,p)=>s+p.valorCents,0);
   const sorteados = sorteiosDoConsorcio(c).length;
@@ -1837,6 +1887,7 @@ function caixaConsorcio(c){
   const concorrem = c.participantes.filter(p=>!p.desistiu || ganhadores.has(p.id));
   const premiosTotais = Math.min(concorrem.length, c.sorteiosPorMes*c.duracaoMeses);
   const custo = custoPremioCents(c);
+  const custoSorteados = sorteiosDoConsorcio(c).reduce((t,s)=>t+custoSorteio(c,s),0);
   // quem desistiu só conta pelo que já pagou; os demais, pelo consórcio inteiro
   const desistentes = new Set(c.participantes.filter(p=>p.desistiu).map(p=>p.id));
   const pagoDesistentes = S.consorcioPgtos.filter(p=>p.consorcioId===c.id && desistentes.has(p.participanteId)).reduce((s,p)=>s+p.valorCents,0);
@@ -1844,9 +1895,9 @@ function caixaConsorcio(c){
   return {
     arrecadado, previstoArrecadar, sorteados, premiosTotais,
     entregues: sorteiosDoConsorcio(c).filter(s=>s.entregue).length,
-    custoSorteados: sorteados*custo,
-    resultado: arrecadado - sorteados*custo,
-    resultadoPrevisto: previstoArrecadar - premiosTotais*custo
+    custoSorteados,
+    resultado: arrecadado - custoSorteados,
+    resultadoPrevisto: previstoArrecadar - custoSorteados - Math.max(0, premiosTotais-sorteados)*custo
   };
 }
 
@@ -1997,8 +2048,9 @@ function renderConsorcioDetalhe(){
           <span style="display:flex;align-items:center;gap:8px;flex-shrink:0"><button class="btn btn-sm ${s.entregue?'':'btn-primary'}" style="width:auto" onclick="alternarEntregaPremio('${s.id}')">${s.entregue?'✓ Entregue':'Marcar entregue'}</button>
           <button class="tr" style="background:none;border:none;color:var(--danger);cursor:pointer" onclick="excluirSorteio('${s.id}')">✕</button></span>
         </div>
-        <input type="text" class="field-input mt8" placeholder="O que foi entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
-        ${s.entregue&&s.dataEntrega?`<div style="font-size:11px;color:var(--text2);margin-top:4px">entregue em ${formatDate(s.dataEntrega)}</div>`:''}
+        <input type="text" class="field-input mt8" placeholder="O que foi pedido/entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
+        <input type="text" class="field-input mt8" inputmode="numeric" placeholder="Valor do pedido dela (R$)" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarPedidoSorteio('${s.id}', this)">
+        <div style="font-size:11px;color:var(--text2);margin-top:4px">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?` · entregue em ${formatDate(s.dataEntrega)}`:''} · custo para você ${formatMoney(custoSorteio(c,s))}${s.pedidoCents>0?'':' (estimado pelo prêmio cheio)'}</div>
       </div>`).join('')
     : '<div class="empty-sm">Nenhum sorteio neste mês</div>';
   const btn = document.getElementById('cs-btn-sortear');
@@ -2043,19 +2095,26 @@ function resumoParticipante(c, partId){
   return { pgs, sorteio, total: pgs.reduce((s,p)=>s+p.valorCents,0) };
 }
 function abrirOpcoesParticipante(partId){
-  const c = consorcio(consorcioAtualId);
-  const p = c.participantes.find(x=>x.id===partId);
   participanteOpcoesId = partId;
+  renderOpcoesParticipante();
+  openModal('modal-participante');
+}
+function renderOpcoesParticipante(){
+  const c = consorcio(consorcioAtualId);
+  const partId = participanteOpcoesId;
+  const p = c.participantes.find(x=>x.id===partId);
   const r = resumoParticipante(c, partId);
   document.getElementById('pp-titulo').textContent = nomeParticipante(c, partId);
   document.getElementById('pp-info').innerHTML =
-    `Mensalidades pagas: <b>${r.pgs.length}</b> (${formatMoney(r.total)})<br>` +
-    (r.sorteio ? `Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'entregue':'<b>ainda não entregue</b>'}` : 'Ainda não foi sorteada') +
+    `Pagou <b>${r.pgs.length}</b> de ${c.duracaoMeses} mensalidades · <b>${formatMoney(r.total)}</b> de ${formatMoney(c.mensalidadeCents*c.duracaoMeses)}<br>` +
+    (r.sorteio
+      ? `Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'entregue':'<b>ainda não entregue</b>'}` + (r.sorteio.pedidoCents>0 ? ` · pedido de ${formatMoney(r.sorteio.pedidoCents)}` : '')
+      : 'Ainda não foi sorteada') +
     (p.desistiu ? '<br><b>Marcada como desistente</b>' : '');
+  renderMesesParticipante();
   document.getElementById('pp-btn-desistiu').style.display = p.desistiu ? 'none' : 'block';
   document.getElementById('pp-desc-desistiu').style.display = p.desistiu ? 'none' : 'block';
   document.getElementById('pp-btn-voltou').style.display = p.desistiu ? 'block' : 'none';
-  openModal('modal-participante');
 }
 function marcarDesistente(sim){
   const c = consorcio(consorcioAtualId);
@@ -2084,6 +2143,111 @@ function removerParticipanteConfirmar(){
   salvar();
   closeModal('modal-participante');
   toast('Participante removida');
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+function salvarPedidoSorteio(sorteioId, el){
+  S.sorteios.find(x=>x.id===sorteioId).pedidoCents = parseInt(el.dataset.cents||'0',10);
+  salvar();
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+
+// Sorteio que já aconteceu antes de usar o app (ou fora dele)
+function abrirSorteioManual(){
+  const c = consorcio(consorcioAtualId);
+  const eleg = elegiveisSorteio(c);
+  if(!eleg.length){ toast('Todos já foram sorteados'); return; }
+  document.getElementById('sm-mes').innerHTML = Array.from({length:c.duracaoMeses},(_,i)=>`<option value="${i+1}">Mês ${i+1} · ${formatDate(vencimentoMes(c,i+1))}</option>`).join('');
+  document.getElementById('sm-mes').value = mesVisto;
+  document.getElementById('sm-part').innerHTML = eleg.map(p=>`<option value="${p.id}">${escapeHtml(nomeParticipante(c,p.id))}</option>`).join('');
+  document.getElementById('sm-data').value = dataRetro(c, mesVisto);
+  document.getElementById('sm-entregue').value = 'nao';
+  document.getElementById('sm-entrega-area').style.display = 'none';
+  document.getElementById('sm-data-entrega').value = hojeISO();
+  document.getElementById('sm-desc').value = '';
+  setDinheiro('sm-pedido', 0);
+  openModal('modal-sorteio-manual');
+}
+function aoMudarMesSorteioManual(){
+  const c = consorcio(consorcioAtualId);
+  document.getElementById('sm-data').value = dataRetro(c, parseInt(document.getElementById('sm-mes').value,10));
+}
+function aoMudarEntregueManual(){
+  document.getElementById('sm-entrega-area').style.display = document.getElementById('sm-entregue').value==='sim' ? 'block' : 'none';
+}
+function salvarSorteioManual(){
+  const c = consorcio(consorcioAtualId);
+  const mes = parseInt(document.getElementById('sm-mes').value,10);
+  const partId = document.getElementById('sm-part').value;
+  if(!partId){ toast('Escolha quem foi sorteada'); return; }
+  const jaNoMes = sorteiosDoMes(c, mes).length;
+  if(jaNoMes >= c.sorteiosPorMes && !confirm(`O mês ${mes} já tem ${jaNoMes} de ${c.sorteiosPorMes} sorteio(s). Registrar mesmo assim?`)) return;
+  const entregue = document.getElementById('sm-entregue').value==='sim';
+  S.sorteios.push({
+    id:uid(), consorcioId:c.id, mes, participanteId:partId,
+    data: document.getElementById('sm-data').value || dataRetro(c, mes),
+    entregue, dataEntrega: entregue ? (document.getElementById('sm-data-entrega').value || hojeISO()) : null,
+    entregaDescricao: document.getElementById('sm-desc').value.trim(),
+    pedidoCents: getCents('sm-pedido'),
+    criadoEm: Date.now()
+  });
+  salvar();
+  closeModal('modal-sorteio-manual');
+  toast('Sorteio registrado');
+  mesVisto = mes;
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+
+// Mensalidades em lote (para consórcios que já estavam andando)
+function marcarTodosPagosMes(){
+  const c = consorcio(consorcioAtualId);
+  let n = 0;
+  c.participantes.filter(p=>!p.desistiu).forEach(p=>{
+    if(!pgtoConsorcio(c,p.id,mesVisto)){
+      S.consorcioPgtos.push({ id:uid(), consorcioId:c.id, participanteId:p.id, mes:mesVisto, valorCents:c.mensalidadeCents, data:dataRetro(c,mesVisto), criadoEm:Date.now() });
+      n++;
+    }
+  });
+  if(!n){ toast('Todos já estão marcados como pagos'); return; }
+  salvar();
+  toast(n+' mensalidade(s) marcada(s)');
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+function renderMesesParticipante(){
+  const c = consorcio(consorcioAtualId);
+  const html = Array.from({length:c.duracaoMeses},(_,i)=>{
+    const m = i+1, pago = !!pgtoConsorcio(c, participanteOpcoesId, m);
+    const venc = vencimentoMes(c,m), atras = !pago && venc < hojeISO();
+    return `<button class="btn btn-sm ${pago?'btn-primary':''}" style="width:auto;padding:6px 0;line-height:1.2;${atras?'border-color:var(--danger);color:var(--danger)':''}" onclick="alternarMesParticipante(${m})"><b>${m}</b><br><span style="font-size:10px">${formatDate(venc).slice(0,5)}</span></button>`;
+  }).join('');
+  document.getElementById('pp-meses').innerHTML = html;
+}
+function alternarMesParticipante(mes){
+  const c = consorcio(consorcioAtualId);
+  const pg = pgtoConsorcio(c, participanteOpcoesId, mes);
+  if(pg) S.consorcioPgtos = S.consorcioPgtos.filter(p=>p.id!==pg.id);
+  else S.consorcioPgtos.push({ id:uid(), consorcioId:c.id, participanteId:participanteOpcoesId, mes, valorCents:c.mensalidadeCents, data:dataRetro(c,mes), criadoEm:Date.now() });
+  salvar();
+  renderOpcoesParticipante();
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+function marcarMesesAteAgora(){
+  const c = consorcio(consorcioAtualId);
+  let n = 0;
+  for(let m=1;m<=c.duracaoMeses;m++){
+    if(vencimentoMes(c,m) <= hojeISO() && !pgtoConsorcio(c, participanteOpcoesId, m)){
+      S.consorcioPgtos.push({ id:uid(), consorcioId:c.id, participanteId:participanteOpcoesId, mes:m, valorCents:c.mensalidadeCents, data:dataRetro(c,m), criadoEm:Date.now() });
+      n++;
+    }
+  }
+  if(!n){ toast('Não há meses vencidos em aberto'); return; }
+  salvar();
+  toast(n+' mês(es) marcado(s)');
+  renderOpcoesParticipante();
   renderConsorcioDetalhe();
   renderTelaAtual();
 }
