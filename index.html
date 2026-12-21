@@ -2389,8 +2389,16 @@ function renderConsorcioDetalhe(){
     return `<div class="pagamento-item"><span style="flex:1;cursor:pointer" onclick="abrirOpcoesParticipante('${p.id}')"><b>${escapeHtml(nomeParticipante(c,p.id))}</b>${ganhou?` <span class="badge badge-pago">🏆 mês ${ganhou.mes}</span>`:''}${pg?'<span style="display:none">':'<br><span style="font-size:11px;color:var(--text2)">'}${status}${atrasos.length && !pg?` · atraso: mês ${atrasos.join(', ')}`:''}</span></span>
       <button class="btn btn-sm" style="width:auto;padding:5px 12px;font-size:12.5px;${pill(pg)}" onclick="alternarMensalidade('${p.id}')">${pg?'✓ Pago':'○ A pagar'}</button></div>`;
   };
+  // Quem falta pagar vem primeiro (é onde ela age); quem já pagou vira uma fileira de nomes.
+  const chip = (p,extra)=>{
+    const ganhou = sorteadas.find(s=>s.participanteId===p.id);
+    return `<button type="button" onclick="abrirOpcoesParticipante('${p.id}')" style="border:1px solid ${extra?'var(--border)':'var(--ok)'};background:${extra?'none':'var(--ok-bg)'};color:${extra?'var(--text2)':'var(--ok)'};border-radius:16px;padding:5px 11px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer${extra?';opacity:.6':''}">${extra?'':'✓ '}${escapeHtml(nomeParticipante(c,p.id))}${ganhou?' 🏆':''}${extra?' · desistiu':''}</button>`;
+  };
+  const faltam = ativos.filter(p=>!pgtoConsorcio(c,p.id,mesVisto));
+  const pagaram = ativos.filter(p=>pgtoConsorcio(c,p.id,mesVisto));
   document.getElementById('cs-mensalidades').innerHTML = (ativos.length || desist.length)
-    ? ativos.map(linhaPart).join('') + desist.map(p=>`<div class="pagamento-item" style="opacity:.55;cursor:pointer" onclick="abrirOpcoesParticipante('${p.id}')"><span><b>${escapeHtml(nomeParticipante(c,p.id))}</b> <span class="badge badge-interno">desistiu</span></span></div>`).join('')
+    ? faltam.map(linhaPart).join('') +
+      ((pagaram.length||desist.length) ? `<div style="font-size:12px;color:var(--text2);margin:${faltam.length?'12px':'4px'} 0 6px">${pagaram.length?(faltam.length?'Já pagaram':'Todos pagaram 🎉'):'Desistentes'}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${pagaram.map(p=>chip(p,false)).join('')}${desist.map(p=>chip(p,true)).join('')}</div>` : '')
     : '<div class="empty-sm">Adicione os participantes abaixo</div>';
 
   const feitos = sorteiosDoMes(c, mesVisto);
