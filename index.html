@@ -81,8 +81,14 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .fab-venda .icon{width:18px;height:18px}
 .screen{display:none}
 .screen.active{display:block}
-.slabel{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
-.field-input,.field-select,textarea.field-input{width:100%;padding:12px 13px;font-size:15px;font-family:inherit;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);outline:none;-webkit-appearance:none;appearance:none}
+.slabel{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin:16px 0 6px}
+.slabel:first-child{margin-top:0}
+.valor-grande{margin-top:4px;font-size:28px!important;font-weight:700;text-align:center;padding:14px!important;font-family:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums}
+details.mais>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:11px 13px;border:.5px solid var(--border2);border-radius:var(--radius-sm);font-size:14px;color:var(--text)}
+details.mais>summary::-webkit-details-marker{display:none}
+details.mais>summary small{color:var(--text2);font-size:12px}
+details.mais[open]>summary{margin-bottom:4px}
+.field-input,.field-select,textarea.field-input{width:100%;padding:11px 13px;font-size:15px;font-family:inherit;border:1px solid var(--border2);border-radius:8px;background:var(--bg2);color:var(--text);outline:none;-webkit-appearance:none;appearance:none}
 .field-input:focus,.field-select:focus{border-color:var(--primary)}
 .btn{width:100%;padding:13px;font-size:15px;font-family:inherit;border:.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500}
 .btn-primary{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
@@ -134,7 +140,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:500;opacity:0;pointer-events:none;transition:opacity .15s}
 .modal-overlay.open{opacity:1;pointer-events:auto}
 .modal{background:var(--bg);border-radius:20px 20px 0 0;padding:20px 16px 40px;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto}
-.modal-title{font-size:17px;font-weight:700;margin-bottom:16px}
+.modal-title{font-size:17px;font-weight:600;margin-bottom:16px}
 .pagamento-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:.5px solid var(--border);font-size:13px}
 .pagamento-item .tr{background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:900;max-width:80%;text-align:center}
@@ -329,43 +335,44 @@ label.btn{display:flex}
       <div class="slabel">Lote ativo</div>
       <select id="lancar-lote-select" class="field-select"></select>
 
-      <div class="slabel" style="margin-top:16px">Tipo</div>
+      <div class="slabel">Tipo</div>
       <div class="tipo-grid" id="lancar-tipos">
         <button type="button" class="tipo-btn sel" id="tipo-btn-venda" onclick="setTipoVenda('venda')"><svg class="icon" style="width:18px;height:18px"><use href="#i-bag"/></svg><span>Venda</span></button>
         <button type="button" class="tipo-btn" id="tipo-btn-uso_proprio" onclick="setTipoVenda('uso_proprio')"><svg class="icon" style="width:18px;height:18px"><use href="#i-hanger"/></svg><span>Uso próprio</span></button>
         <button type="button" class="tipo-btn" id="tipo-btn-presente" onclick="setTipoVenda('presente')"><svg class="icon" style="width:18px;height:18px"><use href="#i-gift"/></svg><span>Presente</span></button>
       </div>
 
-      <div id="campo-cliente" style="margin-top:16px">
+      <div id="campo-cliente">
         <div class="slabel">Cliente</div>
         <div style="display:flex;gap:8px">
           <select id="lancar-cliente-select" class="field-select" data-busca="lancar" style="flex:1"></select>
         </div>
       </div>
-      <div id="campo-beneficiario" style="display:none;margin-top:16px">
+      <div id="campo-beneficiario" style="display:none">
         <div class="slabel">Presente para (opcional)</div>
         <input type="text" id="lancar-beneficiario" class="field-input" placeholder="Ex: irmã, mãe...">
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
         <div>
-          <div class="slabel">Quantidade</div>
-          <input type="number" id="lancar-qtd" class="field-input" min="1">
+          <div class="slabel">Peças</div>
+          <input type="number" id="lancar-qtd" class="field-input valor-grande" min="1">
         </div>
         <div>
           <div class="slabel">Valor de etiqueta</div>
-          <input type="text" id="lancar-valor" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
+          <input type="text" id="lancar-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
         </div>
       </div>
 
-      <div style="position:relative;margin-top:16px">
+      <details class="mais"><summary><span>Data, foto, link e observação</span><small>opcional ▾</small></summary>
+      <div style="position:relative;margin-top:12px">
         <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
         <input type="date" id="lancar-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
       </div>
 
       <input type="text" id="lancar-obs" class="field-input mt16" placeholder="Observações (opcional) — ex: sutiã rendado preto">
 
-      <div class="slabel" style="margin-top:16px">Foto da etiqueta</div>
+      <div class="slabel">Foto da etiqueta</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <div class="drop" onclick="document.getElementById('lancar-foto-camera').click()">
           <div class="di">📷</div>Tirar foto
@@ -378,7 +385,7 @@ label.btn{display:flex}
       <input type="file" id="lancar-foto-galeria" accept="image/*" style="display:none" onchange="attachFotoLancar(event)">
       <div id="lancar-fotos-list"></div>
 
-      <div class="slabel" style="margin-top:16px">Link do produto</div>
+      <div class="slabel">Link do produto</div>
       <div id="lancar-link-input-row" style="display:flex;gap:8px">
         <button type="button" onclick="iniciarQR('lancar')" id="lancar-qr-area" title="Escanear QR code da etiqueta" class="qr-btn">
           <svg class="icon"><use href="#i-qr"/></svg>
@@ -390,6 +397,7 @@ label.btn{display:flex}
         <span class="tn" id="lancar-link-text"></span>
         <button class="tr" onclick="limparLinkProduto('lancar')">✕</button>
       </div>
+      </details>
 
       <button class="btn btn-primary mt16" onclick="addVenda()">➕ Adicionar</button>
     </div>
@@ -643,8 +651,8 @@ label.btn{display:flex}
     <div style="font-size:12px;color:var(--text2);margin:2px 0 0 26px">Entra como lucro total e não precisa pedir à marca.</div>
     <input type="text" id="pd-descricao" class="field-input mt8" placeholder="O que ela pediu? Ex: Egeo Choc + creme">
 
-    <div class="slabel" style="margin-top:12px">Valor da venda</div>
-    <input type="text" id="pd-valor" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);recalcularCustoPedido()">
+    <div class="slabel">Valor da venda</div>
+    <input type="text" id="pd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);recalcularCustoPedido()">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
       <div>
         <div class="slabel">Sua margem %</div>
@@ -657,7 +665,8 @@ label.btn{display:flex}
     </div>
     <div id="pd-lucro-info" style="font-size:12px;color:var(--text2);margin-top:6px"></div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+    <details class="mais" id="pd-mais"><summary><span>Pagamento, entrega e observação</span><small>opcional ▾</small></summary>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <div>
         <div class="slabel">Data do pedido</div>
         <input type="date" id="pd-data" class="field-input">
@@ -670,7 +679,7 @@ label.btn{display:flex}
         </select>
       </div>
     </div>
-    <div class="slabel" style="margin-top:12px">Como a cliente vai pagar?</div>
+    <div class="slabel">Como a cliente vai pagar?</div>
     <select id="pd-forma" class="field-select" onchange="aoMudarFormaPedido()">
       <option value="">A combinar</option>
       <option value="pix">Pix</option>
@@ -687,6 +696,7 @@ label.btn{display:flex}
     </div>
     <div id="pd-parc-lista"></div>
     <input type="text" id="pd-obs" class="field-input mt8" placeholder="Observações (opcional)">
+    </details>
 
     <div id="pd-area-pagamento" style="display:none">
       <div id="pd-resumo-pagamento" class="total-bar mt16">
@@ -1858,6 +1868,7 @@ function abrirNovoPedido(marcaId, compraId){
   pedidoEditId = null;
   pedidoCompraPreset = compraId || null;
   document.getElementById('pd-titulo').textContent = 'Nova venda';
+  { const dm=document.getElementById('pd-mais'); if(dm) dm.open=false; }
   preencherSelectsPedido(null, marcaId || null);
   document.getElementById('pd-descricao').value='';
   setDinheiro('pd-valor',0); setDinheiro('pd-custo',0);
@@ -1884,6 +1895,7 @@ function abrirEditarPedido(id){
   pedidoEditId = id;
   pedidoCompraPreset = null;
   document.getElementById('pd-titulo').textContent = 'Editar venda';
+  { const dm=document.getElementById('pd-mais'); if(dm) dm.open=true; }
   preencherSelectsPedido(p.clienteId, p.marcaId);
   document.getElementById('pd-descricao').value = p.descricao||'';
   setDinheiro('pd-valor', p.valorVendaCents);
