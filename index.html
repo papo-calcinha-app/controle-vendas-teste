@@ -3293,7 +3293,20 @@ function renderResumo(){
   const totEnc = lotesEnc.length+consEnc.length+pedEnc.length;
   document.getElementById('rs-enc-n').textContent = totEnc ? '('+totEnc+')' : '';
   document.getElementById('rs-encerrados').innerHTML = totEnc
-    ? pedEnc.map(cardCompra).join('') + lotesEnc.map(cardLote).join('') + consEnc.map(cardCons).join('')
+    ? (()=>{
+      const anoDe = d => (d||'').slice(0,4) || String(new Date().getFullYear());
+      const itens = [
+        ...pedEnc.map(c=>({ano:anoDe(c.data), t:c.data||'', html:cardCompra(c), lucro:dadosCompra(c).lucro})),
+        ...lotesEnc.map(l=>({ano:anoDe((l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento), t:(l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento||'', html:cardLote(l), lucro:lucroLote(l.id)})),
+        ...consEnc.map(c=>({ano:anoDe(addMesesISO(c.inicio, c.duracaoMeses||0)), t:addMesesISO(c.inicio, c.duracaoMeses||0)||'', html:cardCons(c), lucro:caixaConsorcio(c).resultado}))
+      ];
+      const anos = [...new Set(itens.map(i=>i.ano))].sort().reverse();
+      return anos.map((a,idx)=>{
+        const g = itens.filter(i=>i.ano===a).sort((x,y)=>y.t.localeCompare(x.t));
+        const tot = g.reduce((s,i)=>s+i.lucro,0);
+        return `<details class="mt8" ${idx===0?'open':''}><summary style="font-size:14px;font-weight:600;cursor:pointer;padding:8px 2px;display:flex;justify-content:space-between"><span>${a} <span style="color:var(--text2);font-weight:400">(${g.length})</span></span><span style="color:var(--ok)">Meu lucro ${formatMoney(tot)}</span></summary>${g.map(i=>i.html).join('')}</details>`;
+      }).join('');
+    })()
     : '<div class="empty-sm">Lotes devolvidos, pedidos finalizados e consórcios encerrados ficam guardados aqui.</div>';
   renderResumoGeral();
 }
