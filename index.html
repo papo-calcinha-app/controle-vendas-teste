@@ -704,8 +704,14 @@ label.btn{display:flex}
     <div class="slabel">Marca</div>
     <select id="cp-marca" class="field-select" onchange="aoMudarMarcaCompra()"></select>
 
-    <div class="slabel" style="margin-top:12px">Pedidos das clientes neste pedido</div>
-    <div id="cp-itens"></div>
+    <div id="cp-consorcio-area" style="display:none">
+      <div class="slabel" style="margin-top:12px">Para quê é este pedido?</div>
+      <select id="cp-consorcio" class="field-select" onchange="aoMudarConsorcioCompra()"></select>
+    </div>
+    <div id="cp-itens-area">
+      <div class="slabel" style="margin-top:12px">Pedidos das clientes neste pedido</div>
+      <div id="cp-itens"></div>
+    </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
       <div>
@@ -1813,7 +1819,10 @@ function renderPedidos(){
   const aguardando = meus.filter(p=>p.status!=='entregue' && (p.compraId||p.brinde)).sort(ordena);
   const entregues = meus.filter(p=>p.status==='entregue').sort(ordena);
   const blocos=[];
+  blocos.push('<button class="btn btn-sm" style="margin-bottom:12px" onclick="abrirNovaCompra(marcaSel)">📦 Fazer pedido à '+escapeHtml(m.nome)+'</button>');
   if(faltaPedir.length) blocos.push('<div class="slabel">Falta pedir à marca</div>'+faltaPedir.map(p=>pedidoCardHtml(p)).join(''));
+  const compras = S.compras.filter(c=>c.marcaId===m.id).sort(ordena);
+  if(compras.length) blocos.push('<div class="slabel" style="margin-top:16px">Pedidos feitos à marca</div>'+compras.map(compraCardHtml).join(''));
   if(aguardando.length) blocos.push('<div class="slabel" style="margin-top:16px">Aguardando entrega</div>'+aguardando.map(p=>pedidoCardHtml(p)).join(''));
   if(entregues.length) blocos.push('<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Entregues ('+entregues.length+')</summary>'+entregues.map(p=>pedidoCardHtml(p)).join('')+'</details>');
   document.getElementById('lista-pedidos').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido de '+escapeHtml(m.nome)+' ainda. Toque em Novo.</div>';
@@ -2755,7 +2764,7 @@ function compraCardHtml(c){
   const n = itensDaCompra(c.id).length;
   return `<div class="venda-card" onclick="abrirEditarCompra('${c.id}')">
     <div class="vc-top"><span class="vc-nome">${m?escapeHtml(m.nome):'—'} · ${formatMoney(c.valorTotalCents)}</span>${badge}</div>
-    <div class="vc-info">${formatDate(c.data)} · ${n} cliente(s)${n?' ('+escapeHtml(nomesClientesCompra(c.id))+')':''}${cs.length?' · '+cs.filter(x=>x.pago).length+'/'+cs.length+' parcela(s) paga(s)':''}</div>
+    <div class="vc-info">${formatDate(c.data)} · ${c.consorcioId ? '🎁 prêmio do consórcio '+escapeHtml((consorcio(c.consorcioId)||{nome:''}).nome) : n+' cliente(s)'+(n?' ('+escapeHtml(nomesClientesCompra(c.id))+')':'')}${cs.length?' · '+cs.filter(x=>x.pago).length+'/'+cs.length+' parcela(s) paga(s)':''}</div>
   </div>`;
 }
 function renderCompras(){
@@ -2778,16 +2787,31 @@ function preencherSelectMarcaCompra(marcaId){
   sel.innerHTML = S.marcas.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('');
   if(marcaId && marca(marcaId)) sel.value = marcaId;
 }
-function abrirNovaCompra(){
+function renderConsorcioCompra(atual){
+  const marcaId = document.getElementById('cp-marca').value;
+  const cons = S.consorcios.filter(c=>c.marcaId===marcaId && (!c.encerrado || c.id===atual));
+  document.getElementById('cp-consorcio-area').style.display = cons.length ? 'block' : 'none';
+  document.getElementById('cp-consorcio').innerHTML = '<option value="">Pedidos das clientes</option>' + cons.map(c=>`<option value="${c.id}">Prêmio do consórcio: ${escapeHtml(c.nome)}</option>`).join('');
+  document.getElementById('cp-consorcio').value = atual && cons.some(c=>c.id===atual) ? atual : '';
+  document.getElementById('cp-itens-area').style.display = document.getElementById('cp-consorcio').value ? 'none' : 'block';
+}
+function aoMudarConsorcioCompra(){
+  const cons = document.getElementById('cp-consorcio').value;
+  document.getElementById('cp-itens-area').style.display = cons ? 'none' : 'block';
+  if(cons){ compraSel = new Set(); compraTotalManual = true; atualizarResumoCompra(); }
+  else { compraTotalManual = false; compraSel = new Set(itensDisponiveisCompra(document.getElementById('cp-marca').value).map(p=>p.id)); renderItensCompra(); }
+}
+function abrirNovaCompra(marcaId){
   compraEditId = null; compraTotalManual = false;
   document.getElementById('cp-titulo').textContent = 'Novo pedido à marca';
-  preencherSelectMarcaCompra(null);
+  preencherSelectMarcaCompra(typeof marcaId==='string' ? marcaId : null);
   document.getElementById('cp-marca').disabled = false;
   document.getElementById('cp-data').value = hojeISO();
   document.getElementById('cp-obs').value = '';
   document.getElementById('cp-btn-excluir').style.display = 'none';
   compraSel = new Set(itensDisponiveisCompra(document.getElementById('cp-marca').value).map(p=>p.id));
   renderItensCompra();
+  renderConsorcioCompra(null);
   renderContasCompra();
   openModal('modal-compra');
 }
@@ -2802,6 +2826,7 @@ function abrirEditarCompra(id){
   document.getElementById('cp-btn-excluir').style.display = 'block';
   compraSel = new Set(itensDaCompra(id).map(p=>p.id));
   renderItensCompra();
+  renderConsorcioCompra(c.consorcioId || null);
   setDinheiro('cp-total', c.valorTotalCents);
   atualizarResumoCompra();
   renderContasCompra();
@@ -2811,6 +2836,7 @@ function aoMudarMarcaCompra(){
   compraTotalManual = false;
   compraSel = new Set(itensDisponiveisCompra(document.getElementById('cp-marca').value).map(p=>p.id));
   renderItensCompra();
+  renderConsorcioCompra(null);
 }
 function renderItensCompra(){
   const marcaId = document.getElementById('cp-marca').value;
@@ -2855,9 +2881,10 @@ function salvarCompra(opts){
   const manter = !!(opts && opts.manter);
   const marcaId = document.getElementById('cp-marca').value;
   if(!marcaId){ toast('Selecione a marca'); return null; }
-  if(!compraSel.size){ toast('Marque pelo menos um pedido de cliente'); return null; }
+  const consorcioId = document.getElementById('cp-consorcio').value || null;
+  if(!compraSel.size && !consorcioId){ toast('Marque pelo menos um pedido de cliente'); return null; }
   const dados = {
-    marcaId,
+    marcaId, consorcioId,
     data: document.getElementById('cp-data').value || hojeISO(),
     observacoes: document.getElementById('cp-obs').value.trim(),
     valorTotalCents: getCents('cp-total'),
