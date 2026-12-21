@@ -880,8 +880,8 @@ label.btn{display:flex}
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-consorcio-detalhe')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="cs-titulo"></div>
-    <div id="cs-info" style="font-size:12px;color:var(--text2);margin-bottom:10px"></div>
-    <div class="info-card" id="cs-caixa"></div>
+    <div id="cs-info" style="font-size:12px;color:var(--text2);margin:-4px 0 12px"></div>
+    <div id="cs-caixa" style="display:flex;gap:8px"></div>
 
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px">
       <button class="btn btn-sm" style="width:auto" onclick="mudarMesConsorcio(-1)">◀</button>
@@ -904,11 +904,13 @@ label.btn{display:flex}
       </div>
     </details>
 
-    <div class="slabel" style="margin-top:16px" id="cs-sorteios-titulo">Sorteio do mês</div>
-    <div id="cs-sorteios"></div>
-    <span id="cd-btn-encerrar" style="display:none"></span>
-    <button class="btn btn-primary mt8" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
-    <button class="btn btn-sm btn-ghost mt8" onclick="abrirSorteioManual()">Registrar sorteio que já aconteceu</button>
+    <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:4px">
+      <div class="slabel" id="cs-sorteios-titulo">Sorteio do mês</div>
+      <div id="cs-sorteios"></div>
+      <span id="cd-btn-encerrar" style="display:none"></span>
+      <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
+      <div style="text-align:center;margin-top:10px"><a href="#" onclick="abrirSorteioManual();return false" style="font-size:13px;color:var(--text2)">Já sorteou fora do app? Registrar sorteio</a></div>
+    </div>
 
   </div>
 </div>
@@ -917,18 +919,20 @@ label.btn{display:flex}
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-participante')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="pp-titulo"></div>
-    <div class="info-card" id="pp-info" style="font-size:13px;line-height:1.5"></div>
+    <div id="pp-info" style="font-size:13px;line-height:1.6;margin:-4px 0 4px"></div>
 
-    <div class="slabel" style="margin-top:16px">Mensalidades pagas (toque no mês para marcar)</div>
-    <div id="pp-meses" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px"></div>
-    <button class="btn btn-sm mt8" onclick="marcarMesesAteAgora()">✓ Marcar todos os meses vencidos como pagos</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+      <div class="slabel" style="margin:0">Mensalidades · toque para marcar</div>
+      <button class="btn btn-sm btn-ghost" style="width:auto" onclick="marcarMesesAteAgora()">Marcar vencidas</button>
+    </div>
+    <div id="pp-meses" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px"></div>
 
-    <button class="btn mt16" id="pp-btn-desistiu" onclick="marcarDesistente(true)">🚪 Desistiu do consórcio</button>
-    <div id="pp-desc-desistiu" style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4">Para de cobrar e de entrar nos sorteios. O que ela já pagou continua no caixa.</div>
-    <button class="btn mt16" id="pp-btn-voltou" onclick="marcarDesistente(false)" style="display:none">↩ Voltou ao consórcio</button>
-
-    <button class="btn btn-danger btn-ghost mt16" onclick="removerParticipanteConfirmar()">🗑️ Remover (adicionei por engano)</button>
-    <div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4">Apaga a participante e tudo dela neste consórcio: mensalidades e sorteio.</div>
+    <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:14px;display:flex;gap:8px">
+      <button class="btn btn-sm" style="flex:1" id="pp-btn-desistiu" onclick="marcarDesistente(true)">🚪 Desistiu</button>
+      <button class="btn btn-sm" style="flex:1;display:none" id="pp-btn-voltou" onclick="marcarDesistente(false)">↩ Voltou</button>
+      <button class="btn btn-sm btn-danger btn-ghost" style="flex:1" onclick="removerParticipanteConfirmar()">🗑️ Remover</button>
+    </div>
+    <div style="font-size:12px;color:var(--text2);margin-top:8px;line-height:1.4"><b>Desistiu:</b> para de cobrar e de sortear; o que pagou fica no caixa. <b>Remover:</b> só se foi adicionada por engano; apaga tudo dela.</div>
 
   </div>
 </div>
@@ -2360,12 +2364,10 @@ function renderConsorcioDetalhe(){
   document.getElementById('cd-btn-encerrar').textContent = c.encerrado ? '↩ Reabrir consórcio' : '📁 Encerrar consórcio';
   const m = marca(c.marcaId), cx = caixaConsorcio(c);
   document.getElementById('cs-titulo').textContent = c.nome;
-  document.getElementById('cs-info').textContent = `${m?m.nome+' · ':''}mensalidade ${formatMoney(c.mensalidadeCents)} · prêmio ${formatMoney(c.premioCents)} · ${c.sorteiosPorMes} sorteio(s)/mês`;
+  document.getElementById('cs-info').textContent = `${m?m.nome+' · ':''}${formatMoney(c.mensalidadeCents)} por mês · prêmio ${formatMoney(c.premioCents)}`;
+  const tile = (rot, val, cor)=>'<div style="flex:1;background:var(--bg2);border-radius:10px;padding:10px 6px;text-align:center"><div style="font-size:14px;font-weight:700;white-space:nowrap;font-family:var(--mono,monospace);'+(cor?'color:'+cor:'')+'">'+val+'</div><div style="font-size:11px;color:var(--text2);margin-top:2px">'+rot+'</div></div>';
   document.getElementById('cs-caixa').innerHTML =
-    linhaCard('Arrecadado', formatMoney(cx.arrecadado)+' <span style="color:var(--text2);font-weight:400">de '+formatMoney(cx.previstoArrecadar)+'</span>') +
-    linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados') +
-    linhaCard('Caixa até agora', formatMoney(cx.resultado), 'var(--ok)') +
-    linhaCard('Previsto no final', formatMoney(cx.resultadoPrevisto));
+    tile('Caixa', formatMoney(cx.resultado), 'var(--ok)') + tile('Arrecadado', formatMoney(cx.arrecadado)) + tile('Prêmios entregues', cx.entregues+' de '+cx.sorteados);
 
   const venc = vencimentoMes(c, mesVisto);
   document.getElementById('cs-mes-titulo').textContent = `Mês ${mesVisto} de ${c.duracaoMeses}`;
@@ -2454,14 +2456,11 @@ function renderOpcoesParticipante(){
   const r = resumoParticipante(c, partId);
   document.getElementById('pp-titulo').textContent = nomeParticipante(c, partId);
   document.getElementById('pp-info').innerHTML =
-    `Pagou <b>${r.pgs.length}</b> de ${c.duracaoMeses} mensalidades · <b>${formatMoney(r.total)}</b> de ${formatMoney(c.mensalidadeCents*c.duracaoMeses)}<br>` +
-    (r.sorteio
-      ? `Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'entregue':'<b>ainda não entregue</b>'}` + (r.sorteio.pedidoCents>0 ? ` · pedido de ${formatMoney(r.sorteio.pedidoCents)}` : '')
-      : 'Ainda não foi sorteada') +
-    (p.desistiu ? '<br><b>Marcada como desistente</b>' : '');
+    `Pagou <b>${r.pgs.length} de ${c.duracaoMeses}</b> · <b>${formatMoney(r.total)}</b> de ${formatMoney(c.mensalidadeCents*c.duracaoMeses)}` +
+    (r.sorteio ? `<br>🏆 Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'entregue':'<b>a entregar</b>'}` : '') +
+    (p.desistiu ? '<br><b>Desistiu do consórcio</b>' : '');
   renderMesesParticipante();
   document.getElementById('pp-btn-desistiu').style.display = p.desistiu ? 'none' : 'block';
-  document.getElementById('pp-desc-desistiu').style.display = p.desistiu ? 'none' : 'block';
   document.getElementById('pp-btn-voltou').style.display = p.desistiu ? 'block' : 'none';
 }
 function marcarDesistente(sim){
