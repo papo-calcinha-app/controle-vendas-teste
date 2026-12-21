@@ -3462,16 +3462,24 @@ function clienteCardHtml(c){
   </div>`;
 }
 function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
-let soClientesSemTel = false;
-function alternarFiltroSemTel(){ soClientesSemTel = !soClientesSemTel; renderClientes(); }
+let filtroClientes = 'todas';
+function setFiltroClientes(f){ filtroClientes = f; renderClientes(); }
 function renderClientes(){
-  const faltam = S.clientes.filter(semTelefone).length;
-  if(!faltam) soClientesSemTel = false;
-  document.getElementById('aviso-clientes').innerHTML = faltam
-    ? `<div class="info-card" style="margin-bottom:12px;border-left:4px solid #d98a00;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px"><span>⚠️ <b>${faltam} cadastro(s) sem telefone</b></span><button class="btn btn-sm" style="width:auto" onclick="alternarFiltroSemTel()">${soClientesSemTel?'Ver todas':'Ver só essas'}</button></div>`
+  const dev = c => saldoClienteTotal(c.id) > 0;
+  const n = {
+    todas: S.clientes.length,
+    devem: S.clientes.filter(dev).length,
+    emdia: S.clientes.filter(c=>!dev(c)).length,
+    semtel: S.clientes.filter(semTelefone).length
+  };
+  if(!n[filtroClientes]) filtroClientes = 'todas';
+  const chip = (id,rotulo)=>`<button class="${filtroClientes===id?'active':''}" onclick="setFiltroClientes('${id}')">${rotulo} ${n[id]}</button>`;
+  document.getElementById('aviso-clientes').innerHTML = S.clientes.length
+    ? `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todas')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.semtel?chip('semtel','⚠️ Sem telefone'):''}</div>`
     : '';
-  const lista = S.clientes.filter(c=>!soClientesSemTel || semTelefone(c)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">Nenhuma cliente cadastrada</div>';
+  const ok = c => filtroClientes==='devem' ? dev(c) : filtroClientes==='emdia' ? !dev(c) : filtroClientes==='semtel' ? semTelefone(c) : true;
+  const lista = S.clientes.filter(ok).sort((x,y)=>x.nome.localeCompare(y.nome,'pt-BR'));
+  document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">'+(S.clientes.length?'Nenhuma cliente neste filtro.':'Nenhuma cliente cadastrada')+'</div>';
 }
 // Campo de busca de cliente: transforma um <select data-busca> em caixa de
 // digitação com lista filtrada e a sugestão "Adicionar <nome digitado>".
