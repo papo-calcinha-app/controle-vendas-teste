@@ -1817,13 +1817,13 @@ function renderPedidos(){
     const lista = S.marcas.map(info).sort((a,b)=>(b.falta+b.entregar)-(a.falta+a.entregar) || a.x.nome.localeCompare(b.x.nome,'pt-BR'));
     const lotesAb = S.lotes.filter(l=>l.status==='aberto');
     const cardLing = `<div class="lote-card" onclick="go('lotes')">
-      <div class="vc-top"><span class="vc-nome">Morena Lingerie</span><span class="badge badge-parcial">consignado</span></div>
-      ${linha('Lotes abertos', lotesAb.length)}${linhasProduto(dadosLingerie(lotesAb))}
+      <div class="vc-top"><span class="vc-nome">Morena Lingerie</span>${lotesAb.length?`<span class="badge badge-parcial">${lotesAb.length} lote(s) aberto(s)</span>`:'<span style="color:var(--text2)">›</span>'}</div>
     </div>`;
-    document.getElementById('marcas-cards').innerHTML = cardLing + lista.map(i=>`<div class="lote-card" onclick="abrirMarca('${i.x.id}')">
-      <div class="vc-top"><span class="vc-nome">${escapeHtml(i.x.nome)}</span>${(i.falta+i.entregar)?`<span class="badge badge-parcial">${i.falta+i.entregar} em andamento</span>`:''}</div>
-      ${i.ps.length ? linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado').length)+linha('Vendas a entregar', i.entregar+i.falta)+linhasProduto(dadosMarca(i.x.id)) : '<div class="vc-info">Nenhum pedido ainda</div>'}
-    </div>`).join('');
+    document.getElementById('marcas-cards').innerHTML = cardLing + lista.map(i=>{
+      const ab = S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado' && !c.consorcioId).length;
+      return `<div class="lote-card" onclick="abrirMarca('${i.x.id}')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(i.x.nome)}</span>${ab?`<span class="badge badge-parcial">${ab} pedido(s) aberto(s)</span>`:'<span style="color:var(--text2)">›</span>'}</div>
+    </div>`; }).join('');
     const atras = S.contas.filter(contaAtrasada).length;
     document.getElementById('marcas-apoio').innerHTML =
       `<div class="lote-card" onclick="go('contas')"><div class="vc-top"><span class="vc-nome">🗓️ Contas a pagar</span>${atras?`<span class="badge badge-pendente">${atras} atrasada(s)</span>`:'<span style="color:var(--text2)">›</span>'}</div><div class="vc-info">Em aberto: ${formatMoney(totalContasAbertas())}</div></div>`;
@@ -3216,15 +3216,14 @@ function dadosLingerie(lotes){
   const soma = f => lotes.reduce((s,l)=>s+f(l.id),0);
   return { vendido:soma(valorVendidoLote), recebido:soma(recebidoLote), aReceber:soma(aReceberLote), aPagar:soma(valorPagarFornecedorLote), lucro:soma(lucroLote) };
 }
-// Marca: o que está em andamento (pedidos abertos e vendas ainda não pagas)
-function dadosMarca(marcaId){
-  const abertas = new Set(S.compras.filter(c=>c.marcaId===marcaId && c.status!=='finalizado').map(c=>c.id));
-  const ps = S.pedidos.filter(p=>p.marcaId===marcaId && (!p.compraId || abertas.has(p.compraId) || saldoPedido(p)>0));
+// Pedido à marca = um ciclo, igual ao lote da lingerie
+function dadosCompra(c){
+  const ps = itensDaCompra(c.id);
   return {
     vendido: ps.reduce((s,p)=>s+p.valorVendaCents,0),
     recebido: ps.reduce((s,p)=>s+valorPagoPedido(p),0),
     aReceber: ps.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0),
-    aPagar: S.contas.filter(c=>!c.pago && c.marcaId===marcaId).reduce((s,c)=>s+c.valorCents,0),
+    aPagar: S.contas.filter(x=>!x.pago && x.compraId===c.id).reduce((s,x)=>s+x.valorCents,0),
     lucro: ps.reduce((s,p)=>s+lucroPedido(p),0)
   };
 }
@@ -3261,16 +3260,12 @@ function renderResumo(){
   // Marcas
   document.getElementById('rs-ano').textContent = resumoAno;
   document.getElementById('rs-ano-prox').disabled = resumoAno>=new Date().getFullYear();
-  const cardsM = S.marcas.map(m=>{
-    const ps = S.pedidos.filter(p=>p.marcaId===m.id);
-    if(!ps.length) return '';
-    const falta = ps.filter(p=>!p.compraId && !p.brinde && p.status!=='entregue').length;
-    const entregar = ps.filter(p=>(p.compraId||p.brinde) && p.status!=='entregue').length;
-    const receber = ps.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
-    const lucro = ps.filter(p=>(p.data||'').slice(0,4)==String(resumoAno)).reduce((s,p)=>s+lucroPedido(p),0);
-    return `<div class="lote-card" onclick="abrirMarca('${m.id}')">
-      <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)}</span></div>
-      ${linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===m.id && c.status!=='finalizado').length)}${linha('Vendas a entregar', entregar+falta)}${linhasProduto(dadosMarca(m.id))}
+  const cardsM = S.compras.filter(c=>c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm).map(c=>{
+    const m = marca(c.marcaId); if(!m) return '';
+    const aEntregar = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
+    return `<div class="lote-card" onclick="abrirEditarCompra('${c.id}')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)} · Pedido de ${formatDate(c.data).slice(0,5)}</span>${aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:''}</div>
+      ${linhasProduto(dadosCompra(c))}
     </div>`;
   }).join('');
   document.getElementById('rs-marcas').innerHTML = cardsM || '';
@@ -3289,11 +3284,14 @@ function renderResumo(){
   // Encerrados
   const lotesEnc = S.lotes.filter(l=>l.status==='fechado').sort((a,b)=>b.criadoEm-a.criadoEm);
   const consEnc = S.consorcios.filter(c=>c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
-  document.getElementById('rs-enc-n').textContent = (lotesEnc.length+consEnc.length) ? '('+(lotesEnc.length+consEnc.length)+')' : '';
-  document.getElementById('rs-encerrados').innerHTML = (lotesEnc.length||consEnc.length)
-    ? lotesEnc.map(l=>`<div class="hist-linha" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)"><div><b>${escapeHtml(l.nome)}</b><small>Lingerie · vendeu ${formatMoney(valorVendidoLote(l.id))}</small></div><b style="color:var(--ok)">${formatMoney(lucroLote(l.id))}</b></div>`).join('')
+  const pedEnc = S.compras.filter(c=>c.status==='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm);
+  const totEnc = lotesEnc.length+consEnc.length+pedEnc.length;
+  document.getElementById('rs-enc-n').textContent = totEnc ? '('+totEnc+')' : '';
+  document.getElementById('rs-encerrados').innerHTML = totEnc
+    ? pedEnc.map(c=>{ const m=marca(c.marcaId), d=dadosCompra(c); return `<div class="hist-linha" onclick="abrirEditarCompra('${c.id}')"><div><b>${m?escapeHtml(m.nome):''} · Pedido de ${formatDate(c.data).slice(0,5)}</b><small>vendeu ${formatMoney(d.vendido)}</small></div><b style="color:var(--ok)">${formatMoney(d.lucro)}</b></div>`; }).join('')
+      + lotesEnc.map(l=>`<div class="hist-linha" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)"><div><b>${escapeHtml(l.nome)}</b><small>Lingerie · vendeu ${formatMoney(valorVendidoLote(l.id))}</small></div><b style="color:var(--ok)">${formatMoney(lucroLote(l.id))}</b></div>`).join('')
       + consEnc.map(c=>`<div class="hist-linha" onclick="abrirDetalheConsorcio('${c.id}')"><div><b>${escapeHtml(c.nome)}</b><small>Consórcio · ${c.duracaoMeses} meses</small></div><b style="color:var(--ok)">${formatMoney(caixaConsorcio(c).resultado)}</b></div>`).join('')
-    : '<div class="empty-sm">Lotes devolvidos e consórcios encerrados ficam guardados aqui.</div>';
+    : '<div class="empty-sm">Lotes devolvidos, pedidos finalizados e consórcios encerrados ficam guardados aqui.</div>';
   renderResumoGeral();
 }
 
