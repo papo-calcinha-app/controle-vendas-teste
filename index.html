@@ -126,6 +126,7 @@ details.mais[open]>summary{margin-bottom:4px}
 .grade small{display:block;font-size:11px;color:var(--text2)}
 .grade b{font-size:15px;font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
 #modal-sorteio{align-items:stretch}
+details>summary::-webkit-details-marker{display:none}
 @keyframes piscar{50%{opacity:.2}}
 @keyframes pop{0%{transform:scale(.2);opacity:0}55%{transform:scale(1.3);opacity:1}100%{transform:scale(1)}}
 @keyframes contagem{0%{transform:scale(2.2);opacity:0}25%{transform:scale(1);opacity:1}85%{transform:scale(.9);opacity:1}100%{transform:scale(.6);opacity:0}}
@@ -328,6 +329,42 @@ label.btn{display:flex}
       <button class="btn btn-primary" onclick="abrirNovoConsorcio()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
     <div id="lista-consorcios"></div>
+  </div>
+
+  <div id="screen-consorcio" class="screen">
+    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="go('consorcios')">‹ Consórcios</button>
+    <h2 class="screen-title" id="cs-titulo" style="margin-bottom:6px"></h2>
+    <div id="cs-info" style="font-size:12px;color:var(--text2);margin:-4px 0 12px"></div>
+    <div id="cs-caixa" style="display:flex;gap:8px"></div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px">
+      <button class="btn btn-sm" style="width:auto" onclick="mudarMesConsorcio(-1)">◀</button>
+      <div style="text-align:center">
+        <div style="font-weight:700" id="cs-mes-titulo"></div>
+        <div style="font-size:12px;color:var(--text2)" id="cs-mes-venc"></div>
+      </div>
+      <button class="btn btn-sm" style="width:auto" onclick="mudarMesConsorcio(1)">▶</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+      <div class="slabel" style="margin:0" id="cs-mens-titulo">Participantes</div>
+      <button class="btn btn-sm btn-ghost" style="width:auto" onclick="marcarTodosPagosMes()">Marcar todos</button>
+    </div>
+    <div id="cs-mensalidades"></div>
+    <details class="mt8"><summary style="font-size:14px;color:var(--text2);cursor:pointer;padding:6px 2px">＋ Adicionar participante</summary>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <select id="cs-add-cliente" class="field-select" data-busca="consorcio" style="flex:1"></select>
+        <button type="button" class="btn btn-sm" onclick="adicionarParticipante()" style="align-self:flex-start;height:42px">Adicionar</button>
+      </div>
+    </details>
+
+    <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:4px">
+      <div class="slabel" id="cs-sorteios-titulo">Sorteio do mês</div>
+      <div id="cs-sorteios"></div>
+      <span id="cd-btn-encerrar" style="display:none"></span>
+      <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
+      <div style="text-align:center;margin-top:10px"><a href="#" onclick="abrirSorteioManual();return false" style="font-size:13px;color:var(--text2)">Já sorteou fora do app? Registrar sorteio</a></div>
+    </div>
   </div>
 
   <div id="screen-contas" class="screen">
@@ -873,45 +910,6 @@ label.btn{display:flex}
     <input type="date" id="pc-inicio" class="field-input">
 
     <button class="btn btn-primary mt16" onclick="salvarConsorcio()">💾 Salvar</button>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-consorcio-detalhe">
-  <div class="modal">
-    <button class="modal-close" onclick="closeModal('modal-consorcio-detalhe')" aria-label="Fechar">✕</button>
-    <div class="modal-title" id="cs-titulo"></div>
-    <div id="cs-info" style="font-size:12px;color:var(--text2);margin:-4px 0 12px"></div>
-    <div id="cs-caixa" style="display:flex;gap:8px"></div>
-
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px">
-      <button class="btn btn-sm" style="width:auto" onclick="mudarMesConsorcio(-1)">◀</button>
-      <div style="text-align:center">
-        <div style="font-weight:700" id="cs-mes-titulo"></div>
-        <div style="font-size:12px;color:var(--text2)" id="cs-mes-venc"></div>
-      </div>
-      <button class="btn btn-sm" style="width:auto" onclick="mudarMesConsorcio(1)">▶</button>
-    </div>
-
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
-      <div class="slabel" style="margin:0" id="cs-mens-titulo">Participantes</div>
-      <button class="btn btn-sm btn-ghost" style="width:auto" onclick="marcarTodosPagosMes()">Marcar todos</button>
-    </div>
-    <div id="cs-mensalidades"></div>
-    <details class="mt8"><summary style="font-size:14px;color:var(--text2);cursor:pointer;padding:6px 2px">＋ Adicionar participante</summary>
-      <div style="display:flex;gap:8px;margin-top:6px">
-        <select id="cs-add-cliente" class="field-select" data-busca="consorcio" style="flex:1"></select>
-        <button type="button" class="btn btn-sm" onclick="adicionarParticipante()" style="align-self:flex-start;height:42px">Adicionar</button>
-      </div>
-    </details>
-
-    <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:4px">
-      <div class="slabel" id="cs-sorteios-titulo">Sorteio do mês</div>
-      <div id="cs-sorteios"></div>
-      <span id="cd-btn-encerrar" style="display:none"></span>
-      <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
-      <div style="text-align:center;margin-top:10px"><a href="#" onclick="abrirSorteioManual();return false" style="font-size:13px;color:var(--text2)">Já sorteou fora do app? Registrar sorteio</a></div>
-    </div>
-
   </div>
 </div>
 
@@ -2298,7 +2296,6 @@ function editarConsorcioAtual(){
   document.getElementById('pc-margem').value = c.margemPercentual!=null ? c.margemPercentual : '';
   document.getElementById('pc-inicio').value = c.inicio;
   atualizarCustoPremioInfo();
-  closeModal('modal-consorcio-detalhe', {silent:true});
   openModal('modal-consorcio');
 }
 function salvarConsorcio(){
@@ -2342,16 +2339,16 @@ function excluirConsorcioAtual(){
   S.sorteios = S.sorteios.filter(s=>s.consorcioId!==consorcioAtualId);
   S.consorcios = S.consorcios.filter(c=>c.id!==consorcioAtualId);
   salvar();
-  closeModal('modal-consorcio-detalhe');
   toast('Consórcio excluído');
-  renderTelaAtual();
+  go('consorcios');
 }
 
 function abrirDetalheConsorcio(id){
   consorcioAtualId = id;
   mesVisto = mesAtualConsorcio(consorcio(id));
   renderConsorcioDetalhe();
-  if(!document.getElementById('modal-consorcio-detalhe').classList.contains('open')) openModal('modal-consorcio-detalhe');
+  go('consorcio');
+  window.scrollTo(0,0);
 }
 function mudarMesConsorcio(delta){
   const c = consorcio(consorcioAtualId);
@@ -2405,30 +2402,36 @@ function renderConsorcioDetalhe(){
     ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${ativos.map(cartinha).join('')}${desist.map(cartinhaDesist).join('')}</div>`
     : '<div class="empty-sm">Adicione os participantes abaixo</div>';
 
-  const feitos = sorteiosDoMes(c, mesVisto);
-  document.getElementById('cs-sorteios-titulo').textContent = `Sorteio do mês (${feitos.length} de ${c.sorteiosPorMes})`;
-  document.getElementById('cs-sorteios').innerHTML = feitos.length
-    ? feitos.map(s=>`<div class="info-card" style="margin-bottom:8px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <span><b>🏆 ${escapeHtml(nomeParticipante(c,s.participanteId))}</b><br><span style="font-size:11px;color:var(--text2)">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?' · entregue em '+formatDate(s.dataEntrega):''}</span></span>
-          <button class="btn btn-sm" style="width:auto;${pill(s.entregue)}" onclick="alternarEntregaPremio('${s.id}')">${s.entregue?'✓ Entregue':'○ A entregar'}</button>
-        </div>
-        <details class="mt8"><summary style="font-size:13px;color:var(--text2);cursor:pointer">Detalhes do prêmio</summary>
+  // Premiadas: uma linha por sorteio, de todos os meses, todas iguais. Toque na linha para ver/editar o prêmio.
+  const todas = sorteiosDoConsorcio(c).slice().sort((x,y)=>(x.mes-y.mes)||(x.criadoEm-y.criadoEm));
+  document.getElementById('cs-sorteios-titulo').textContent = `Premiadas · ${todas.length} de ${c.participantes.length}`;
+  document.getElementById('cs-sorteios').innerHTML = todas.length
+    ? todas.map(s=>`<details style="border:1.5px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden">
+        <summary style="display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px;cursor:pointer;list-style:none">
+          <span style="flex:none;width:48px;font-size:12px;color:var(--text2)">Mês ${s.mes}</span>
+          <b style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🏆 ${escapeHtml(nomeParticipante(c,s.participanteId))}</b>
+          <button class="btn btn-sm" style="flex:none;width:auto;padding:5px 12px;font-size:12.5px;${pill(s.entregue)}" onclick="event.stopPropagation();event.preventDefault();alternarEntregaPremio('${s.id}')">${s.entregue?'✓ Entregue':'○ A entregar'}</button>
+        </summary>
+        <div style="padding:2px 12px 12px;border-top:1px solid var(--border)">
+          <div style="font-size:12px;color:var(--text2);margin:8px 0 0">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?' · entregue em '+formatDate(s.dataEntrega):''}</div>
           <input type="text" class="field-input mt8" placeholder="O que foi pedido/entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
           <input type="text" class="field-input mt8" inputmode="numeric" placeholder="Valor do pedido dela (R$)" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarPedidoSorteio('${s.id}', this)">
           <div style="font-size:11px;color:var(--text2);margin-top:4px">custo para você ${formatMoney(custoSorteio(c,s))}${s.pedidoCents>0?'':' (estimado pelo prêmio)'}</div>
-          <button class="btn btn-sm btn-ghost mt8" style="width:auto" onclick="compartilharSorteio('${s.id}')">📲 Enviar resultado no WhatsApp</button>
-          <button class="btn btn-sm btn-danger btn-ghost mt8" style="width:auto" onclick="excluirSorteio('${s.id}')">Desfazer sorteio</button>
-        </details>
-      </div>`).join('')
-    : '<div class="empty-sm">Nenhum sorteio neste mês</div>';
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn btn-sm btn-ghost" style="flex:1" onclick="compartilharSorteio('${s.id}')">📲 WhatsApp</button>
+            <button class="btn btn-sm btn-danger btn-ghost" style="flex:1" onclick="excluirSorteio('${s.id}')">Desfazer</button>
+          </div>
+        </div>
+      </details>`).join('')
+    : '<div class="empty-sm">Ninguém sorteada ainda</div>';
+  const feitos = sorteiosDoMes(c, mesVisto);
   const btn = document.getElementById('cs-btn-sortear');
   const eleg = elegiveisSorteio(c).length;
   if(feitos.length >= c.sorteiosPorMes){ btn.style.display='none'; }
   else {
     btn.style.display='block';
     btn.disabled = eleg===0;
-    btn.textContent = eleg===0 ? 'Todos já foram sorteados' : `🎲 Sortear ${feitos.length+1}º prêmio do mês`;
+    btn.textContent = eleg===0 ? 'Todos já foram sorteados' : `🎲 Sortear prêmio do mês ${mesVisto}${c.sorteiosPorMes>1?' ('+(feitos.length+1)+'º)':''}`;
   }
 
   const ja = new Set(c.participantes.map(p=>p.clienteId));
@@ -3343,7 +3346,7 @@ function go(tela){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('screen-'+tela).classList.add('active');
   const grupoLingerie = ['lotes','lancar','vendas'].includes(tela);
-  const tab = document.getElementById('tab-'+(grupoLingerie ? 'pedidos' : ((tela==='compras'||tela==='contas') ? 'pedidos' : tela)));
+  const tab = document.getElementById('tab-'+(grupoLingerie ? 'pedidos' : ((tela==='compras'||tela==='contas') ? 'pedidos' : (tela==='consorcio' ? 'consorcios' : tela))));
   if(tab) tab.classList.add('active');
   document.querySelectorAll('.sub-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.sub===tela));
   renderTela(tela);
@@ -3366,6 +3369,7 @@ function renderTela(tela){
   if(tela==='contas') renderContas();
   if(tela==='compras') renderCompras();
   if(tela==='consorcios') renderConsorcios();
+  if(tela==='consorcio') renderConsorcioDetalhe();
   if(tela==='lotes') renderLotes();
   if(tela==='clientes') renderClientes();
 }
