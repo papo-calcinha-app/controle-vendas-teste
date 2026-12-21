@@ -332,18 +332,14 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-consorcio" class="screen">
-    <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="go('consorcios')">‹ Consórcios</button>
     <h2 class="screen-title" id="cs-titulo" style="margin-bottom:6px"></h2>
     <div id="cs-info" style="font-size:12px;color:var(--text2);margin:-4px 0 12px"></div>
     <div id="cs-caixa" style="display:flex;gap:8px"></div>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px">
-      <button class="btn btn-sm" style="width:auto" onclick="mudarMesConsorcio(-1)">◀</button>
-      <div style="text-align:center">
-        <div style="font-weight:700" id="cs-mes-titulo"></div>
-        <div style="font-size:12px;color:var(--text2)" id="cs-mes-venc"></div>
-      </div>
-      <button class="btn btn-sm" style="width:auto" onclick="mudarMesConsorcio(1)">▶</button>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
+      <button type="button" onclick="mudarMesConsorcio(-1)" aria-label="Mês anterior" style="width:44px;height:36px;border:none;background:none;font-size:26px;line-height:1;color:var(--text2);cursor:pointer">‹</button>
+      <div style="text-align:center"><b id="cs-mes-titulo"></b><span id="cs-mes-venc" style="font-size:13px;color:var(--text2)"></span></div>
+      <button type="button" onclick="mudarMesConsorcio(1)" aria-label="Próximo mês" style="width:44px;height:36px;border:none;background:none;font-size:26px;line-height:1;color:var(--text2);cursor:pointer">›</button>
     </div>
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
@@ -1466,7 +1462,7 @@ function closeModal(id, opts){
 
 window.addEventListener('popstate', ()=>{
   if(voltarDisparadoPorNos){ voltarDisparadoPorNos=false; return; }
-  if(!modalStack.length) return;
+  if(!modalStack.length){ if(telaAtual==='consorcio'){ go('consorcios'); window.scrollTo(0,0); } return; }
   const topo=modalStack[modalStack.length-1];
   if(topo==='modal-sorteio' && sorteioPick && !sorteioAnimando){ history.pushState({m:topo},''); cancelarSorteio(); return; }
   fechandoPorPopstate=true;
@@ -2347,6 +2343,7 @@ function abrirDetalheConsorcio(id){
   consorcioAtualId = id;
   mesVisto = mesAtualConsorcio(consorcio(id));
   renderConsorcioDetalhe();
+  if(telaAtual!=='consorcio') history.pushState({tela:'consorcio'},'');
   go('consorcio');
   window.scrollTo(0,0);
 }
@@ -2368,7 +2365,7 @@ function renderConsorcioDetalhe(){
 
   const venc = vencimentoMes(c, mesVisto);
   document.getElementById('cs-mes-titulo').textContent = `Mês ${mesVisto} de ${c.duracaoMeses}`;
-  document.getElementById('cs-mes-venc').textContent = 'vence em ' + formatDate(venc);
+  document.getElementById('cs-mes-venc').textContent = ' · vence ' + formatDate(venc).slice(0,5);
 
   const ativos = c.participantes.filter(p=>!p.desistiu);
   const desist = c.participantes.filter(p=>p.desistiu);
@@ -2394,7 +2391,7 @@ function renderConsorcioDetalhe(){
     const borda = pg ? 'var(--ok)' : atras ? 'var(--danger)' : 'var(--border)';
     return `<div style="display:flex;align-items:center;min-width:0;height:38px;border:1.5px solid ${borda};border-radius:19px;${pg?'background:var(--ok-bg);':''}color:${cor}">
       <button type="button" onclick="alternarMensalidade('${p.id}')" aria-label="${pg?'Desmarcar pagamento':'Marcar como pago'}" style="flex:none;width:34px;height:100%;border:none;background:none;color:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:0 0 0 4px">${pg?'✓':'○'}</button>
-      <span onclick="abrirOpcoesParticipante('${p.id}')" style="flex:1;min-width:0;cursor:pointer;font-weight:600;font-size:13.5px;padding-right:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${pg?'':'color:var(--text)'}">${escapeHtml(nomeParticipante(c,p.id))}${ganhou?' 🏆':''}</span>
+      <span onclick="abrirOpcoesParticipante('${p.id}')" style="flex:1;min-width:0;display:flex;align-items:center;gap:4px;cursor:pointer;font-weight:600;font-size:13.5px;padding-right:10px;${pg?'':'color:var(--text)'}"><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))}</span>${ganhou?'<span style="flex:none">🏆</span>':''}</span>
     </div>`;
   };
   const cartinhaDesist = p=>`<div onclick="abrirOpcoesParticipante('${p.id}')" style="display:flex;align-items:center;min-width:0;height:38px;padding:0 12px;border:1.5px dashed var(--border);border-radius:19px;opacity:.55;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))} · desistiu</div>`;
