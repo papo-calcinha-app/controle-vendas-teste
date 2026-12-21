@@ -59,6 +59,9 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;padding:8px 0;font-size:10px;color:var(--text2);font-family:inherit;cursor:pointer}
 .nav button .ni{font-size:18px}
 .nav button.active{color:var(--primary);font-weight:600}
+.sub-tabs{display:flex;gap:6px;margin-bottom:14px}
+.sub-tabs button{flex:1;padding:8px 4px;border-radius:20px;border:.5px solid var(--border);background:var(--bg);font:inherit;font-size:13px;color:var(--text2);cursor:pointer}
+.sub-tabs button.active{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
 .app{padding:16px;padding-bottom:96px;max-width:520px;margin:0 auto}
 .screen{display:none}
 .screen.active{display:block}
@@ -198,13 +201,12 @@ label.btn{display:flex}
 </div>
 
 <nav class="nav">
-  <button class="active" id="tab-lotes" onclick="go('lotes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-box"/></svg></span>Lotes</button>
-  <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
-  <button id="tab-pedidos" onclick="go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Pedidos</button>
-  <button id="tab-contas" onclick="go('contas')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-cal"/></svg></span>Contas</button>
-  <button id="tab-lancar" onclick="go('lancar')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-plus"/></svg></span>Lançar</button>
-  <button id="tab-vendas" onclick="go('vendas')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-receipt"/></svg></span>Vendas</button>
   <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
+  <button id="tab-lingerie" onclick="go('lotes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-hanger"/></svg></span>Lingerie</button>
+  <button id="tab-pedidos" onclick="go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Pedidos</button>
+  <button id="tab-consorcios" onclick="go('consorcios')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-gift"/></svg></span>Consórcio</button>
+  <button id="tab-contas" onclick="go('contas')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-cal"/></svg></span>Contas</button>
+  <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
 </nav>
 
 <div class="app">
@@ -239,6 +241,21 @@ label.btn{display:flex}
       <div class="stat-card"><div class="stat-label">A pagar às marcas</div><div class="stat-value" id="resp-a-pagar-marcas">R$ 0,00</div></div>
       <div class="stat-card"><div class="stat-label">Contas atrasadas</div><div class="stat-value" id="resp-contas-atrasadas">0</div></div>
     </div>
+    <div class="slabel" style="margin-top:20px">Consórcios</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Arrecadado</div><div class="stat-value" id="resc-arrecadado">R$ 0,00</div></div>
+      <div class="stat-card" style="background:var(--primary-bg)"><div class="stat-label">Caixa (já descontado prêmios)</div><div class="stat-value" id="resc-caixa">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">Mensalidades atrasadas</div><div class="stat-value" id="resc-atrasadas">0</div></div>
+      <div class="stat-card"><div class="stat-label">Prêmios a entregar</div><div class="stat-value" id="resc-a-entregar">0</div></div>
+    </div>
+  </div>
+
+  <div id="screen-consorcios" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+      <h2 class="screen-title" style="margin-bottom:0">Consórcios</h2>
+      <button class="btn btn-primary" onclick="abrirNovoConsorcio()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
+    </div>
+    <div id="lista-consorcios"></div>
   </div>
 
   <div id="screen-contas" class="screen">
@@ -259,6 +276,7 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-lancar" class="screen">
+    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button><button data-sub="vendas" onclick="go('vendas')">Vendas</button></div>
     <h2 class="screen-title">Lançar venda</h2>
     <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
       Nenhum lote aberto. Cadastre um lote na aba <b>Lotes</b> antes de lançar vendas.
@@ -335,6 +353,7 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-vendas" class="screen">
+    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button><button data-sub="vendas" onclick="go('vendas')">Vendas</button></div>
     <h2 class="screen-title">Vendas</h2>
     <div style="display:flex;gap:8px;margin-bottom:12px">
       <button type="button" class="filtro-btn" id="btn-filtro-lote" onclick="abrirFiltroLote()">
@@ -350,6 +369,7 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-lotes" class="screen">
+    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button><button data-sub="vendas" onclick="go('vendas')">Vendas</button></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Lotes</h2>
       <button class="btn btn-primary" onclick="abrirNovoLote()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
@@ -659,6 +679,97 @@ label.btn{display:flex}
 
     <button class="btn btn-primary mt16" onclick="confirmarPlano()">✅ Confirmar</button>
     <button class="btn btn-ghost mt8" onclick="closeModal('modal-plano')">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-consorcio">
+  <div class="modal">
+    <div class="modal-title" id="pc-titulo">Novo consórcio</div>
+    <div class="slabel">Marca</div>
+    <select id="pc-marca" class="field-select" onchange="aoMudarMarcaConsorcio()"></select>
+    <input type="text" id="pc-nome" class="field-input mt8" placeholder="Nome (Ex: Consórcio Epulari)">
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <div>
+        <div class="slabel">Mensalidade</div>
+        <input type="text" id="pc-mensalidade" class="field-input" inputmode="numeric" placeholder="R$ 100,00" oninput="mascaraValor(this)">
+      </div>
+      <div>
+        <div class="slabel">Prêmio (em produtos)</div>
+        <input type="text" id="pc-premio" class="field-input" inputmode="numeric" placeholder="R$ 1.000,00" oninput="mascaraValor(this);atualizarCustoPremioInfo()">
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px">
+      <div>
+        <div class="slabel">Sorteios/mês</div>
+        <input type="number" id="pc-sorteios" class="field-input" min="1" max="20">
+      </div>
+      <div>
+        <div class="slabel">Duração (meses)</div>
+        <input type="number" id="pc-duracao" class="field-input" min="1" max="60">
+      </div>
+      <div>
+        <div class="slabel">Sua margem %</div>
+        <input type="number" id="pc-margem" class="field-input" min="0" max="100" step="0.1" placeholder="Ex: 50" oninput="atualizarCustoPremioInfo()">
+      </div>
+    </div>
+    <div id="pc-custo-info" style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.4"></div>
+
+    <div class="slabel" style="margin-top:12px">Vencimento da 1ª mensalidade</div>
+    <input type="date" id="pc-inicio" class="field-input">
+
+    <button class="btn btn-primary mt16" onclick="salvarConsorcio()">💾 Salvar</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-consorcio')">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-consorcio-detalhe">
+  <div class="modal">
+    <div class="modal-title" id="cs-titulo"></div>
+    <div id="cs-info" style="font-size:12px;color:var(--text2);margin-bottom:10px"></div>
+    <div class="info-card" id="cs-caixa"></div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px">
+      <button class="btn btn-sm" style="width:auto" onclick="mudarMesConsorcio(-1)">◀</button>
+      <div style="text-align:center">
+        <div style="font-weight:700" id="cs-mes-titulo"></div>
+        <div style="font-size:12px;color:var(--text2)" id="cs-mes-venc"></div>
+      </div>
+      <button class="btn btn-sm" style="width:auto" onclick="mudarMesConsorcio(1)">▶</button>
+    </div>
+
+    <div class="slabel" style="margin-top:16px">Mensalidades do mês</div>
+    <div id="cs-mensalidades"></div>
+
+    <div class="slabel" style="margin-top:16px" id="cs-sorteios-titulo">Sorteios do mês</div>
+    <div id="cs-sorteios"></div>
+    <button class="btn btn-primary mt8" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
+
+    <div class="slabel" style="margin-top:20px" id="cs-part-titulo">Participantes</div>
+    <div id="cs-participantes"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <select id="cs-add-cliente" class="field-select" style="flex:1"></select>
+      <button type="button" class="btn btn-sm" onclick="adicionarParticipante()">Adicionar</button>
+      <button type="button" class="btn btn-sm" onclick="abrirNovoCliente('consorcio')"><svg class="icon" style="width:14px;height:14px"><use href="#i-plus"/></svg> Nova</button>
+    </div>
+
+    <button class="btn btn-sm mt16" onclick="editarConsorcioAtual()">✏️ Editar consórcio</button>
+    <button class="btn btn-danger btn-ghost mt8" onclick="excluirConsorcioAtual()">🗑️ Excluir consórcio</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-consorcio-detalhe')">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-sorteio">
+  <div class="modal" style="text-align:center">
+    <div class="modal-title" id="sr-titulo">Sorteio</div>
+    <div style="font-size:13px;color:var(--text2)">Sorteada</div>
+    <div id="sr-nome" style="font-size:26px;font-weight:800;margin:8px 0 16px"></div>
+    <div class="slabel" style="text-align:left">Ou escolha quem ganhou</div>
+    <select id="sr-select" class="field-select" onchange="aoEscolherSorteada()"></select>
+    <button class="btn mt16" onclick="sortearDeNovo()">🎲 Sortear de novo</button>
+    <button class="btn btn-primary mt8" onclick="confirmarSorteio()">✅ Confirmar</button>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-sorteio')">Cancelar</button>
   </div>
 </div>
 
@@ -1103,7 +1214,7 @@ window.addEventListener('popstate', ()=>{
 });
 
 const MARCAS_PADRAO = ['Boticário','Natura','Tata Martelo','Hapukk','Epulari'];
-function estadoPadrao(){ return { versao:1, lotes:[], clientes:[], vendas:[], pagamentos:[], pedidos:[], marcas:[], contas:[] }; }
+function estadoPadrao(){ return { versao:1, lotes:[], clientes:[], vendas:[], pagamentos:[], pedidos:[], marcas:[], contas:[], consorcios:[], consorcioPgtos:[], sorteios:[] }; }
 function normalizarEstado(){
   if(!Array.isArray(S.lotes)) S.lotes=[];
   if(!Array.isArray(S.clientes)) S.clientes=[];
@@ -1111,6 +1222,9 @@ function normalizarEstado(){
   if(!Array.isArray(S.pagamentos)) S.pagamentos=[];
   if(!Array.isArray(S.pedidos)) S.pedidos=[];
   if(!Array.isArray(S.contas)) S.contas=[];
+  if(!Array.isArray(S.consorcios)) S.consorcios=[];
+  if(!Array.isArray(S.consorcioPgtos)) S.consorcioPgtos=[];
+  if(!Array.isArray(S.sorteios)) S.sorteios=[];
   if(!Array.isArray(S.marcas) || !S.marcas.length){
     S.marcas = MARCAS_PADRAO.map(n=>({ id:'marca-'+n.toLowerCase().replace(/\s+/g,'-').normalize('NFD').replace(/[\u0300-\u036f]/g,''), nome:n }));
   }
@@ -1597,6 +1711,314 @@ function excluirPedido(){
   toast('Pedido excluído');
   renderTelaAtual();
 }
+// ─── CONSÓRCIOS ─────────────────────────────────────────────
+// Cada consórcio tem participantes (da mesma base de clientes), mensalidades
+// mês a mês, sorteios (quem já ganhou não concorre de novo, mas continua
+// pagando até o fim) e a entrega do prêmio em produtos.
+// O prêmio é pago com as próprias mensalidades; o custo real dele para a
+// vendedora é prêmio × (100 - margem)%, por isso a margem fica no consórcio.
+let consorcioEditId=null, consorcioAtualId=null, mesVisto=1, sorteioPick=null;
+
+function consorcio(id){ return S.consorcios.find(c=>c.id===id); }
+function nomeParticipante(c, partId){
+  const p = c.participantes.find(x=>x.id===partId);
+  const cli = p ? cliente(p.clienteId) : null;
+  return cli ? cli.nome : 'Cliente removida';
+}
+function vencimentoMes(c, mes){ return addMesesISO(c.inicio, mes-1); }
+function mesAtualConsorcio(c){
+  const [iy,im] = c.inicio.split('-').map(Number);
+  const [hy,hm] = hojeISO().split('-').map(Number);
+  const idx = (hy-iy)*12 + (hm-im) + 1;
+  return Math.min(c.duracaoMeses, Math.max(1, idx));
+}
+function pgtoConsorcio(c, partId, mes){ return S.consorcioPgtos.find(p=>p.consorcioId===c.id && p.participanteId===partId && p.mes===mes); }
+function mesesEmAtraso(c, partId){
+  const lista = [];
+  for(let m=1;m<=c.duracaoMeses;m++){
+    if(vencimentoMes(c,m) < hojeISO() && !pgtoConsorcio(c,partId,m)) lista.push(m);
+  }
+  return lista;
+}
+function totalAtrasosConsorcio(c){ return c.participantes.reduce((s,p)=>s+mesesEmAtraso(c,p.id).length,0); }
+function sorteiosDoConsorcio(c){ return S.sorteios.filter(s=>s.consorcioId===c.id); }
+function sorteiosDoMes(c, mes){ return sorteiosDoConsorcio(c).filter(s=>s.mes===mes).sort((a,b)=>a.criadoEm-b.criadoEm); }
+function elegiveisSorteio(c){
+  const ganhadores = new Set(sorteiosDoConsorcio(c).map(s=>s.participanteId));
+  return c.participantes.filter(p=>!ganhadores.has(p.id));
+}
+function custoPremioCents(c){ return Math.round(c.premioCents * (100 - (c.margemPercentual||0)) / 100); }
+function caixaConsorcio(c){
+  const arrecadado = S.consorcioPgtos.filter(p=>p.consorcioId===c.id).reduce((s,p)=>s+p.valorCents,0);
+  const sorteados = sorteiosDoConsorcio(c).length;
+  const premiosTotais = Math.min(c.participantes.length, c.sorteiosPorMes*c.duracaoMeses);
+  const custo = custoPremioCents(c);
+  const previstoArrecadar = c.participantes.length * c.mensalidadeCents * c.duracaoMeses;
+  return {
+    arrecadado, previstoArrecadar, sorteados, premiosTotais,
+    entregues: sorteiosDoConsorcio(c).filter(s=>s.entregue).length,
+    custoSorteados: sorteados*custo,
+    resultado: arrecadado - sorteados*custo,
+    resultadoPrevisto: previstoArrecadar - premiosTotais*custo
+  };
+}
+
+function renderConsorcios(){
+  const lista = S.consorcios.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('lista-consorcios').innerHTML = lista.length ? lista.map(c=>{
+    const cx = caixaConsorcio(c), atrasos = totalAtrasosConsorcio(c);
+    return `<div class="venda-card" onclick="abrirDetalheConsorcio('${c.id}')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${atrasos?`<span class="badge badge-pendente">${atrasos} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
+      <div class="vc-info">${c.participantes.length} participante(s) · mês ${mesAtualConsorcio(c)}/${c.duracaoMeses} · prêmios ${cx.sorteados}/${cx.premiosTotais} · caixa ${formatMoney(cx.resultado)}</div>
+    </div>`;
+  }).join('') : '<div class="empty">Nenhum consórcio ainda. Toque em Novo para criar o primeiro.</div>';
+}
+
+function atualizarCustoPremioInfo(){
+  const premio = getCents('pc-premio');
+  const margem = parseFloat(document.getElementById('pc-margem').value);
+  document.getElementById('pc-custo-info').textContent = premio>0
+    ? 'Custo estimado de cada prêmio para você: ' + formatMoney(Math.round(premio*(100-(isNaN(margem)?0:margem))/100)) + (isNaN(margem)?' (sem margem informada)':'')
+    : '';
+}
+function aoMudarMarcaConsorcio(){
+  if(consorcioEditId) return;
+  const m = marca(document.getElementById('pc-marca').value);
+  if(!m) return;
+  document.getElementById('pc-nome').value = 'Consórcio ' + m.nome;
+  const epulari = m.nome.toLowerCase().includes('epulari');
+  document.getElementById('pc-sorteios').value = epulari ? 2 : 1;
+  document.getElementById('pc-margem').value = epulari ? 50 : (m.margemPercentual!=null ? m.margemPercentual : '');
+  atualizarCustoPremioInfo();
+}
+function preencherSelectMarcaConsorcio(marcaId){
+  const sel = document.getElementById('pc-marca');
+  sel.innerHTML = S.marcas.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('');
+  if(marcaId && marca(marcaId)) sel.value = marcaId;
+}
+function abrirNovoConsorcio(){
+  consorcioEditId = null;
+  document.getElementById('pc-titulo').textContent = 'Novo consórcio';
+  preencherSelectMarcaConsorcio(null);
+  setDinheiro('pc-mensalidade', 10000);
+  setDinheiro('pc-premio', 100000);
+  document.getElementById('pc-duracao').value = 10;
+  document.getElementById('pc-inicio').value = hojeISO();
+  aoMudarMarcaConsorcio();
+  openModal('modal-consorcio');
+}
+function editarConsorcioAtual(){
+  const c = consorcio(consorcioAtualId);
+  consorcioEditId = c.id;
+  document.getElementById('pc-titulo').textContent = 'Editar consórcio';
+  preencherSelectMarcaConsorcio(c.marcaId);
+  document.getElementById('pc-nome').value = c.nome;
+  setDinheiro('pc-mensalidade', c.mensalidadeCents);
+  setDinheiro('pc-premio', c.premioCents);
+  document.getElementById('pc-sorteios').value = c.sorteiosPorMes;
+  document.getElementById('pc-duracao').value = c.duracaoMeses;
+  document.getElementById('pc-margem').value = c.margemPercentual!=null ? c.margemPercentual : '';
+  document.getElementById('pc-inicio').value = c.inicio;
+  atualizarCustoPremioInfo();
+  closeModal('modal-consorcio-detalhe', {silent:true});
+  openModal('modal-consorcio');
+}
+function salvarConsorcio(){
+  const marcaId = document.getElementById('pc-marca').value;
+  const nome = document.getElementById('pc-nome').value.trim();
+  if(!nome){ toast('Informe o nome do consórcio'); return; }
+  const mensalidadeCents = getCents('pc-mensalidade'), premioCents = getCents('pc-premio');
+  if(!mensalidadeCents){ toast('Informe o valor da mensalidade'); return; }
+  if(!premioCents){ toast('Informe o valor do prêmio'); return; }
+  const sorteiosPorMes = parseInt(document.getElementById('pc-sorteios').value||'0',10);
+  const duracaoMeses = parseInt(document.getElementById('pc-duracao').value||'0',10);
+  if(sorteiosPorMes<1){ toast('Informe quantos sorteios por mês'); return; }
+  if(duracaoMeses<1){ toast('Informe a duração em meses'); return; }
+  const margem = parseFloat(document.getElementById('pc-margem').value);
+  const dados = {
+    nome, marcaId, mensalidadeCents, premioCents, sorteiosPorMes, duracaoMeses,
+    margemPercentual: isNaN(margem) ? null : margem,
+    inicio: document.getElementById('pc-inicio').value || hojeISO()
+  };
+  let id = consorcioEditId;
+  if(id){ Object.assign(consorcio(id), dados); toast('Consórcio atualizado'); }
+  else { id = uid(); S.consorcios.push({ id, criadoEm:Date.now(), participantes:[], ...dados }); toast('Consórcio criado'); }
+  salvar();
+  closeModal('modal-consorcio', {silent:true});
+  renderTelaAtual();
+  abrirDetalheConsorcio(id);
+}
+function excluirConsorcioAtual(){
+  if(!confirm('Excluir este consórcio com todas as mensalidades e sorteios? Isso não pode ser desfeito.')) return;
+  S.consorcioPgtos = S.consorcioPgtos.filter(p=>p.consorcioId!==consorcioAtualId);
+  S.sorteios = S.sorteios.filter(s=>s.consorcioId!==consorcioAtualId);
+  S.consorcios = S.consorcios.filter(c=>c.id!==consorcioAtualId);
+  salvar();
+  closeModal('modal-consorcio-detalhe');
+  toast('Consórcio excluído');
+  renderTelaAtual();
+}
+
+function abrirDetalheConsorcio(id){
+  consorcioAtualId = id;
+  mesVisto = mesAtualConsorcio(consorcio(id));
+  renderConsorcioDetalhe();
+  if(!document.getElementById('modal-consorcio-detalhe').classList.contains('open')) openModal('modal-consorcio-detalhe');
+}
+function mudarMesConsorcio(delta){
+  const c = consorcio(consorcioAtualId);
+  mesVisto = Math.min(c.duracaoMeses, Math.max(1, mesVisto+delta));
+  renderConsorcioDetalhe();
+}
+function renderConsorcioDetalhe(){
+  const c = consorcio(consorcioAtualId);
+  if(!c) return;
+  const m = marca(c.marcaId), cx = caixaConsorcio(c);
+  document.getElementById('cs-titulo').textContent = c.nome;
+  document.getElementById('cs-info').textContent = `${m?m.nome+' · ':''}mensalidade ${formatMoney(c.mensalidadeCents)} · prêmio ${formatMoney(c.premioCents)} · ${c.sorteiosPorMes} sorteio(s)/mês`;
+  const linha = (rot,val)=>`<div class="pf"><div class="fl">${rot}</div><div class="fv">${val}</div></div>`;
+  document.getElementById('cs-caixa').innerHTML =
+    linha('Arrecadado', `${formatMoney(cx.arrecadado)} <span style="color:var(--text2);font-weight:400">de ${formatMoney(cx.previstoArrecadar)}</span>`) +
+    linha('Prêmios sorteados / entregues', `${cx.sorteados} de ${cx.premiosTotais} / ${cx.entregues}`) +
+    linha('Custo dos prêmios sorteados', formatMoney(cx.custoSorteados)) +
+    linha('Caixa até agora', `<strong>${formatMoney(cx.resultado)}</strong>`) +
+    linha('Previsto no final', formatMoney(cx.resultadoPrevisto));
+
+  const venc = vencimentoMes(c, mesVisto);
+  document.getElementById('cs-mes-titulo').textContent = `Mês ${mesVisto} de ${c.duracaoMeses}`;
+  document.getElementById('cs-mes-venc').textContent = 'vence em ' + formatDate(venc);
+
+  const pagos = c.participantes.filter(p=>pgtoConsorcio(c,p.id,mesVisto)).length;
+  document.getElementById('cs-mensalidades').innerHTML = c.participantes.length
+    ? `<div style="font-size:12px;color:var(--text2);margin-bottom:4px">${pagos} de ${c.participantes.length} pagaram este mês</div>` +
+      c.participantes.map(p=>{
+        const pg = pgtoConsorcio(c,p.id,mesVisto);
+        const atrasos = mesesEmAtraso(c,p.id);
+        const status = pg ? `pagou em ${formatDate(pg.data)}` : (venc < hojeISO() ? '<span style="color:var(--danger)">atrasada</span>' : 'pendente');
+        return `<div class="pagamento-item"><span><b>${escapeHtml(nomeParticipante(c,p.id))}</b><br><span style="font-size:11px;color:var(--text2)">${status}${atrasos.length?` · <span style="color:var(--danger)">em atraso: mês ${atrasos.join(', ')}</span>`:''}</span></span>
+          <button class="btn btn-sm ${pg?'':'btn-primary'}" style="width:auto" onclick="alternarMensalidade('${p.id}')">${pg?'✓ Pagou':'Pagou'}</button></div>`;
+      }).join('')
+    : '<div class="empty-sm">Adicione os participantes abaixo</div>';
+
+  const feitos = sorteiosDoMes(c, mesVisto);
+  document.getElementById('cs-sorteios-titulo').textContent = `Sorteios do mês (${feitos.length} de ${c.sorteiosPorMes})`;
+  document.getElementById('cs-sorteios').innerHTML = feitos.length
+    ? feitos.map(s=>`<div class="info-card" style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <b>🏆 ${escapeHtml(nomeParticipante(c,s.participanteId))}</b>
+          <span style="display:flex;align-items:center;gap:8px;flex-shrink:0"><button class="btn btn-sm ${s.entregue?'':'btn-primary'}" style="width:auto" onclick="alternarEntregaPremio('${s.id}')">${s.entregue?'✓ Entregue':'Marcar entregue'}</button>
+          <button class="tr" style="background:none;border:none;color:var(--danger);cursor:pointer" onclick="excluirSorteio('${s.id}')">✕</button></span>
+        </div>
+        <input type="text" class="field-input mt8" placeholder="O que foi entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
+        ${s.entregue&&s.dataEntrega?`<div style="font-size:11px;color:var(--text2);margin-top:4px">entregue em ${formatDate(s.dataEntrega)}</div>`:''}
+      </div>`).join('')
+    : '<div class="empty-sm">Nenhum sorteio neste mês</div>';
+  const btn = document.getElementById('cs-btn-sortear');
+  const eleg = elegiveisSorteio(c).length;
+  if(feitos.length >= c.sorteiosPorMes){ btn.style.display='none'; }
+  else {
+    btn.style.display='block';
+    btn.disabled = eleg===0;
+    btn.textContent = eleg===0 ? 'Todos já foram sorteados' : `🎲 Sortear ${feitos.length+1}º prêmio do mês`;
+  }
+
+  document.getElementById('cs-part-titulo').textContent = `Participantes (${c.participantes.length})`;
+  document.getElementById('cs-participantes').innerHTML = c.participantes.length
+    ? c.participantes.map(p=>{
+        const ganhou = sorteiosDoConsorcio(c).find(s=>s.participanteId===p.id);
+        return `<div class="pagamento-item"><span>${escapeHtml(nomeParticipante(c,p.id))}${ganhou?` <span class="badge badge-pago">sorteada mês ${ganhou.mes}</span>`:''}</span><button class="tr" onclick="removerParticipante('${p.id}')">✕</button></div>`;
+      }).join('')
+    : '<div class="empty-sm">Nenhum participante</div>';
+  const ja = new Set(c.participantes.map(p=>p.clienteId));
+  const disponiveis = S.clientes.filter(x=>!ja.has(x.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const sel = document.getElementById('cs-add-cliente');
+  const anterior = sel.value;
+  sel.innerHTML = disponiveis.length ? disponiveis.map(x=>`<option value="${x.id}">${escapeHtml(x.nome)}</option>`).join('') : '<option value="">Cadastre uma cliente (botão Nova)</option>';
+  if(disponiveis.some(x=>x.id===anterior)) sel.value = anterior;
+}
+function adicionarParticipante(clienteId){
+  const c = consorcio(consorcioAtualId);
+  const cid = clienteId || document.getElementById('cs-add-cliente').value;
+  if(!cid){ toast('Selecione uma cliente'); return; }
+  if(c.participantes.some(p=>p.clienteId===cid)) return;
+  c.participantes.push({ id:uid(), clienteId:cid });
+  salvar();
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+function removerParticipante(partId){
+  const c = consorcio(consorcioAtualId);
+  const temHist = S.consorcioPgtos.some(p=>p.participanteId===partId) || S.sorteios.some(s=>s.participanteId===partId);
+  if(temHist){ toast('Não dá para remover: já tem pagamentos ou sorteio registrados'); return; }
+  if(!confirm('Remover esta participante do consórcio?')) return;
+  c.participantes = c.participantes.filter(p=>p.id!==partId);
+  salvar();
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+function alternarMensalidade(partId){
+  const c = consorcio(consorcioAtualId);
+  const pg = pgtoConsorcio(c, partId, mesVisto);
+  if(pg) S.consorcioPgtos = S.consorcioPgtos.filter(p=>p.id!==pg.id);
+  else S.consorcioPgtos.push({ id:uid(), consorcioId:c.id, participanteId:partId, mes:mesVisto, valorCents:c.mensalidadeCents, data:hojeISO(), criadoEm:Date.now() });
+  salvar();
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+
+// Sorteio: sorteia entre quem ainda não ganhou; dá para trocar a escolhida na lista.
+function abrirSorteio(){
+  const c = consorcio(consorcioAtualId);
+  const eleg = elegiveisSorteio(c);
+  if(!eleg.length){ toast('Todos já foram sorteados'); return; }
+  document.getElementById('sr-titulo').textContent = `Sorteio · mês ${mesVisto}`;
+  document.getElementById('sr-select').innerHTML = eleg.map(p=>`<option value="${p.id}">${escapeHtml(nomeParticipante(c,p.id))}</option>`).join('');
+  sortearDeNovo();
+  openModal('modal-sorteio');
+}
+function sortearDeNovo(){
+  const c = consorcio(consorcioAtualId);
+  const eleg = elegiveisSorteio(c);
+  sorteioPick = eleg[Math.floor(Math.random()*eleg.length)].id;
+  document.getElementById('sr-select').value = sorteioPick;
+  document.getElementById('sr-nome').textContent = nomeParticipante(c, sorteioPick);
+}
+function aoEscolherSorteada(){
+  const c = consorcio(consorcioAtualId);
+  sorteioPick = document.getElementById('sr-select').value;
+  document.getElementById('sr-nome').textContent = nomeParticipante(c, sorteioPick);
+}
+function confirmarSorteio(){
+  const c = consorcio(consorcioAtualId);
+  if(!sorteioPick || !elegiveisSorteio(c).some(p=>p.id===sorteioPick)){ toast('Escolha quem ganhou'); return; }
+  S.sorteios.push({ id:uid(), consorcioId:c.id, mes:mesVisto, participanteId:sorteioPick, data:hojeISO(), entregue:false, dataEntrega:null, entregaDescricao:'', criadoEm:Date.now() });
+  sorteioPick = null;
+  salvar();
+  closeModal('modal-sorteio');
+  toast('Sorteio registrado');
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+function alternarEntregaPremio(sorteioId){
+  const s = S.sorteios.find(x=>x.id===sorteioId);
+  s.entregue = !s.entregue;
+  s.dataEntrega = s.entregue ? hojeISO() : null;
+  salvar();
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+function salvarDescricaoEntrega(sorteioId, texto){
+  S.sorteios.find(x=>x.id===sorteioId).entregaDescricao = texto.trim();
+  salvar();
+}
+function excluirSorteio(sorteioId){
+  if(!confirm('Desfazer este sorteio? A pessoa volta a concorrer.')) return;
+  S.sorteios = S.sorteios.filter(x=>x.id!==sorteioId);
+  salvar();
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+
 // ─── CONTAS A PAGAR (parcelas de cartão, boletos e Pix às marcas) ──
 // Cada parcela é uma conta: { pedidoId, marcaId, valorCents, vencimento, forma,
 // obs (qual cartão), parcela, totalParcelas, pago, dataPagamento }.
@@ -1747,8 +2169,10 @@ function go(tela){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('screen-'+tela).classList.add('active');
-  const tab = document.getElementById('tab-'+tela);
+  const grupoLingerie = ['lotes','lancar','vendas'].includes(tela);
+  const tab = document.getElementById('tab-'+(grupoLingerie ? 'lingerie' : tela));
   if(tab) tab.classList.add('active');
+  document.querySelectorAll('.sub-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.sub===tela));
   renderTela(tela);
 }
 function renderTelaAtual(){ renderTela(telaAtual); }
@@ -1757,6 +2181,7 @@ function renderTela(tela){
   if(tela==='lancar') renderLancar();
   if(tela==='pedidos') renderPedidos();
   if(tela==='contas') renderContas();
+  if(tela==='consorcios') renderConsorcios();
   if(tela==='vendas') renderVendas();
   if(tela==='lotes') renderLotes();
   if(tela==='clientes') renderClientes();
@@ -1792,6 +2217,11 @@ function renderResumo(){
   document.getElementById('resp-a-entregar').textContent = S.pedidos.filter(p=>p.status!=='entregue').length;
   document.getElementById('resp-a-pagar-marcas').textContent = formatMoney(totalContasAbertas());
   document.getElementById('resp-contas-atrasadas').textContent = S.contas.filter(contaAtrasada).length;
+  const cxs = S.consorcios.map(caixaConsorcio);
+  document.getElementById('resc-arrecadado').textContent = formatMoney(cxs.reduce((s,x)=>s+x.arrecadado,0));
+  document.getElementById('resc-caixa').textContent = formatMoney(cxs.reduce((s,x)=>s+x.resultado,0));
+  document.getElementById('resc-atrasadas').textContent = S.consorcios.reduce((s,c)=>s+totalAtrasosConsorcio(c),0);
+  document.getElementById('resc-a-entregar').textContent = S.sorteios.filter(x=>!x.entregue).length;
 }
 
 function setTipoVenda(tipo){
@@ -2291,6 +2721,8 @@ function salvarCliente(){
     document.getElementById('lancar-cliente-select').value = novoId;
   } else if(clienteContextoLancar==='pedido'){
     preencherSelectsPedido(novoId, document.getElementById('pd-marca').value);
+  } else if(clienteContextoLancar==='consorcio'){
+    adicionarParticipante(novoId);
   }
   clienteContextoLancar = false;
   renderTelaAtual();
@@ -2311,7 +2743,7 @@ function abrirDetalheCliente(id){
   openModal('modal-cliente-detalhe');
 }
 function excluirClienteAtual(){
-  const temVendas = S.vendas.some(v=>v.clienteId===clienteDetalheId) || S.pedidos.some(p=>p.clienteId===clienteDetalheId);
+  const temVendas = S.vendas.some(v=>v.clienteId===clienteDetalheId) || S.pedidos.some(p=>p.clienteId===clienteDetalheId) || S.consorcios.some(c=>c.participantes.some(p=>p.clienteId===clienteDetalheId));
   if(temVendas){ toast('Não é possível excluir: cliente possui vendas registradas'); return; }
   if(!confirm('Excluir esta cliente?')) return;
   S.clientes = S.clientes.filter(c=>c.id!==clienteDetalheId);
