@@ -877,13 +877,28 @@ label.btn{display:flex}
 <div class="modal-overlay" id="modal-sorteio">
   <div class="modal" style="text-align:center">
     <div class="modal-title" id="sr-titulo">Sorteio</div>
-    <div style="font-size:13px;color:var(--text2)">Sorteada</div>
-    <div id="sr-nome" style="font-size:26px;font-weight:800;margin:8px 0 16px"></div>
+
+    <div style="text-align:left">
+      <div class="slabel" id="sr-concorrem-titulo" style="margin-top:0">Concorrem</div>
+      <div id="sr-concorrem" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      <div id="sr-fora" style="font-size:12px;color:var(--text2);margin-top:8px;line-height:1.5"></div>
+    </div>
+
+    <div id="sr-palco" style="margin:18px 0 6px;padding:18px 10px;border-radius:14px;background:var(--bg2);min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <div id="sr-rotulo" style="font-size:13px;color:var(--text2)">Toque em Sortear</div>
+      <div id="sr-nome" style="font-size:28px;font-weight:800;margin-top:6px;word-break:break-word">🎲</div>
+    </div>
+
+    <button class="btn btn-primary mt12" id="sr-btn-sortear" onclick="iniciarSorteio()">🎲 Sortear</button>
+
+    <div id="sr-pos" style="display:none">
+      <button class="btn btn-primary mt8" onclick="confirmarSorteio()">✅ Confirmar sorteada</button>
+      <button class="btn mt8" onclick="compartilharSorteioAtual()">📲 Enviar resultado no WhatsApp</button>
+    </div>
+
     <div class="slabel" style="text-align:left">Ou escolha quem ganhou</div>
     <select id="sr-select" class="field-select" onchange="aoEscolherSorteada()"></select>
-    <button class="btn mt16" onclick="sortearDeNovo()">🎲 Sortear de novo</button>
-    <button class="btn btn-primary mt8" onclick="confirmarSorteio()">✅ Confirmar</button>
-    <button class="btn btn-ghost mt8" onclick="closeModal('modal-sorteio')">Cancelar</button>
+    <button class="btn btn-ghost mt8" onclick="cancelarSorteio()">Cancelar</button>
   </div>
 </div>
 
@@ -2061,6 +2076,7 @@ function renderConsorcioDetalhe(){
         <input type="text" class="field-input mt8" placeholder="O que foi pedido/entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
         <input type="text" class="field-input mt8" inputmode="numeric" placeholder="Valor do pedido dela (R$)" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarPedidoSorteio('${s.id}', this)">
         <div style="font-size:11px;color:var(--text2);margin-top:4px">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?` · entregue em ${formatDate(s.dataEntrega)}`:''} · custo para você ${formatMoney(custoSorteio(c,s))}${s.pedidoCents>0?'':' (estimado pelo prêmio cheio)'}</div>
+        <button class="btn btn-sm btn-ghost mt8" style="width:auto" onclick="compartilharSorteio('${s.id}')">📲 Enviar resultado no WhatsApp</button>
       </div>`).join('')
     : '<div class="empty-sm">Nenhum sorteio neste mês</div>';
   const btn = document.getElementById('cs-btn-sortear');
@@ -2272,29 +2288,104 @@ function alternarMensalidade(partId){
 }
 
 // Sorteio: sorteia entre quem ainda não ganhou; dá para trocar a escolhida na lista.
+let sorteioTimer = null, sorteioAnimando = false;
+function pararAnimacaoSorteio(){ if(sorteioTimer){ clearTimeout(sorteioTimer); sorteioTimer=null; } sorteioAnimando=false; }
+function indiceAleatorio(n){
+  if(window.crypto && crypto.getRandomValues){ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; }
+  return Math.floor(Math.random()*n);
+}
 function abrirSorteio(){
   const c = consorcio(consorcioAtualId);
   const eleg = elegiveisSorteio(c);
   if(!eleg.length){ toast('Todos já foram sorteados'); return; }
-  document.getElementById('sr-titulo').textContent = `Sorteio · mês ${mesVisto}`;
-  document.getElementById('sr-select').innerHTML = eleg.map(p=>`<option value="${p.id}">${escapeHtml(nomeParticipante(c,p.id))}</option>`).join('');
-  sortearDeNovo();
+  pararAnimacaoSorteio();
+  sorteioPick = null;
+  document.getElementById('sr-titulo').textContent = `Sorteio · ${c.nome} · mês ${mesVisto}`;
+  document.getElementById('sr-concorrem-titulo').textContent = `Concorrem (${eleg.length})`;
+  document.getElementById('sr-concorrem').innerHTML = eleg.map(p=>`<span class="badge badge-parcial" style="font-size:12px;padding:4px 10px">${escapeHtml(nomeParticipante(c,p.id))}</span>`).join('');
+  const fora = [];
+  c.participantes.forEach(p=>{
+    const s = sorteiosDoConsorcio(c).find(x=>x.participanteId===p.id);
+    if(s) fora.push(`${escapeHtml(nomeParticipante(c,p.id))} — já sorteada no mês ${s.mes}`);
+    else if(p.desistiu) fora.push(`${escapeHtml(nomeParticipante(c,p.id))} — desistiu`);
+  });
+  document.getElementById('sr-fora').innerHTML = fora.length ? '<b>Fora do sorteio:</b><br>' + fora.join('<br>') : '';
+  document.getElementById('sr-select').innerHTML = '<option value="">Escolher manualmente…</option>' + eleg.map(p=>`<option value="${p.id}">${escapeHtml(nomeParticipante(c,p.id))}</option>`).join('');
+  document.getElementById('sr-rotulo').textContent = 'Toque em Sortear';
+  document.getElementById('sr-nome').textContent = '🎲';
+  document.getElementById('sr-nome').style.color = '';
+  document.getElementById('sr-btn-sortear').textContent = '🎲 Sortear';
+  document.getElementById('sr-btn-sortear').disabled = false;
+  document.getElementById('sr-pos').style.display = 'none';
   openModal('modal-sorteio');
 }
-function sortearDeNovo(){
+// Roleta: os nomes passam rápido e vão desacelerando até parar na sorteada.
+// A sorteada é decidida antes de começar; a animação só revela.
+function iniciarSorteio(){
+  if(sorteioAnimando) return;
   const c = consorcio(consorcioAtualId);
   const eleg = elegiveisSorteio(c);
-  sorteioPick = eleg[Math.floor(Math.random()*eleg.length)].id;
-  document.getElementById('sr-select').value = sorteioPick;
-  document.getElementById('sr-nome').textContent = nomeParticipante(c, sorteioPick);
+  if(!eleg.length) return;
+  const vencedora = eleg[indiceAleatorio(eleg.length)].id;
+  const nomeEl = document.getElementById('sr-nome');
+  const btn = document.getElementById('sr-btn-sortear');
+  document.getElementById('sr-pos').style.display = 'none';
+  document.getElementById('sr-select').value = '';
+  document.getElementById('sr-rotulo').textContent = 'Sorteando…';
+  nomeEl.style.color = '';
+  btn.disabled = true;
+  sorteioAnimando = true;
+  sorteioPick = null;
+  const reduzir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const passos = (reduzir || eleg.length===1) ? 1 : 26;
+  let i = 0, ultimo = null;
+  (function passo(){
+    i++;
+    if(i >= passos){
+      sorteioAnimando = false; sorteioTimer = null;
+      sorteioPick = vencedora;
+      nomeEl.textContent = nomeParticipante(c, vencedora);
+      nomeEl.style.color = 'var(--primary)';
+      document.getElementById('sr-rotulo').textContent = '🎉 Sorteada!';
+      btn.textContent = '🎲 Sortear de novo';
+      btn.disabled = false;
+      document.getElementById('sr-pos').style.display = 'block';
+      return;
+    }
+    let p; do { p = eleg[indiceAleatorio(eleg.length)].id; } while(eleg.length>1 && p===ultimo);
+    ultimo = p;
+    nomeEl.textContent = nomeParticipante(c, p);
+    sorteioTimer = setTimeout(passo, 60 + Math.pow(i/passos, 3)*420);
+  })();
 }
+function sortearDeNovo(){ iniciarSorteio(); }
 function aoEscolherSorteada(){
+  const v = document.getElementById('sr-select').value;
+  if(!v || sorteioAnimando) return;
   const c = consorcio(consorcioAtualId);
-  sorteioPick = document.getElementById('sr-select').value;
-  document.getElementById('sr-nome').textContent = nomeParticipante(c, sorteioPick);
+  sorteioPick = v;
+  document.getElementById('sr-rotulo').textContent = 'Escolhida manualmente';
+  document.getElementById('sr-nome').textContent = nomeParticipante(c, v);
+  document.getElementById('sr-nome').style.color = 'var(--primary)';
+  document.getElementById('sr-btn-sortear').textContent = '🎲 Sortear de novo';
+  document.getElementById('sr-pos').style.display = 'block';
+}
+function cancelarSorteio(){ pararAnimacaoSorteio(); closeModal('modal-sorteio'); }
+function textoResultadoSorteio(c, mes, partId){
+  return `🎉 *Sorteio do consórcio ${c.nome}* — mês ${mes}\n🏆 Sorteada: *${nomeParticipante(c, partId)}*\nParabéns! 👏`;
+}
+function abrirWhatsAppTexto(texto){ window.open('https://wa.me/?text='+encodeURIComponent(texto), '_blank'); }
+function compartilharSorteioAtual(){
+  if(!sorteioPick) return;
+  abrirWhatsAppTexto(textoResultadoSorteio(consorcio(consorcioAtualId), mesVisto, sorteioPick));
+}
+function compartilharSorteio(sorteioId){
+  const s = S.sorteios.find(x=>x.id===sorteioId);
+  abrirWhatsAppTexto(textoResultadoSorteio(consorcio(s.consorcioId), s.mes, s.participanteId));
 }
 function confirmarSorteio(){
   const c = consorcio(consorcioAtualId);
+  if(sorteioAnimando) return;
   if(!sorteioPick || !elegiveisSorteio(c).some(p=>p.id===sorteioPick)){ toast('Escolha quem ganhou'); return; }
   S.sorteios.push({ id:uid(), consorcioId:c.id, mes:mesVisto, participanteId:sorteioPick, data:hojeISO(), entregue:false, dataEntrega:null, entregaDescricao:'', criadoEm:Date.now() });
   sorteioPick = null;
