@@ -320,8 +320,7 @@ label.btn{display:flex}
       <div id="campo-cliente" style="margin-top:16px">
         <div class="slabel">Cliente</div>
         <div style="display:flex;gap:8px">
-          <select id="lancar-cliente-select" class="field-select" style="flex:1"></select>
-          <button type="button" class="btn btn-sm" onclick="abrirNovoCliente(true)"><svg class="icon" style="width:14px;height:14px"><use href="#i-plus"/></svg> Nova</button>
+          <select id="lancar-cliente-select" class="field-select" data-busca="lancar" style="flex:1"></select>
         </div>
       </div>
       <div id="campo-beneficiario" style="display:none;margin-top:16px">
@@ -407,6 +406,7 @@ label.btn{display:flex}
       <h2 class="screen-title" style="margin-bottom:0">Clientes</h2>
       <button class="btn btn-primary" onclick="abrirNovoCliente(false)" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Nova</button>
     </div>
+    <div id="aviso-clientes"></div>
     <div id="lista-clientes"></div>
   </div>
 
@@ -541,6 +541,7 @@ label.btn{display:flex}
     <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
     <div class="slabel">Histórico de compras</div>
     <div id="cd-lista-vendas"></div>
+    <div id="cd-consorcios"></div>
     <button class="btn btn-sm mt16" onclick="editarClienteAtual()">✏️ Editar</button>
     <button class="btn btn-danger btn-ghost mt8" onclick="excluirClienteAtual()">🗑️ Excluir cliente</button>
     <button class="btn btn-ghost mt8" onclick="closeModal('modal-cliente-detalhe')">Fechar</button>
@@ -609,8 +610,7 @@ label.btn{display:flex}
 
     <div class="slabel">Cliente</div>
     <div style="display:flex;gap:8px">
-      <select id="pd-cliente" class="field-select" style="flex:1"></select>
-      <button type="button" class="btn btn-sm" onclick="abrirNovoCliente('pedido')"><svg class="icon" style="width:14px;height:14px"><use href="#i-plus"/></svg> Nova</button>
+      <select id="pd-cliente" class="field-select" data-busca="pedido" style="flex:1"></select>
     </div>
 
     <div class="slabel" style="margin-top:12px">Marca</div>
@@ -807,9 +807,8 @@ label.btn{display:flex}
     <div class="slabel" style="margin-top:20px" id="cs-part-titulo">Participantes</div>
     <div id="cs-participantes"></div>
     <div style="display:flex;gap:8px;margin-top:8px">
-      <select id="cs-add-cliente" class="field-select" style="flex:1"></select>
-      <button type="button" class="btn btn-sm" onclick="adicionarParticipante()">Adicionar</button>
-      <button type="button" class="btn btn-sm" onclick="abrirNovoCliente('consorcio')"><svg class="icon" style="width:14px;height:14px"><use href="#i-plus"/></svg> Nova</button>
+      <select id="cs-add-cliente" class="field-select" data-busca="consorcio" style="flex:1"></select>
+      <button type="button" class="btn btn-sm" onclick="adicionarParticipante()" style="align-self:flex-start;height:42px">Adicionar</button>
     </div>
 
     <button class="btn btn-sm mt16" onclick="editarConsorcioAtual()">✏️ Editar consórcio</button>
@@ -1698,9 +1697,7 @@ function renderPedidos(){
 }
 function preencherSelectsPedido(clienteId, marcaId){
   const selCli = document.getElementById('pd-cliente');
-  selCli.innerHTML = S.clientes.length
-    ? S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('')
-    : '<option value="">Cadastre uma cliente (botão Nova)</option>';
+  selCli.innerHTML = '<option value="">Escolha a cliente</option>' + S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
   if(clienteId) selCli.value = clienteId;
   const selMarca = document.getElementById('pd-marca');
   selMarca.innerHTML = S.marcas.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('') + '<option value="__nova">＋ Outra marca...</option>';
@@ -1815,7 +1812,7 @@ function salvarMarca(){
 function cancelarMarca(){ closeModal('modal-marca'); }
 function salvarPedido(){
   const clienteId = document.getElementById('pd-cliente').value;
-  if(!clienteId){ toast('Selecione a cliente'); return; }
+  if(!clienteId){ toast('Escolha a cliente na lista ou digite o nome para cadastrar'); return; }
   const marcaId = document.getElementById('pd-marca').value;
   if(!marcaId || marcaId==='__nova'){ toast('Selecione a marca'); return; }
   const valorVendaCents = getCents('pd-valor');
@@ -2086,13 +2083,13 @@ function renderConsorcioDetalhe(){
   const disponiveis = S.clientes.filter(x=>!ja.has(x.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const sel = document.getElementById('cs-add-cliente');
   const anterior = sel.value;
-  sel.innerHTML = disponiveis.length ? disponiveis.map(x=>`<option value="${x.id}">${escapeHtml(x.nome)}</option>`).join('') : '<option value="">Cadastre uma cliente (botão Nova)</option>';
+  sel.innerHTML = '<option value="">Escolha a cliente</option>' + disponiveis.map(x=>`<option value="${x.id}">${escapeHtml(x.nome)}</option>`).join('');
   if(disponiveis.some(x=>x.id===anterior)) sel.value = anterior;
 }
 function adicionarParticipante(clienteId){
   const c = consorcio(consorcioAtualId);
   const cid = clienteId || document.getElementById('cs-add-cliente').value;
-  if(!cid){ toast('Selecione uma cliente'); return; }
+  if(!cid){ toast('Escolha a cliente na lista'); return; }
   if(c.participantes.some(p=>p.clienteId===cid)) return;
   c.participantes.push({ id:uid(), clienteId:cid });
   salvar();
@@ -2740,6 +2737,8 @@ function renderResumoGeral(lucroLingerie, cxs){
   if(aEntregar) add('info', `<b>${aEntregar} pedido(s)</b> já pedidos à marca, a entregar à cliente`, 'pedidos');
   const pedAbertos = S.pedidos.filter(p=>saldoPedido(p)>0 && p.status==='entregue').length;
   if(pedAbertos) add('warn', `<b>${pedAbertos} pedido(s) entregue(s)</b> ainda não pagos pela cliente`, 'pedidos');
+  const semTel = S.clientes.filter(semTelefone).length;
+  if(semTel) add('info', `<b>${semTel} cliente(s) sem telefone</b> no cadastro`, 'clientes');
   // lotes de lingerie perto da devolução
   S.lotes.filter(l=>l.status==='aberto' && l.dataDevolucao).forEach(l=>{
     const d = diasAte(l.dataDevolucao);
@@ -2771,9 +2770,9 @@ function renderLancar(){
   if(abertos.some(l=>l.id===anterior)) sel.value = anterior;
 
   const selCli = document.getElementById('lancar-cliente-select');
-  selCli.innerHTML = S.clientes.length
-    ? S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('')
-    : `<option value="">Nenhuma cliente cadastrada</option>`;
+  const cliAnterior = selCli.value;
+  selCli.innerHTML = '<option value="">Escolha a cliente</option>' + S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
+  if(S.clientes.some(c=>c.id===cliAnterior)) selCli.value = cliAnterior;
 
   const dataEl = document.getElementById('lancar-data');
   if(!dataEl.value) dataEl.value = hojeISO();
@@ -2791,7 +2790,7 @@ function addVenda(){
   let clienteId=null, beneficiario='';
   if(tipoAtual==='venda'){
     clienteId = document.getElementById('lancar-cliente-select').value;
-    if(!clienteId){ toast('Selecione o cliente'); return; }
+    if(!clienteId){ toast('Escolha a cliente na lista ou digite o nome para cadastrar'); return; }
   }
   if(tipoAtual==='presente'){
     beneficiario = document.getElementById('lancar-beneficiario').value.trim();
@@ -3208,17 +3207,82 @@ function clienteCardHtml(c){
   const saldo = saldoClienteTotal(c.id);
   return `<div class="cliente-card" onclick="abrirDetalheCliente('${c.id}')">
     <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${saldo>0?`<span class="badge badge-pendente">Deve ${formatMoney(saldo)}</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-    ${c.telefone?`<div class="vc-info">${escapeHtml(c.telefone)}</div>`:''}
+    ${c.telefone?`<div class="vc-info">${escapeHtml(c.telefone)}</div>`:'<div class="vc-info" style="color:#d98a00">⚠️ sem telefone</div>'}
   </div>`;
 }
+function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
+let soClientesSemTel = false;
+function alternarFiltroSemTel(){ soClientesSemTel = !soClientesSemTel; renderClientes(); }
 function renderClientes(){
-  const lista = S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const faltam = S.clientes.filter(semTelefone).length;
+  if(!faltam) soClientesSemTel = false;
+  document.getElementById('aviso-clientes').innerHTML = faltam
+    ? `<div class="info-card" style="margin-bottom:12px;border-left:4px solid #d98a00;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px"><span>⚠️ <b>${faltam} cadastro(s) sem telefone</b></span><button class="btn btn-sm" style="width:auto" onclick="alternarFiltroSemTel()">${soClientesSemTel?'Ver todas':'Ver só essas'}</button></div>`
+    : '';
+  const lista = S.clientes.filter(c=>!soClientesSemTel || semTelefone(c)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">Nenhuma cliente cadastrada</div>';
 }
-function abrirNovoCliente(contexto){
+// Campo de busca de cliente: transforma um <select data-busca> em caixa de
+// digitação com lista filtrada e a sugestão "Adicionar <nome digitado>".
+function normBusca(s){ return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); }
+function iniciarBuscaCliente(sel){
+  const ctx = sel.dataset.busca;
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'flex:1;min-width:0';
+  wrap.innerHTML = '<input type="text" class="field-input" placeholder="Digite o nome da cliente" autocomplete="off" autocapitalize="words"><div class="busca-lista" style="display:none;max-height:190px;overflow-y:auto;margin-top:4px;border:1px solid var(--border);border-radius:10px;background:var(--bg)"></div>';
+  sel.style.display = 'none';
+  sel.parentNode.insertBefore(wrap, sel);
+  const inp = wrap.children[0], lista = wrap.children[1];
+  const opcoes = ()=>[...sel.options].filter(o=>o.value).map(o=>({id:o.value, nome:o.textContent}));
+  const esconder = ()=>{ lista.style.display='none'; };
+  function mostrar(){
+    const q = normBusca(inp.value), todas = opcoes();
+    const achadas = todas.filter(o=>!q || normBusca(o.nome).includes(q));
+    const exata = todas.some(o=>normBusca(o.nome)===q);
+    const estilo = 'padding:11px 12px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--border)';
+    let h = achadas.map(o=>`<div data-id="${o.id}" style="${estilo}">${escapeHtml(o.nome)}</div>`).join('');
+    if(q && !exata) h += `<div data-add="1" style="${estilo};color:var(--primary);font-weight:600">＋ Adicionar “${escapeHtml(inp.value.trim())}” como nova cliente</div>`;
+    if(!h) h = '<div style="padding:11px 12px;font-size:13px;color:var(--text2)">Nenhuma cliente ainda. Digite o nome para cadastrar.</div>';
+    lista.innerHTML = h;
+    lista.style.display = 'block';
+  }
+  function escolher(id){
+    sel.value = id;
+    sel.dispatchEvent(new Event('change'));
+    inp.value = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
+    esconder();
+  }
+  inp.addEventListener('focus', ()=>{ inp.select(); mostrar(); });
+  inp.addEventListener('input', ()=>{ sel.value=''; mostrar(); });
+  inp.addEventListener('blur', ()=>{
+    setTimeout(()=>{
+      esconder();
+      if(!sel.value){
+        const q = normBusca(inp.value);
+        const exatas = q ? opcoes().filter(o=>normBusca(o.nome)===q) : [];
+        if(exatas.length===1) escolher(exatas[0].id);
+      }
+    }, 150);
+  });
+  lista.addEventListener('mousedown', e=>{
+    e.preventDefault();
+    const it = e.target.closest('[data-id],[data-add]');
+    if(!it) return;
+    if(it.dataset.add){
+      const nome = inp.value.trim();
+      esconder();
+      abrirNovoCliente(ctx==='lancar' ? true : ctx, nome);
+    } else escolher(it.dataset.id);
+  });
+  new MutationObserver(()=>{ inp.value = sel.value && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : ''; })
+    .observe(sel, {childList:true});
+}
+document.querySelectorAll('select[data-busca]').forEach(iniciarBuscaCliente);
+
+function abrirNovoCliente(contexto, nomeInicial){
   clienteEditId = null;
   clienteContextoLancar = contexto===true ? 'lancar' : (contexto || false);
-  document.getElementById('cliente-nome').value='';
+  document.getElementById('cliente-nome').value = nomeInicial || '';
   document.getElementById('cliente-telefone').value='';
   document.getElementById('cliente-obs').value='';
   openModal('modal-cliente');
@@ -3270,6 +3334,21 @@ function abrirDetalheCliente(id){
     ? vendas.map(vendaCardHtml).join('') + pedidosCli.map(p=>pedidoCardHtml(p).replace('onclick="abrirEditarPedido','onclick="closeModal(\'modal-cliente-detalhe\',{silent:true});abrirEditarPedido')).join('')
     : '<div class="empty-sm">Nenhuma compra registrada</div>';
   document.getElementById('cd-saldo').textContent = formatMoney(saldoClienteTotal(id));
+  // consórcios em que ela participa
+  const blocosCons = [];
+  S.consorcios.forEach(cons=>{
+    const part = cons.participantes.find(p=>p.clienteId===id);
+    if(!part) return;
+    const r = resumoParticipante(cons, part.id);
+    const atrasos = mesesEmAtraso(cons, part.id);
+    blocosCons.push(`<div class="info-card" style="margin-bottom:8px;font-size:13px;line-height:1.5;${part.desistiu?'opacity:.6':''}">
+      <b>${escapeHtml(cons.nome)}</b>${part.desistiu?' <span class="badge badge-interno">desistiu</span>':''}<br>
+      Pagou <b>${r.pgs.length}</b> de ${cons.duracaoMeses} mensalidades · ${formatMoney(r.total)}${atrasos.length?` · <span style="color:var(--danger)">atraso: mês ${atrasos.join(', ')}</span>`:''}<br>
+      ${r.sorteio ? `🏆 Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'<b>entregue</b>':'<b>ainda não entregue</b>'}${r.sorteio.pedidoCents>0?` · pedido de ${formatMoney(r.sorteio.pedidoCents)}`:''}` : 'Ainda não foi sorteada'}
+    </div>`);
+  });
+  document.getElementById('cd-consorcios').innerHTML = blocosCons.length
+    ? '<div class="slabel" style="margin-top:16px">Consórcios</div>' + blocosCons.join('') : '';
   openModal('modal-cliente-detalhe');
 }
 function excluirClienteAtual(){
