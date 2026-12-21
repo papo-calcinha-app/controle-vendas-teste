@@ -3236,7 +3236,7 @@ function dadosCompra(c){
 function cardLote(l){
   const enc = l.status==='fechado';
   const dev = !enc && l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
-  const devTxt = dev===null ? '' : dev<0 ? `devolução venceu há ${-dev} dia(s)` : dev===0 ? 'devolução hoje' : `devolução em ${dev} dia(s)`;
+  const devTxt = dev===null ? '' : dev<0 ? `Devolução venceu há ${-dev} dia(s)` : dev===0 ? 'Devolução hoje' : `Devolução em ${dev} dia(s)`;
   return `<div class="lote-card" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)">
       <div class="vc-top"><span class="vc-nome">Morena Lingerie · ${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span>`}</div>
       ${linhasProduto(dadosLingerie([l]), enc)}
