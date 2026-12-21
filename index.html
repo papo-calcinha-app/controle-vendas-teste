@@ -3211,7 +3211,7 @@ function renderTela(tela){
 // Linhas iguais em TODO cartão de produto (lingerie ou marca): mesmas palavras, mesmo significado
 function linhaCard(t,v,cor){ return `<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b${cor?' style="color:'+cor+'"':''}>${v}</b></div>`; }
 function linhasProduto(d, encerrado){
-  return linhaCard('Vendido', formatMoney(d.vendido)) + linhaCard('Recebido', formatMoney(d.recebido)) + linhaCard('A receber', formatMoney(d.aReceber))
+  return linhaCard('Vendido', formatMoney(d.vendido)) + linhaCard('Recebido', formatMoney(d.recebido)) + linhaCard('A receber', formatMoney(d.aReceber), d.aReceber>0 ? (encerrado ? 'var(--danger)' : 'var(--warn)') : '')
     + (encerrado ? linhaCard('Pago', formatMoney(d.pago)) + linhaCard('Meu lucro', formatMoney(d.lucro), 'var(--ok)')
                  : linhaCard('A pagar', formatMoney(d.aPagar)) + linhaCard('Meu lucro previsto', formatMoney(d.lucro), 'var(--ok)'));
 }
