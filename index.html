@@ -63,6 +63,10 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .sub-tabs button{flex:1;padding:8px 4px;border-radius:20px;border:.5px solid var(--border);background:var(--bg);font:inherit;font-size:13px;color:var(--text2);cursor:pointer}
 .sub-tabs button.active{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
 .app{padding:16px;padding-bottom:96px;max-width:520px;margin:0 auto}
+.fab-venda{position:fixed;right:16px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:15;display:flex;align-items:center;gap:7px;padding:12px 18px;border-radius:28px;border:none;background:var(--primary);color:#fff;font:inherit;font-size:15px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer}
+.fab-venda:active{opacity:.8}
+.screen{padding-bottom:70px}
+.fab-venda .icon{width:18px;height:18px}
 .screen{display:none}
 .screen.active{display:block}
 .slabel{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
@@ -206,6 +210,8 @@ label.btn{display:flex}
   </div>
   <div id="sync-status" style="font-size:11px;color:var(--text2);margin-top:2px"></div>
 </div>
+
+<button class="fab-venda" id="fab-venda" onclick="abrirNovaVenda()"><svg class="icon"><use href="#i-plus"/></svg> Nova venda</button>
 
 <nav class="nav">
   <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
@@ -539,6 +545,14 @@ label.btn{display:flex}
       <button type="submit" class="btn btn-primary mt16">💾 Salvar</button>
       <button type="button" class="btn btn-ghost mt8" onclick="closeModal('modal-cliente')">Cancelar</button>
     </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-nova-venda">
+  <div class="modal">
+    <div class="modal-title">O que você vendeu?</div>
+    <div id="nv-opcoes"></div>
+    <button class="btn btn-ghost mt8" onclick="closeModal('modal-nova-venda')">Cancelar</button>
   </div>
 </div>
 
@@ -1766,10 +1780,10 @@ function preencherSelectsPedido(clienteId, marcaId){
   if(marcaId && marca(marcaId)) selMarca.value = marcaId;
   marcaAnteriorId = selMarca.value;
 }
-function abrirNovoPedido(){
+function abrirNovoPedido(marcaId){
   pedidoEditId = null;
   document.getElementById('pd-titulo').textContent = 'Novo pedido';
-  preencherSelectsPedido(null, null);
+  preencherSelectsPedido(null, marcaId || null);
   document.getElementById('pd-descricao').value='';
   setDinheiro('pd-valor',0); setDinheiro('pd-custo',0);
   const m = marca(document.getElementById('pd-marca').value);
@@ -2853,8 +2867,33 @@ function abrirModalPagamentoPedido(){
   openModal('modal-pagamento');
 }
 
+// Nova venda: um só ponto de entrada. Pergunta o que foi vendido e abre o
+// formulário certo (lingerie = Lançar; marca = pedido já com a marca escolhida).
+function abrirNovaVenda(){
+  const ultima = localStorage.getItem('cvt_ultima_venda') || '';
+  const temLote = S.lotes.some(l=>l.status==='aberto');
+  const opcoes = [{id:'lingerie', nome:'Lingerie', sub: temLote ? '' : 'abra um lote primeiro'}]
+    .concat(S.marcas.map(m=>({id:m.id, nome:m.nome, sub:''})));
+  opcoes.sort((a,b)=>(b.id===ultima)-(a.id===ultima));
+  document.getElementById('nv-opcoes').innerHTML = opcoes.map((o,i)=>
+    `<button class="btn ${i===0&&o.id===ultima?'btn-primary':''} mt8" style="justify-content:space-between" onclick="escolherNovaVenda('${o.id}')"><span>${escapeHtml(o.nome)}</span><span style="font-size:12px;opacity:.75">${o.sub||(o.id===ultima?'última':'')}</span></button>`).join('');
+  openModal('modal-nova-venda');
+}
+function escolherNovaVenda(id){
+  localStorage.setItem('cvt_ultima_venda', id);
+  closeModal('modal-nova-venda', {silent:true});
+  if(id==='lingerie'){
+    if(!S.lotes.some(l=>l.status==='aberto')){ go('lotes'); toast('Abra um lote para lançar vendas de lingerie'); return; }
+    go('lancar');
+  } else {
+    abrirNovoPedido(id);
+  }
+}
+
 function go(tela){
   telaAtual = tela;
+  const fab = document.getElementById('fab-venda');
+  if(fab) fab.style.display = (tela==='config' || tela==='lancar') ? 'none' : 'flex';
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('screen-'+tela).classList.add('active');
