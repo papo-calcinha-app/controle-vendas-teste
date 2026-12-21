@@ -289,7 +289,7 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-lancar" class="screen">
-    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button><button data-sub="vendas" onclick="go('vendas')">Vendas</button></div>
+    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button></div>
     <h2 class="screen-title">Lançar venda</h2>
     <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
       Nenhum lote aberto. Cadastre um lote na aba <b>Lotes</b> antes de lançar vendas.
@@ -364,28 +364,8 @@ label.btn{display:flex}
     </div>
   </div>
 
-  <div id="screen-vendas" class="screen">
-    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button><button data-sub="vendas" onclick="go('vendas')">Vendas</button></div>
-    <div id="vendas-escolha">
-      <h2 class="screen-title">Vendas de qual lote?</h2>
-      <div id="vendas-lotes-abertos"></div>
-      <details class="mt16" id="vendas-enc-det"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Lotes encerrados <span id="vendas-enc-n"></span></summary><div id="vendas-lotes-enc"></div></details>
-    </div>
-    <div id="vendas-lote" style="display:none">
-      <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="escolherLoteVendas(null)">‹ Outros lotes</button>
-      <h2 class="screen-title" id="vendas-lote-titulo"></h2>
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <button type="button" class="filtro-btn" id="btn-filtro-status" onclick="abrirFiltroStatus()">
-          <span id="btn-filtro-status-texto">Todos status</span>
-          <svg class="icon"><use href="#i-chevron"/></svg>
-        </button>
-      </div>
-      <div id="lista-vendas"></div>
-    </div>
-  </div>
-
   <div id="screen-lotes" class="screen">
-    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button><button data-sub="vendas" onclick="go('vendas')">Vendas</button></div>
+    <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Lotes</h2>
       <button class="btn btn-primary" onclick="abrirNovoLote()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
@@ -475,6 +455,9 @@ label.btn{display:flex}
     <div id="ld-valor-fornecedor"></div>
     <div class="slabel">Números do lote</div>
     <div class="info-card" id="ld-stats"></div>
+    <div class="slabel mt16">Vendas deste lote</div>
+    <div class="sub-tabs" id="ld-vendas-filtro" style="flex-wrap:wrap"></div>
+    <div id="ld-vendas"></div>
     <div id="ld-fechamento-area"></div>
     <button class="btn btn-sm mt8" onclick="editarLoteAtual()">✏️ Editar</button>
     <button class="btn btn-primary mt16" id="ld-btn-fechar" onclick="abrirModalFecharLote()">📦 Fechar lote (devolução)</button>
@@ -2894,7 +2877,11 @@ function go(tela){
   document.querySelectorAll('.sub-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.sub===tela));
   renderTela(tela);
 }
-function renderTelaAtual(){ renderTela(telaAtual); }
+function renderTelaAtual(){
+  renderTela(telaAtual);
+  const m = document.getElementById('modal-lote-detalhe');
+  if(m && m.classList.contains('open') && typeof loteDetalheId!=='undefined' && loteDetalheId) renderVendasDoLote();
+}
 function renderTela(tela){
   if(tela==='resumo') renderResumo();
   if(tela==='lancar') renderLancar();
@@ -2902,7 +2889,6 @@ function renderTela(tela){
   if(tela==='contas') renderContas();
   if(tela==='compras') renderCompras();
   if(tela==='consorcios') renderConsorcios();
-  if(tela==='vendas') renderVendas();
   if(tela==='lotes') renderLotes();
   if(tela==='clientes') renderClientes();
 }
@@ -3256,7 +3242,7 @@ function renderLotes(){
   const fechados = S.lotes.filter(l=>l.status==='fechado').sort((a,b)=>b.criadoEm-a.criadoEm);
   const blocos=[];
   if(abertos.length) blocos.push('<div class="slabel">Abertos</div>'+abertos.map(loteCardHtml).join(''));
-  if(fechados.length) blocos.push('<div class="slabel" style="margin-top:16px">Fechados</div>'+fechados.map(loteCardHtml).join(''));
+  if(fechados.length) blocos.push('<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+fechados.length+')</summary>'+fechados.map(loteCardHtml).join('')+'</details>');
   document.getElementById('lista-lotes').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum lote cadastrado</div>';
 }
 function sugerirNomeLote(){
@@ -3302,6 +3288,20 @@ function salvarLote(){
   closeModal('modal-lote');
   renderTelaAtual();
 }
+// Ficha do lote: números + as vendas dele (um lugar só para ver o lote)
+let ldFiltro = 'todas';
+function setFiltroVendasLote(f){ ldFiltro = f; renderVendasDoLote(); }
+function renderVendasDoLote(){
+  const l = lote(loteDetalheId);
+  if(!l) return;
+  const todas = S.vendas.filter(v=>v.loteId===l.id).sort((a,b)=>b.criadoEm-a.criadoEm);
+  const pend = v=>{ const s=statusPagamentoVenda(v); return s==='pendente'||s==='parcial'; };
+  const n = {todas:todas.length, pendentes:todas.filter(pend).length, pagas:todas.filter(v=>statusPagamentoVenda(v)==='pago').length};
+  const chip = (id,t)=>`<button class="${ldFiltro===id?'active':''}" onclick="setFiltroVendasLote('${id}')">${t} ${n[id]}</button>`;
+  document.getElementById('ld-vendas-filtro').innerHTML = todas.length ? chip('todas','Todas')+chip('pendentes','Falta receber')+chip('pagas','Pagas') : '';
+  const lista = todas.filter(v=> ldFiltro==='pendentes' ? pend(v) : ldFiltro==='pagas' ? statusPagamentoVenda(v)==='pago' : true);
+  document.getElementById('ld-vendas').innerHTML = lista.length ? lista.map(vendaCardHtml).join('') : '<div class="empty-sm">'+(todas.length?'Nenhuma venda neste filtro.':'Nenhuma venda neste lote ainda.')+'</div>';
+}
 function abrirDetalheLote(id){
   loteDetalheId = id;
   const l = lote(id);
@@ -3343,6 +3343,7 @@ function abrirDetalheLote(id){
     ? `<div class="alert a-warn mt16">Lote fechado em ${formatDate(l.fechamento.dataFechamentoReal)}<br>Peças devolvidas: ${l.fechamento.pecasDevolvidas}<br>Valor pago ao fornecedor: ${formatMoney(l.fechamento.valorPagoFornecedorCents)}${l.fechamento.bonusAplicado?` (com bônus de pontualidade — base era ${formatMoney(l.fechamento.valorBaseFornecedorCents)})`:''}</div>`
     : '';
 
+  ldFiltro = 'todas'; renderVendasDoLote();
   document.getElementById('ld-btn-fechar').style.display = l.status==='aberto' ? 'block':'none';
   document.getElementById('ld-btn-reabrir').style.display = l.status==='fechado' ? 'block':'none';
   openModal('modal-lote-detalhe');
