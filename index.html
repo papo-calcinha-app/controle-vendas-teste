@@ -366,19 +366,22 @@ label.btn{display:flex}
 
   <div id="screen-vendas" class="screen">
     <div class="sub-tabs"><button data-sub="lotes" onclick="go('lotes')">Lotes</button><button data-sub="lancar" onclick="go('lancar')">Lançar</button><button data-sub="vendas" onclick="go('vendas')">Vendas</button></div>
-    <h2 class="screen-title">Vendas</h2>
-    <div style="display:flex;gap:8px;margin-bottom:12px">
-      <button type="button" class="filtro-btn" id="btn-filtro-lote" onclick="abrirFiltroLote()">
-        <span id="btn-filtro-lote-texto">Todos os lotes</span>
-        <svg class="icon"><use href="#i-chevron"/></svg>
-      </button>
-      <button type="button" class="filtro-btn" id="btn-filtro-status" onclick="abrirFiltroStatus()">
-        <span id="btn-filtro-status-texto">Todos status</span>
-        <svg class="icon"><use href="#i-chevron"/></svg>
-      </button>
+    <div id="vendas-escolha">
+      <h2 class="screen-title">Vendas de qual lote?</h2>
+      <div id="vendas-lotes-abertos"></div>
+      <details class="mt16" id="vendas-enc-det"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Lotes encerrados <span id="vendas-enc-n"></span></summary><div id="vendas-lotes-enc"></div></details>
     </div>
-    <div id="vendas-aviso"></div>
-    <div id="lista-vendas"></div>
+    <div id="vendas-lote" style="display:none">
+      <button type="button" class="btn btn-sm" style="width:auto;margin-bottom:10px" onclick="escolherLoteVendas(null)">‹ Outros lotes</button>
+      <h2 class="screen-title" id="vendas-lote-titulo"></h2>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button type="button" class="filtro-btn" id="btn-filtro-status" onclick="abrirFiltroStatus()">
+          <span id="btn-filtro-status-texto">Todos status</span>
+          <svg class="icon"><use href="#i-chevron"/></svg>
+        </button>
+      </div>
+      <div id="lista-vendas"></div>
+    </div>
   </div>
 
   <div id="screen-lotes" class="screen">
@@ -3092,35 +3095,37 @@ const STATUS_VENDAS = [
   {v:'interno', label:'Interno'}
 ];
 
-let mostrarVendasEncerradas = false;
-function alternarVendasEncerradas(){ mostrarVendasEncerradas = !mostrarVendasEncerradas; renderVendas(); }
+// Vendas: primeiro ela escolhe o lote; depois vê só as vendas dele.
+let vendasEscolhendo = false;
+function escolherLoteVendas(id){ filtroVendasLotes = id ? [id] : []; vendasEscolhendo = !id; renderVendas(); window.scrollTo(0,0); }
 function renderVendas(){
-  // Remove da seleção lotes que não existem mais (ex: excluídos)
   filtroVendasLotes = filtroVendasLotes.filter(id=>S.lotes.some(l=>l.id===id));
-
-  const lotesOrdenados = S.lotes.slice().sort((a,b)=>(a.status==='fechado')-(b.status==='fechado') || b.criadoEm-a.criadoEm);
-  document.getElementById('filtro-lote-lista').innerHTML = lotesOrdenados.length
-    ? lotesOrdenados.map(l=>`
-      <label class="filtro-item">
-        <input type="checkbox" ${filtroVendasLotes.includes(l.id)?'checked':''} onchange="toggleFiltroLote('${l.id}')">
-        <span>${escapeHtml(l.nome)}${l.status==='fechado'?' <small style="color:var(--text2)">(encerrado)</small>':''}</span>
-      </label>`).join('')
-    : '<div class="empty-sm">Nenhum lote cadastrado</div>';
+  const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
+  // com um único lote aberto, já mostra as vendas dele (um toque a menos)
+  if(!filtroVendasLotes.length && !vendasEscolhendo && abertos.length===1) filtroVendasLotes = [abertos[0].id];
+  const sel = filtroVendasLotes[0] ? S.lotes.find(l=>l.id===filtroVendasLotes[0]) : null;
+  document.getElementById('vendas-escolha').style.display = sel ? 'none' : 'block';
+  document.getElementById('vendas-lote').style.display = sel ? 'block' : 'none';
+  if(!sel){
+    const card = l=>{
+      const vs = S.vendas.filter(v=>v.loteId===l.id && v.tipo==='venda');
+      return `<div class="lote-card" onclick="escolherLoteVendas('${l.id}')">
+        <div class="vc-top"><span class="vc-nome">${escapeHtml(l.nome)}</span><span class="badge ${l.status==='aberto'?'badge-parcial':'badge-interno'}">${vs.length} venda(s)</span></div>
+        <div class="vc-info">${l.status==='aberto' ? 'falta receber '+formatMoney(aReceberLote(l.id)) : 'encerrado · vendeu '+formatMoney(valorVendidoLote(l.id))}</div>
+      </div>`;
+    };
+    document.getElementById('vendas-lotes-abertos').innerHTML = abertos.length ? abertos.map(card).join('') : '<div class="empty-sm">Nenhum lote aberto.</div>';
+    const enc = S.lotes.filter(l=>l.status==='fechado').sort((a,b)=>b.criadoEm-a.criadoEm);
+    document.getElementById('vendas-enc-n').textContent = enc.length ? '('+enc.length+')' : '';
+    document.getElementById('vendas-lotes-enc').innerHTML = enc.length ? enc.map(card).join('') : '<div class="empty-sm">Lotes devolvidos aparecem aqui.</div>';
+    return;
+  }
+  document.getElementById('vendas-lote-titulo').textContent = sel.nome + (sel.status==='fechado' ? ' (encerrado)' : '');
   document.getElementById('filtro-status-lista').innerHTML = STATUS_VENDAS.map(s=>`
     <label class="filtro-item">
       <input type="checkbox" ${filtroVendasStatus.includes(s.v)?'checked':''} onchange="toggleFiltroStatus('${s.v}')">
       <span>${s.label}</span>
     </label>`).join('');
-
-  const btnLote = document.getElementById('btn-filtro-lote');
-  const btnLoteTexto = document.getElementById('btn-filtro-lote-texto');
-  if(!filtroVendasLotes.length){ btnLoteTexto.textContent='Todos os lotes'; btnLote.classList.remove('ativo'); }
-  else{
-    btnLoteTexto.textContent = filtroVendasLotes.length===1
-      ? (S.lotes.find(l=>l.id===filtroVendasLotes[0])?.nome || '1 lote')
-      : filtroVendasLotes.length+' lotes selecionados';
-    btnLote.classList.add('ativo');
-  }
   const btnStatus = document.getElementById('btn-filtro-status');
   const btnStatusTexto = document.getElementById('btn-filtro-status-texto');
   if(!filtroVendasStatus.length){ btnStatusTexto.textContent='Todos status'; btnStatus.classList.remove('ativo'); }
@@ -3130,24 +3135,9 @@ function renderVendas(){
       : filtroVendasStatus.length+' status selecionados';
     btnStatus.classList.add('ativo');
   }
-
-  let lista = S.vendas.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
-  if(filtroVendasLotes.length) lista = lista.filter(v=>filtroVendasLotes.includes(v.loteId));
-  else if(!mostrarVendasEncerradas){
-    // por padrão, vendas de lotes já encerrados ficam guardadas (ocultas)
-    const encerrado = id => { const l = S.lotes.find(x=>x.id===id); return l && l.status==='fechado'; };
-    const ocultas = lista.filter(v=>encerrado(v.loteId)).length;
-    lista = lista.filter(v=>!encerrado(v.loteId));
-    document.getElementById('vendas-aviso').innerHTML = ocultas
-      ? `<div class="info-card" style="margin-bottom:10px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${ocultas} venda(s) de lotes encerrados ocultas</span><button class="btn btn-sm" style="width:auto" onclick="alternarVendasEncerradas()">Mostrar</button></div>` : '';
-  }
-  if(filtroVendasLotes.length || mostrarVendasEncerradas){
-    const temEnc = S.lotes.some(l=>l.status==='fechado');
-    document.getElementById('vendas-aviso').innerHTML = (!filtroVendasLotes.length && temEnc)
-      ? `<div class="info-card" style="margin-bottom:10px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Incluindo lotes encerrados</span><button class="btn btn-sm" style="width:auto" onclick="alternarVendasEncerradas()">Ocultar</button></div>` : '';
-  }
+  let lista = S.vendas.filter(v=>v.loteId===sel.id).sort((a,b)=>b.criadoEm-a.criadoEm);
   if(filtroVendasStatus.length) lista = lista.filter(v=>filtroVendasStatus.includes(statusPagamentoVenda(v)));
-  document.getElementById('lista-vendas').innerHTML = lista.length ? lista.map(vendaCardHtml).join('') : '<div class="empty">Nenhuma venda encontrada</div>';
+  document.getElementById('lista-vendas').innerHTML = lista.length ? lista.map(vendaCardHtml).join('') : '<div class="empty">Nenhuma venda neste lote</div>';
 }
 function abrirFiltroLote(){ renderVendas(); openModal('modal-filtro-lote'); }
 function abrirFiltroStatus(){ renderVendas(); openModal('modal-filtro-status'); }
