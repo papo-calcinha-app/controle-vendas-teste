@@ -3288,9 +3288,9 @@ function renderResumo(){
   const totEnc = lotesEnc.length+consEnc.length+pedEnc.length;
   document.getElementById('rs-enc-n').textContent = totEnc ? '('+totEnc+')' : '';
   document.getElementById('rs-encerrados').innerHTML = totEnc
-    ? pedEnc.map(c=>{ const m=marca(c.marcaId), d=dadosCompra(c); return `<div class="hist-linha" onclick="abrirEditarCompra('${c.id}')"><div><b>${m?escapeHtml(m.nome):''} · Pedido de ${formatDate(c.data).slice(0,5)}</b><small>vendeu ${formatMoney(d.vendido)}</small></div><b style="color:var(--ok)">${formatMoney(d.lucro)}</b></div>`; }).join('')
-      + lotesEnc.map(l=>`<div class="hist-linha" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)"><div><b>${escapeHtml(l.nome)}</b><small>Lingerie · vendeu ${formatMoney(valorVendidoLote(l.id))}</small></div><b style="color:var(--ok)">${formatMoney(lucroLote(l.id))}</b></div>`).join('')
-      + consEnc.map(c=>`<div class="hist-linha" onclick="abrirDetalheConsorcio('${c.id}')"><div><b>${escapeHtml(c.nome)}</b><small>Consórcio · ${c.duracaoMeses} meses</small></div><b style="color:var(--ok)">${formatMoney(caixaConsorcio(c).resultado)}</b></div>`).join('')
+    ? pedEnc.map(c=>{ const m=marca(c.marcaId), d=dadosCompra(c); return `<div class="hist-linha" onclick="abrirEditarCompra('${c.id}')"><div><b>${m?escapeHtml(m.nome):''} · Pedido de ${formatDate(c.data).slice(0,5)}</b><small>Vendido ${formatMoney(d.vendido)} · Meu lucro ${formatMoney(d.lucro)}</small></div><span style="color:var(--text2)">›</span></div>`; }).join('')
+      + lotesEnc.map(l=>`<div class="hist-linha" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)"><div><b>Morena Lingerie · ${escapeHtml(l.nome)}</b><small>Vendido ${formatMoney(valorVendidoLote(l.id))} · Meu lucro ${formatMoney(lucroLote(l.id))}</small></div><span style="color:var(--text2)">›</span></div>`).join('')
+      + consEnc.map(c=>`<div class="hist-linha" onclick="abrirDetalheConsorcio('${c.id}')"><div><b>${escapeHtml(c.nome)}</b><small>${c.duracaoMeses} meses · Caixa ${formatMoney(caixaConsorcio(c).resultado)}</small></div><span style="color:var(--text2)">›</span></div>`).join('')
     : '<div class="empty-sm">Lotes devolvidos, pedidos finalizados e consórcios encerrados ficam guardados aqui.</div>';
   renderResumoGeral();
 }
