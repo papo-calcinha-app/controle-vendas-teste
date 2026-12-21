@@ -121,6 +121,19 @@ details.mais[open]>summary{margin-bottom:4px}
 .ciclo-val b{display:block;font-size:15px;font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
 .ciclo-val small{font-size:10.5px;color:var(--text2)}
 .ciclo-meta{font-size:12px;color:var(--text2);margin-top:8px}
+.slabel:has(+ div:empty){display:none}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;background:var(--bg2);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+.grade small{display:block;font-size:11px;color:var(--text2)}
+.grade b{font-size:15px;font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+#modal-sorteio{align-items:stretch}
+#modal-sorteio .modal{max-width:none;height:100dvh;max-height:none;border-radius:0;display:flex;flex-direction:column;justify-content:center;padding:24px 20px calc(28px + env(safe-area-inset-bottom))}
+#modal-sorteio #sr-palco{min-height:42dvh!important;margin:22px 0 16px!important;border-radius:24px!important;border:1.5px solid var(--border)}
+#modal-sorteio #sr-nome{font-size:clamp(44px,14vw,64px)!important;line-height:1.1;margin-top:14px!important}
+#modal-sorteio #sr-rotulo{font-size:16px!important;letter-spacing:.04em;text-transform:uppercase}
+#modal-sorteio #sr-concorrem{justify-content:center}
+#modal-sorteio .modal-title{font-size:20px}
+#modal-sorteio #sr-btn-sortear{padding:18px;font-size:18px;border-radius:14px}
+.tag-btn-solo{height:30px;padding:0 12px;border-radius:8px;border:.5px solid var(--border2);background:transparent;color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;flex-shrink:0}
 .cliente-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;margin-bottom:6px;background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer}
 .cliente-row:active{background:var(--bg2)}
 .lote-card:active,.cliente-card:active,.venda-card:active{background:var(--bg2)}
@@ -252,7 +265,7 @@ label.btn{display:flex}
 <nav class="nav">
   <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
   <button id="tab-pedidos" onclick="marcaSel=null;go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Produtos</button>
-  <button onclick="abrirNovaVenda()" aria-label="Nova venda"><span class="ni"><svg class="icon"><use href="#i-plus"/></svg></span>Lançar</button>
+  <button class="nav-venda" onclick="abrirNovaVenda()" aria-label="Nova venda"><span class="nv-circulo"><svg class="icon"><use href="#i-plus"/></svg></span>Nova venda</button>
   <button id="tab-consorcios" onclick="go('consorcios')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-gift"/></svg></span>Consórcio</button>
   <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
 </nav>
@@ -503,9 +516,9 @@ label.btn{display:flex}
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-lote-detalhe')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="ld-titulo"></div>
-    <div class="info-card" id="ld-info"></div>
+    <div id="ld-info"></div>
     <div id="ld-valor-fornecedor"></div>
-    <div class="info-card" id="ld-stats"></div>
+    <div id="ld-stats"></div>
     <div class="slabel mt16">Vendas deste lote</div>
     <div class="sub-tabs" id="ld-vendas-filtro" style="flex-wrap:wrap"></div>
     <div id="ld-vendas"></div>
@@ -594,8 +607,9 @@ label.btn{display:flex}
 <div class="modal-overlay" id="modal-venda">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-venda')" aria-label="Fechar">✕</button>
+    <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
     <div class="modal-title" id="vd-titulo"></div>
-    <div class="info-card" style="font-size:13px" id="vd-lote"></div>
+    <div class="vc-info" id="vd-lote" style="margin:-8px 0 8px"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <div>
         <div class="slabel">Quantidade</div>
@@ -725,7 +739,7 @@ label.btn{display:flex}
 
 
     <button class="btn btn-primary mt16" onclick="salvarPedido()">💾 Salvar</button>
-    <span id="pd-btn-excluir" style="display:none"></span>
+    <span id="pd-btn-excluir" class="exp-actions" style="display:none;position:absolute;right:52px;top:18px;margin:0"><button class="danger" onclick="excluirPedido()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
   </div>
 </div>
 
@@ -1794,11 +1808,13 @@ function pedidoCardHtml(p, semAcoes, ctx){
     if(saldo>0) botoes.push(`<button class="tag-btn" onclick="abrirRecebiPedido('${p.id}')">💰 Recebi</button>`);
     if(p.status!=='entregue' && (p.compraId||p.brinde)) botoes.push(`<button class="tag-btn" onclick="marcarPedidoEntregue('${p.id}')">📦 Entreguei</button>`);
   }
-  return `<div class="venda-card ${faixa}" onclick="abrirEditarPedido('${p.id}')">
-    <div class="vc-top"><span class="vc-nome">${ctx==='cliente' ? (m?escapeHtml(m.nome):'—') : ctx==='pedido' ? (cli?escapeHtml(cli.nome):'Cliente removida') : (cli?escapeHtml(cli.nome):'Cliente removida')+' · '+(m?escapeHtml(m.nome):'—')}</span>${badge}</div>
-    <div class="vc-info">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)} · ${formatDate(p.data)}${saldo>0&&status!=='pendente'?' · falta '+formatMoney(saldo):''}${chip?' · '+chip:''}</div>
-    ${(()=>{ const pr=proxParcela(p); if(!pr||saldo<=0) return ''; const i=p.parcelas.indexOf(pr)+1, d=diasAte(pr.venc); return '<div class="vc-info" style="color:'+(d<0?'var(--danger)':d<=7?'var(--warn)':'var(--text2)')+'">Parcela '+i+'/'+p.parcelas.length+' · '+formatMoney(pr.valorCents)+' · '+(d<0?'atrasada '+(-d)+'d':formatDate(pr.venc))+'</div>'; })()}
-    <div class="exp-actions" onclick="event.stopPropagation()">${botoes.join('')}<div class="spacer"></div><button onclick="abrirEditarPedido('${p.id}')" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirPedido('${p.id}')" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></div>
+  const btns = (!semAcoes ? botoes.map(b=>b.replace('class="tag-btn"','class="tag-btn-solo"').replace(/onclick="/,'onclick="event.stopPropagation();')).join('') : '') || (status==='pago' ? '<span class="badge badge-pago">Pago</span>' : '');
+  const pr = proxParcela(p); let parc = '';
+  if(pr && saldo>0){ const i2=p.parcelas.indexOf(pr)+1, d2=diasAte(pr.venc); parc = ' · <span style="color:'+(d2<0?'var(--danger)':d2<=7?'var(--warn)':'var(--text2)')+'">parcela '+i2+'/'+p.parcelas.length+' '+(d2<0?'venceu':'vence')+' '+formatDate(pr.venc).slice(0,5)+'</span>'; }
+  const nome = ctx==='cliente' ? (m?escapeHtml(m.nome):'—') : (cli?escapeHtml(cli.nome):'Cliente removida')+(ctx==='pedido'?'':' · '+(m?escapeHtml(m.nome):'—'));
+  return `<div class="cliente-row" style="--faixa:${faixa==='st-ok'?'var(--ok)':faixa==='st-warn'?'var(--warn)':'var(--border2)'}" onclick="abrirEditarPedido('${p.id}')">
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)}${saldo>0&&status!=='pendente'?' · falta '+formatMoney(saldo):''}${chip?' · '+chip:''}${parc}</div></div>
+    <div style="display:flex;gap:6px;flex-shrink:0">${btns}</div>
   </div>`;
 }
 // Recebi: abre o pagamento já com o saldo e a data de hoje (um toque para confirmar)
@@ -1956,7 +1972,7 @@ function renderPagamentosPedido(){
   const pagamentos = pagamentosDaVenda(p.id).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('pd-lista-pagamentos').innerHTML = pagamentos.length
     ? pagamentos.map(x=>`<div class="pagamento-item"><span>${formatDate(x.data)}${x.forma?(' · '+x.forma):''}</span><span>${formatMoney(x.valorCents)}</span><button class="tr" onclick="excluirPagamento('${x.id}')">✕</button></div>`).join('')
-    : '<div class="empty-sm">Nenhum pagamento registrado</div>';
+    : '';
 }
 // Margem % e custo se calculam um a partir do outro (a partir do valor da venda).
 function recalcularCustoPedido(){
@@ -2342,8 +2358,8 @@ function renderConsorcioDetalhe(){
     const atrasos = mesesEmAtraso(c,p.id);
     const ganhou = sorteadas.find(s=>s.participanteId===p.id);
     const status = pg ? `pagou em ${formatDate(pg.data)}` : (venc < hojeISO() ? '<span style="color:var(--danger)">atrasada</span>' : 'vence em '+formatDate(venc));
-    return `<div class="pagamento-item"><span style="flex:1;cursor:pointer" onclick="abrirOpcoesParticipante('${p.id}')"><b>${escapeHtml(nomeParticipante(c,p.id))}</b>${ganhou?` <span class="badge badge-pago">🏆 mês ${ganhou.mes}</span>`:''}<br><span style="font-size:11px;color:var(--text2)">${status}${atrasos.length && !pg?` · atraso: mês ${atrasos.join(', ')}`:''}</span></span>
-      <button class="btn btn-sm" style="width:auto;${pill(pg)}" onclick="alternarMensalidade('${p.id}')">${pg?'✓ Pago':'○ A pagar'}</button></div>`;
+    return `<div class="pagamento-item"><span style="flex:1;cursor:pointer" onclick="abrirOpcoesParticipante('${p.id}')"><b>${escapeHtml(nomeParticipante(c,p.id))}</b>${ganhou?` <span class="badge badge-pago">🏆 mês ${ganhou.mes}</span>`:''}${pg?'<span style="display:none">':'<br><span style="font-size:11px;color:var(--text2)">'}${status}${atrasos.length && !pg?` · atraso: mês ${atrasos.join(', ')}`:''}</span></span>
+      <button class="btn btn-sm" style="width:auto;padding:5px 12px;font-size:12.5px;${pill(pg)}" onclick="alternarMensalidade('${p.id}')">${pg?'✓ Pago':'○ A pagar'}</button></div>`;
   };
   document.getElementById('cs-mensalidades').innerHTML = (ativos.length || desist.length)
     ? ativos.map(linhaPart).join('') + desist.map(p=>`<div class="pagamento-item" style="opacity:.55;cursor:pointer" onclick="abrirOpcoesParticipante('${p.id}')"><span><b>${escapeHtml(nomeParticipante(c,p.id))}</b> <span class="badge badge-interno">desistiu</span></span></div>`).join('')
@@ -3244,6 +3260,13 @@ function linhasProduto(d, encerrado){
     + (encerrado ? linhaCard('Pago', formatMoney(d.pago)) + linhaCard('Meu lucro', formatMoney(d.lucro), 'var(--ok)')
                  : linhaCard('A pagar', formatMoney(d.aPagar)) + linhaCard('Meu lucro previsto', formatMoney(d.lucro), 'var(--ok)'));
 }
+function gradeProduto(d, enc, extra){
+  const c = (t,v,cor)=>'<div><small>'+t+'</small><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
+  return '<div class="grade">'+c('Vendido',formatMoney(d.vendido))+c('Recebido',formatMoney(d.recebido))
+    + c('A receber',formatMoney(d.aReceber), d.aReceber>0 ? (enc?'var(--danger)':'var(--warn)') : '')
+    + (enc ? c('Pago',formatMoney(d.pago)) : c('A pagar',formatMoney(d.aPagar)))
+    + c(enc?'Meu lucro':'Lucro previsto',formatMoney(d.lucro),'var(--ok)') + (extra||'<div></div>') + '</div>';
+}
 function dadosLingerie(lotes){
   const soma = f => lotes.reduce((s,l)=>s+f(l.id),0);
   const pago = l => (l.fechamento && l.fechamento.valorPagoFornecedorCents!=null) ? l.fechamento.valorPagoFornecedorCents : valorPagarFornecedorLote(l.id);
@@ -3510,16 +3533,13 @@ function vendaCardHtml(v, ctx){
   const cli = v.clienteId ? cliente(v.clienteId) : null;
   const status = statusPagamentoVenda(v);
   const label = ctx==='cliente' ? 'Morena Lingerie'+(l?' · '+escapeHtml(l.nome):'') : v.tipo==='venda' ? (cli?escapeHtml(cli.nome):'Cliente removido') : (v.tipo==='uso_proprio' ? 'Uso próprio' : 'Presente'+(v.beneficiario?': '+escapeHtml(v.beneficiario):''));
-  const badge = status==='pago' ? '<span class="badge badge-pago">Pago</span>'
-    : status==='parcial' ? '<span class="badge badge-parcial">Parcial</span>'
-    : status==='pendente' ? '<span class="badge badge-pendente">Pendente</span>'
-    : '<span class="badge badge-interno">Interno</span>';
   const marcadores = ((v.fotos&&v.fotos.length)?' 📎':'') + (v.linkProduto?' 🔗':'');
-  const recebi = `<div class="exp-actions" onclick="event.stopPropagation()">${v.tipo==='venda' && saldoVenda(v)>0 ? `<button class="tag-btn" onclick="abrirRecebiVenda('${v.id}')">💰 Recebi</button>` : ''}<div class="spacer"></div><button onclick="abrirDetalheVenda('${v.id}')" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirVenda('${v.id}')" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></div>`;
-  return `<div class="venda-card" onclick="abrirDetalheVenda('${v.id}')">
-    <div class="vc-top"><span class="vc-nome">${label}${marcadores}</span>${badge}</div>
-    <div class="vc-info">${v.quantidadePecas} peça(s) · ${formatMoney(v.valorTotalCents)} · ${formatDate(v.data)}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}</div>
-    ${recebi}
+  const pend = v.tipo==='venda' && saldoVenda(v)>0;
+  const dir = pend ? `<button class="tag-btn-solo" onclick="event.stopPropagation();abrirRecebiVenda('${v.id}')">Recebi</button>`
+    : status==='pago' ? '<span class="badge badge-pago">Pago</span>' : v.tipo!=='venda' ? '<span class="badge badge-interno">Interno</span>' : '';
+  return `<div class="cliente-row" onclick="abrirDetalheVenda('${v.id}')">
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${v.quantidadePecas} peça(s) · ${formatMoney(v.valorTotalCents)} · ${formatDate(v.data).slice(0,5)}${status==='parcial'?' · parcial':''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}</div></div>
+    ${dir}
   </div>`;
 }
 const STATUS_VENDAS = [
@@ -3594,7 +3614,7 @@ function abrirDetalheVenda(id){
   const l = lote(v.loteId);
   const cli = v.clienteId ? cliente(v.clienteId) : null;
   document.getElementById('vd-titulo').textContent = v.tipo==='venda' ? (cli?cli.nome:'Cliente removido') : (v.tipo==='uso_proprio'?'Uso próprio':'Presente');
-  document.getElementById('vd-lote').textContent = 'Lote: ' + (l?l.nome:'—');
+  document.getElementById('vd-lote').textContent = l?l.nome:'';
   document.getElementById('vd-qtd').value = v.quantidadePecas;
   document.getElementById('vd-data').value = v.data;
   document.getElementById('vd-obs').value = v.observacoes || '';
@@ -3606,7 +3626,7 @@ function abrirDetalheVenda(id){
         ? `<div class="thumb"><img src="${f.data}" alt=""><span class="tn">${escapeHtml(f.name)}</span></div>`
         : `<div class="thumb"><span class="ti">🖼️</span><a class="tn" href="${escapeHtml(f.driveLink)}" target="_blank">${escapeHtml(f.name)}</a></div>`
       ).join('')
-    : '<div class="empty-sm">Nenhuma foto anexada</div>';
+    : '';
   document.getElementById('vd-link-area').innerHTML = v.linkProduto
     ? `<a class="btn btn-ghost mt8" href="${escapeHtml(v.linkProduto)}" target="_blank">🔗 Ver produto no site do fornecedor</a>`
     : '';
@@ -3619,7 +3639,7 @@ function abrirDetalheVenda(id){
   const pagamentos = pagamentosDaVenda(v.id).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('vd-lista-pagamentos').innerHTML = pagamentos.length
     ? pagamentos.map(p=>`<div class="pagamento-item"><span>${formatDate(p.data)}${p.forma?(' · '+p.forma):''}</span><span>${formatMoney(p.valorCents)}</span><button class="tr" onclick="excluirPagamento('${p.id}')">✕</button></div>`).join('')
-    : '<div class="empty-sm">Nenhum pagamento registrado</div>';
+    : '';
   openModal('modal-venda');
 }
 function salvarEdicaoVenda(){
@@ -3779,12 +3799,9 @@ function abrirDetalheLote(id){
 
   document.getElementById('ld-titulo').textContent = 'Morena Lingerie · '+l.nome;
   const enc = l.status==='fechado';
-  document.getElementById('ld-info').innerHTML = `
-    <div class="vc-info" style="margin:0">Recebido em ${formatDate(l.dataRecebimento)}${l.dataDevolucao?' · Devolução prevista '+formatDate(l.dataDevolucao):''}</div>
-    <div class="vc-info" style="margin:2px 0 0">${l.quantidadeTotalPecas} peças · comissão ${l.comissaoPercentual}%${l.fornecedor?' · '+escapeHtml(l.fornecedor):''}</div>`;
+  document.getElementById('ld-info').outerHTML = '<div id="ld-info" class="vc-info" style="margin:0 0 10px">'+(l.dataDevolucao?'Devolução '+formatDate(l.dataDevolucao)+' · ':'')+l.quantidadeTotalPecas+' peças · comissão '+l.comissaoPercentual+'%</div>';
   document.getElementById('ld-valor-fornecedor').innerHTML = '';
-  document.getElementById('ld-stats').innerHTML = linhasProduto(dadosLingerie([l]), enc)
-    + `<div class="vc-info" style="margin-top:6px">Vendidas ${vendidas} · Uso próprio ${usoProprio} · Presente ${presente} · Em estoque ${restante}${custoInterno>0?' · Repasse uso próprio/presente '+formatMoney(custoInterno):''}</div>`;
+  document.getElementById('ld-stats').outerHTML = '<div id="ld-stats">'+gradeProduto(dadosLingerie([l]), enc, '<div><small>Em estoque</small><b>'+restante+' peças</b></div>')+'<div class="vc-info" style="margin:-2px 0 0">Vendidas '+vendidas+(usoProprio?' · Uso próprio '+usoProprio:'')+(presente?' · Presente '+presente:'')+(custoInterno>0?' · Repasse '+formatMoney(custoInterno):'')+'</div></div>';
 
   const areaFechamento = document.getElementById('ld-fechamento-area');
   areaFechamento.innerHTML = (l.status==='fechado' && l.fechamento)
