@@ -213,6 +213,19 @@ label.btn{display:flex}
 
   <div id="screen-resumo" class="screen active">
     <h2 class="screen-title">Resumo</h2>
+    <div class="slabel">O negócio todo</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Já recebido</div><div class="stat-value" id="rg-recebido">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">A receber</div><div class="stat-value" id="rg-a-receber">R$ 0,00</div></div>
+      <div class="stat-card"><div class="stat-label">A pagar (fornecedor e marcas)</div><div class="stat-value" id="rg-a-pagar">R$ 0,00</div></div>
+      <div class="stat-card" style="background:var(--primary-bg)"><div class="stat-label">Lucro até agora</div><div class="stat-value" id="rg-lucro">R$ 0,00</div></div>
+    </div>
+    <div style="font-size:11px;color:var(--text2);margin:6px 2px 0;line-height:1.4" id="rg-detalhe"></div>
+
+    <div class="slabel" style="margin-top:20px">Atenção agora</div>
+    <div id="rg-atencao"></div>
+
+    <div class="slabel" style="margin-top:24px">Lingerie (consignado)</div>
     <div class="total-bar" style="background:var(--primary-bg)">
       <span>Valor a pagar ao fornecedor (lotes abertos)</span>
       <strong id="res-a-pagar-fornecedor">R$ 0,00</strong>
@@ -2691,6 +2704,54 @@ function renderResumo(){
   document.getElementById('resc-caixa').textContent = formatMoney(cxs.reduce((s,x)=>s+x.resultado,0));
   document.getElementById('resc-atrasadas').textContent = S.consorcios.reduce((s,c)=>s+totalAtrasosConsorcio(c),0);
   document.getElementById('resc-a-entregar').textContent = S.sorteios.filter(x=>!x.entregue).length;
+  renderResumoGeral(lucroBruto - custoInterno, cxs);
+}
+
+// Visão do negócio todo + lista do que precisa de atenção
+function renderResumoGeral(lucroLingerie, cxs){
+  const pedRecebido = S.pedidos.reduce((s,p)=>s+valorPagoPedido(p),0);
+  const pedAReceber = S.pedidos.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
+  const pedLucro = S.pedidos.reduce((s,p)=>s+lucroPedido(p),0);
+  const consArrec = cxs.reduce((s,x)=>s+x.arrecadado,0);
+  const consCaixa = cxs.reduce((s,x)=>s+x.resultado,0);
+  document.getElementById('rg-recebido').textContent = formatMoney(totalRecebidoGeral() + pedRecebido + consArrec);
+  document.getElementById('rg-a-receber').textContent = formatMoney(totalAReceberGeral() + pedAReceber);
+  document.getElementById('rg-a-pagar').textContent = formatMoney(totalAPagarFornecedorGeral() + totalContasAbertas());
+  document.getElementById('rg-lucro').textContent = formatMoney(lucroLingerie + pedLucro + consCaixa);
+  document.getElementById('rg-detalhe').innerHTML =
+    `Lucro = lingerie ${formatMoney(lucroLingerie)} + pedidos de marcas ${formatMoney(pedLucro)} + consórcios ${formatMoney(consCaixa)} (caixa já descontados os prêmios).`;
+
+  const itens = [];
+  const add = (nivel, texto, tela)=>itens.push({nivel, texto, tela});
+  // contas
+  const atrasadas = S.contas.filter(contaAtrasada);
+  if(atrasadas.length) add('danger', `<b>${atrasadas.length} conta(s) atrasada(s)</b> às marcas · ${formatMoney(atrasadas.reduce((s,c)=>s+c.valorCents,0))}`, 'contas');
+  const prox = S.contas.filter(c=>!c.pago && !contaAtrasada(c) && diasAte(c.vencimento)<=7);
+  if(prox.length) add('warn', `<b>${prox.length} conta(s) vencem em até 7 dias</b> · ${formatMoney(prox.reduce((s,c)=>s+c.valorCents,0))}`, 'contas');
+  // consórcios
+  const atrasosCons = S.consorcios.reduce((s,c)=>s+totalAtrasosConsorcio(c),0);
+  if(atrasosCons) add('danger', `<b>${atrasosCons} mensalidade(s) de consórcio em atraso</b>`, 'consorcios');
+  const premiosPend = S.sorteios.filter(x=>!x.entregue).length;
+  if(premiosPend) add('warn', `<b>${premiosPend} prêmio(s) de consórcio</b> a entregar`, 'consorcios');
+  // pedidos de clientes
+  const faltaPedir = S.pedidos.filter(p=>!p.compraId && p.status!=='entregue').length;
+  if(faltaPedir) add('warn', `<b>${faltaPedir} pedido(s) de cliente</b> ainda não pedidos à marca`, 'pedidos');
+  const aEntregar = S.pedidos.filter(p=>p.compraId && p.status!=='entregue').length;
+  if(aEntregar) add('info', `<b>${aEntregar} pedido(s)</b> já pedidos à marca, a entregar à cliente`, 'pedidos');
+  const pedAbertos = S.pedidos.filter(p=>saldoPedido(p)>0 && p.status==='entregue').length;
+  if(pedAbertos) add('warn', `<b>${pedAbertos} pedido(s) entregue(s)</b> ainda não pagos pela cliente`, 'pedidos');
+  // lotes de lingerie perto da devolução
+  S.lotes.filter(l=>l.status==='aberto' && l.dataDevolucao).forEach(l=>{
+    const d = diasAte(l.dataDevolucao);
+    if(d<0) add('danger', `<b>Devolução de ${escapeHtml(l.nome)}</b> venceu há ${-d} dia(s)`, 'lotes');
+    else if(d<=7) add('warn', `<b>Devolução de ${escapeHtml(l.nome)}</b> ${d===0?'é hoje':'em '+d+' dia(s)'}`, 'lotes');
+  });
+  const cor = {danger:'var(--danger)', warn:'#d98a00', info:'var(--text2)'};
+  const ordem = {danger:0, warn:1, info:2};
+  itens.sort((a,b)=>ordem[a.nivel]-ordem[b.nivel]);
+  document.getElementById('rg-atencao').innerHTML = itens.length
+    ? itens.map(i=>`<div class="info-card" style="margin-bottom:6px;border-left:4px solid ${cor[i.nivel]};cursor:pointer;font-size:13px" onclick="go('${i.tela}')">${i.texto}</div>`).join('')
+    : '<div class="empty-sm">✅ Tudo em dia, nada urgente.</div>';
 }
 
 function setTipoVenda(tipo){
