@@ -1818,11 +1818,11 @@ function renderPedidos(){
     const lotesAb = S.lotes.filter(l=>l.status==='aberto');
     const cardLing = `<div class="lote-card" onclick="go('lotes')">
       <div class="vc-top"><span class="vc-nome">Morena Lingerie</span><span class="badge badge-parcial">consignado</span></div>
-      ${linha('Lotes abertos', lotesAb.length)}${linha('Falta receber', formatMoney(lotesAb.reduce((s,l)=>s+aReceberLote(l.id),0)))}${linha('Pagar ao fornecedor', formatMoney(lotesAb.reduce((s,l)=>s+valorPagarFornecedorLote(l.id),0)))}
+      ${linha('Lotes abertos', lotesAb.length)}${linha('A receber', formatMoney(lotesAb.reduce((s,l)=>s+aReceberLote(l.id),0)))}${linha('A pagar ao fornecedor', formatMoney(lotesAb.reduce((s,l)=>s+valorPagarFornecedorLote(l.id),0)))}
     </div>`;
     document.getElementById('marcas-cards').innerHTML = cardLing + lista.map(i=>`<div class="lote-card" onclick="abrirMarca('${i.x.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(i.x.nome)}</span>${(i.falta+i.entregar)?`<span class="badge badge-parcial">${i.falta+i.entregar} em andamento</span>`:''}</div>
-      ${i.ps.length ? linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado').length)+linha('Vendas a entregar', i.entregar+i.falta)+linha('Clientes ainda devem', formatMoney(i.deve)) : '<div class="vc-info">Nenhum pedido ainda</div>'}
+      ${i.ps.length ? linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado').length)+linha('Vendas a entregar', i.entregar+i.falta)+linha('A receber', formatMoney(i.deve))+linha('A pagar à marca', formatMoney(S.contas.filter(c=>!c.pago && c.marcaId===i.x.id).reduce((s,c)=>s+c.valorCents,0))) : '<div class="vc-info">Nenhum pedido ainda</div>'}
     </div>`).join('');
     const atras = S.contas.filter(contaAtrasada).length;
     document.getElementById('marcas-apoio').innerHTML =
@@ -3231,7 +3231,7 @@ function renderResumo(){
     const devTxt = dev===null ? '' : dev<0 ? `devolução venceu há ${-dev} dia(s)` : dev===0 ? 'devolução hoje' : `devolução em ${dev} dia(s)`;
     return `<div class="lote-card" onclick="go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)">
       <div class="vc-top"><span class="vc-nome">Morena Lingerie · ${escapeHtml(l.nome)}</span><span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span></div>
-      ${linha('Vendeu', formatMoney(valorVendidoLote(l.id)))}${linha('Já recebeu', formatMoney(recebidoLote(l.id)))}${linha('Falta receber', formatMoney(aReceberLote(l.id)))}${linha('Pagar ao fornecedor', formatMoney(valorPagarFornecedorLote(l.id)))}${linha('Fica para ela', formatMoney(lucroLote(l.id)),'var(--ok)')}
+      ${linha('Vendido', formatMoney(valorVendidoLote(l.id)))}${linha('Recebido', formatMoney(recebidoLote(l.id)))}${linha('A receber', formatMoney(aReceberLote(l.id)))}${linha('A pagar ao fornecedor', formatMoney(valorPagarFornecedorLote(l.id)))}${linha('Meu lucro', formatMoney(lucroLote(l.id)),'var(--ok)')}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
     </div>`;
   }).join('') : '<div class="vc-info" style="margin-bottom:8px">Morena Lingerie: nenhum lote aberto. Crie um em Produtos › Morena Lingerie.</div>';
@@ -3248,7 +3248,7 @@ function renderResumo(){
     const lucro = ps.filter(p=>(p.data||'').slice(0,4)==String(resumoAno)).reduce((s,p)=>s+lucroPedido(p),0);
     return `<div class="lote-card" onclick="abrirMarca('${m.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)}</span></div>
-      ${linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===m.id && c.status!=='finalizado').length)}${linha('Vendas a entregar', entregar+falta)}${linha('Clientes ainda devem', formatMoney(receber))}${linha('Lucro em '+resumoAno, formatMoney(lucro),'var(--ok)')}
+      ${linha('Pedidos abertos', S.compras.filter(c=>c.marcaId===m.id && c.status!=='finalizado').length)}${linha('Vendas a entregar', entregar+falta)}${linha('A receber', formatMoney(receber))}${linha('A pagar à marca', formatMoney(S.contas.filter(c=>!c.pago && c.marcaId===m.id).reduce((s,c)=>s+c.valorCents,0)))}${linha('Meu lucro em '+resumoAno, formatMoney(lucro),'var(--ok)')}
     </div>`;
   }).join('');
   document.getElementById('rs-marcas').innerHTML = cardsM || '';
