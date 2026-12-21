@@ -523,7 +523,7 @@ label.btn{display:flex}
     </button>
     <form id="form-cliente" onsubmit="event.preventDefault();salvarCliente()">
       <div class="slabel">Nome</div>
-      <input type="text" id="cliente-nome" class="field-input" name="name" autocomplete="name">
+      <input type="text" id="cliente-nome" class="field-input" name="name" autocomplete="name" onpaste="colarContato(event)">
       <div class="slabel" style="margin-top:12px">Telefone (opcional)</div>
       <input type="tel" id="cliente-telefone" class="field-input" name="tel" autocomplete="tel" inputmode="numeric" maxlength="15" placeholder="(11) 91234-5678" oninput="mascaraTelefone(this)" style="font-size:18px;letter-spacing:.5px">
       <div style="font-size:11px;color:var(--text2);margin-top:4px">Só números: DDD + número (ex.: 11 91234-5678)</div>
@@ -3683,6 +3683,23 @@ async function importarContato(){
   }catch(e){
     console.warn('Contact Picker falhou:', e);
   }
+}
+// Colar "Maria Silva +55 11 91234-5678" no campo do nome: separa nome e telefone
+function separarNomeTelefone(texto){
+  const m = texto.match(/\+?\(?\d[\d\s().\-]{8,}\d/);
+  if(!m || soDigitosTel(m[0]).length<10) return null;
+  const nome = texto.replace(m[0],' ').replace(/[:;,()\-–—]+/g,' ').replace(/\s+/g,' ').trim();
+  return { nome, telefone: formatarTelefone(m[0]) };
+}
+function colarContato(ev){
+  const texto = (ev.clipboardData && ev.clipboardData.getData('text')) || '';
+  const r = separarNomeTelefone(texto);
+  if(!r) return; // texto comum: cola normalmente
+  ev.preventDefault();
+  if(r.nome) document.getElementById('cliente-nome').value = r.nome;
+  const tel = document.getElementById('cliente-telefone');
+  if(r.telefone) tel.value = r.telefone;
+  toast('Nome e telefone separados');
 }
 document.addEventListener('DOMContentLoaded', iniciar);
 </script>
