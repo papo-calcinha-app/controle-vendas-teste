@@ -2402,13 +2402,13 @@ function renderConsorcioDetalhe(){
     ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${ativos.map(cartinha).join('')}${desist.map(cartinhaDesist).join('')}</div>`
     : '<div class="empty-sm">Adicione os participantes abaixo</div>';
 
-  // Premiadas: uma linha por sorteio, de todos os meses, todas iguais. Toque na linha para ver/editar o prêmio.
-  const todas = sorteiosDoConsorcio(c).slice().sort((x,y)=>(x.mes-y.mes)||(x.criadoEm-y.criadoEm));
-  document.getElementById('cs-sorteios-titulo').textContent = `Premiadas · ${todas.length} de ${c.participantes.length}`;
+  // Premiada(s) do mês que está aberto, uma linha por sorteio. (As anteriores já aparecem com 🏆 na lista de participantes.)
+  const feitos = sorteiosDoMes(c, mesVisto);
+  const todas = feitos;
+  document.getElementById('cs-sorteios-titulo').textContent = `${c.sorteiosPorMes>1?'Premiadas':'Premiada'} do mês ${mesVisto} · ${feitos.length} de ${c.sorteiosPorMes}`;
   document.getElementById('cs-sorteios').innerHTML = todas.length
     ? todas.map(s=>`<details style="border:1.5px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden">
         <summary style="display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px;cursor:pointer;list-style:none">
-          <span style="flex:none;width:48px;font-size:12px;color:var(--text2)">Mês ${s.mes}</span>
           <b style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🏆 ${escapeHtml(nomeParticipante(c,s.participanteId))}</b>
           <button class="btn btn-sm" style="flex:none;width:auto;padding:5px 12px;font-size:12.5px;${pill(s.entregue)}" onclick="event.stopPropagation();event.preventDefault();alternarEntregaPremio('${s.id}')">${s.entregue?'✓ Entregue':'○ A entregar'}</button>
         </summary>
@@ -2423,8 +2423,7 @@ function renderConsorcioDetalhe(){
           </div>
         </div>
       </details>`).join('')
-    : '<div class="empty-sm">Ninguém sorteada ainda</div>';
-  const feitos = sorteiosDoMes(c, mesVisto);
+    : '';
   const btn = document.getElementById('cs-btn-sortear');
   const eleg = elegiveisSorteio(c).length;
   if(feitos.length >= c.sorteiosPorMes){ btn.style.display='none'; }
