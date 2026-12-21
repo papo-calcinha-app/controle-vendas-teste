@@ -377,6 +377,7 @@ label.btn{display:flex}
         <svg class="icon"><use href="#i-chevron"/></svg>
       </button>
     </div>
+    <div id="vendas-aviso"></div>
     <div id="lista-vendas"></div>
   </div>
 
@@ -3091,16 +3092,18 @@ const STATUS_VENDAS = [
   {v:'interno', label:'Interno'}
 ];
 
+let mostrarVendasEncerradas = false;
+function alternarVendasEncerradas(){ mostrarVendasEncerradas = !mostrarVendasEncerradas; renderVendas(); }
 function renderVendas(){
   // Remove da seleção lotes que não existem mais (ex: excluídos)
   filtroVendasLotes = filtroVendasLotes.filter(id=>S.lotes.some(l=>l.id===id));
 
-  const lotesOrdenados = S.lotes.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+  const lotesOrdenados = S.lotes.slice().sort((a,b)=>(a.status==='fechado')-(b.status==='fechado') || b.criadoEm-a.criadoEm);
   document.getElementById('filtro-lote-lista').innerHTML = lotesOrdenados.length
     ? lotesOrdenados.map(l=>`
       <label class="filtro-item">
         <input type="checkbox" ${filtroVendasLotes.includes(l.id)?'checked':''} onchange="toggleFiltroLote('${l.id}')">
-        <span>${escapeHtml(l.nome)}</span>
+        <span>${escapeHtml(l.nome)}${l.status==='fechado'?' <small style="color:var(--text2)">(encerrado)</small>':''}</span>
       </label>`).join('')
     : '<div class="empty-sm">Nenhum lote cadastrado</div>';
   document.getElementById('filtro-status-lista').innerHTML = STATUS_VENDAS.map(s=>`
@@ -3130,6 +3133,19 @@ function renderVendas(){
 
   let lista = S.vendas.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
   if(filtroVendasLotes.length) lista = lista.filter(v=>filtroVendasLotes.includes(v.loteId));
+  else if(!mostrarVendasEncerradas){
+    // por padrão, vendas de lotes já encerrados ficam guardadas (ocultas)
+    const encerrado = id => { const l = S.lotes.find(x=>x.id===id); return l && l.status==='fechado'; };
+    const ocultas = lista.filter(v=>encerrado(v.loteId)).length;
+    lista = lista.filter(v=>!encerrado(v.loteId));
+    document.getElementById('vendas-aviso').innerHTML = ocultas
+      ? `<div class="info-card" style="margin-bottom:10px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${ocultas} venda(s) de lotes encerrados ocultas</span><button class="btn btn-sm" style="width:auto" onclick="alternarVendasEncerradas()">Mostrar</button></div>` : '';
+  }
+  if(filtroVendasLotes.length || mostrarVendasEncerradas){
+    const temEnc = S.lotes.some(l=>l.status==='fechado');
+    document.getElementById('vendas-aviso').innerHTML = (!filtroVendasLotes.length && temEnc)
+      ? `<div class="info-card" style="margin-bottom:10px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Incluindo lotes encerrados</span><button class="btn btn-sm" style="width:auto" onclick="alternarVendasEncerradas()">Ocultar</button></div>` : '';
+  }
   if(filtroVendasStatus.length) lista = lista.filter(v=>filtroVendasStatus.includes(statusPagamentoVenda(v)));
   document.getElementById('lista-vendas').innerHTML = lista.length ? lista.map(vendaCardHtml).join('') : '<div class="empty">Nenhuma venda encontrada</div>';
 }
