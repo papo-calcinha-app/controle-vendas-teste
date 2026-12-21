@@ -803,6 +803,22 @@ label.btn{display:flex}
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-participante">
+  <div class="modal">
+    <div class="modal-title" id="pp-titulo"></div>
+    <div class="info-card" id="pp-info" style="font-size:13px;line-height:1.5"></div>
+
+    <button class="btn mt16" id="pp-btn-desistiu" onclick="marcarDesistente(true)">🚪 Desistiu do consórcio</button>
+    <div id="pp-desc-desistiu" style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4">Para de cobrar e de entrar nos sorteios. O que ela já pagou continua no caixa.</div>
+    <button class="btn mt16" id="pp-btn-voltou" onclick="marcarDesistente(false)" style="display:none">↩ Voltou ao consórcio</button>
+
+    <button class="btn btn-danger btn-ghost mt16" onclick="removerParticipanteConfirmar()">🗑️ Remover (adicionei por engano)</button>
+    <div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4">Apaga a participante e tudo dela neste consórcio: mensalidades e sorteio.</div>
+
+    <button class="btn btn-ghost mt16" onclick="closeModal('modal-participante')">Fechar</button>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-sorteio">
   <div class="modal" style="text-align:center">
     <div class="modal-title" id="sr-titulo">Sorteio</div>
@@ -1799,6 +1815,8 @@ function mesAtualConsorcio(c){
 function pgtoConsorcio(c, partId, mes){ return S.consorcioPgtos.find(p=>p.consorcioId===c.id && p.participanteId===partId && p.mes===mes); }
 function mesesEmAtraso(c, partId){
   const lista = [];
+  const part = c.participantes.find(x=>x.id===partId);
+  if(part && part.desistiu) return lista;
   for(let m=1;m<=c.duracaoMeses;m++){
     if(vencimentoMes(c,m) < hojeISO() && !pgtoConsorcio(c,partId,m)) lista.push(m);
   }
@@ -1809,15 +1827,20 @@ function sorteiosDoConsorcio(c){ return S.sorteios.filter(s=>s.consorcioId===c.i
 function sorteiosDoMes(c, mes){ return sorteiosDoConsorcio(c).filter(s=>s.mes===mes).sort((a,b)=>a.criadoEm-b.criadoEm); }
 function elegiveisSorteio(c){
   const ganhadores = new Set(sorteiosDoConsorcio(c).map(s=>s.participanteId));
-  return c.participantes.filter(p=>!ganhadores.has(p.id));
+  return c.participantes.filter(p=>!ganhadores.has(p.id) && !p.desistiu);
 }
 function custoPremioCents(c){ return Math.round(c.premioCents * (100 - (c.margemPercentual||0)) / 100); }
 function caixaConsorcio(c){
   const arrecadado = S.consorcioPgtos.filter(p=>p.consorcioId===c.id).reduce((s,p)=>s+p.valorCents,0);
   const sorteados = sorteiosDoConsorcio(c).length;
-  const premiosTotais = Math.min(c.participantes.length, c.sorteiosPorMes*c.duracaoMeses);
+  const ganhadores = new Set(sorteiosDoConsorcio(c).map(s=>s.participanteId));
+  const concorrem = c.participantes.filter(p=>!p.desistiu || ganhadores.has(p.id));
+  const premiosTotais = Math.min(concorrem.length, c.sorteiosPorMes*c.duracaoMeses);
   const custo = custoPremioCents(c);
-  const previstoArrecadar = c.participantes.length * c.mensalidadeCents * c.duracaoMeses;
+  // quem desistiu só conta pelo que já pagou; os demais, pelo consórcio inteiro
+  const desistentes = new Set(c.participantes.filter(p=>p.desistiu).map(p=>p.id));
+  const pagoDesistentes = S.consorcioPgtos.filter(p=>p.consorcioId===c.id && desistentes.has(p.participanteId)).reduce((s,p)=>s+p.valorCents,0);
+  const previstoArrecadar = (c.participantes.length-desistentes.size) * c.mensalidadeCents * c.duracaoMeses + pagoDesistentes;
   return {
     arrecadado, previstoArrecadar, sorteados, premiosTotais,
     entregues: sorteiosDoConsorcio(c).filter(s=>s.entregue).length,
@@ -1833,7 +1856,7 @@ function renderConsorcios(){
     const cx = caixaConsorcio(c), atrasos = totalAtrasosConsorcio(c);
     return `<div class="venda-card" onclick="abrirDetalheConsorcio('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${atrasos?`<span class="badge badge-pendente">${atrasos} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-      <div class="vc-info">${c.participantes.length} participante(s) · mês ${mesAtualConsorcio(c)}/${c.duracaoMeses} · prêmios ${cx.sorteados}/${cx.premiosTotais} · caixa ${formatMoney(cx.resultado)}</div>
+      <div class="vc-info">${c.participantes.filter(p=>!p.desistiu).length} participante(s) · mês ${mesAtualConsorcio(c)}/${c.duracaoMeses} · prêmios ${cx.sorteados}/${cx.premiosTotais} · caixa ${formatMoney(cx.resultado)}</div>
     </div>`;
   }).join('') : '<div class="empty">Nenhum consórcio ainda. Toque em Novo para criar o primeiro.</div>';
 }
@@ -1952,10 +1975,11 @@ function renderConsorcioDetalhe(){
   document.getElementById('cs-mes-titulo').textContent = `Mês ${mesVisto} de ${c.duracaoMeses}`;
   document.getElementById('cs-mes-venc').textContent = 'vence em ' + formatDate(venc);
 
-  const pagos = c.participantes.filter(p=>pgtoConsorcio(c,p.id,mesVisto)).length;
-  document.getElementById('cs-mensalidades').innerHTML = c.participantes.length
-    ? `<div style="font-size:12px;color:var(--text2);margin-bottom:4px">${pagos} de ${c.participantes.length} pagaram este mês</div>` +
-      c.participantes.map(p=>{
+  const ativos = c.participantes.filter(p=>!p.desistiu);
+  const pagos = ativos.filter(p=>pgtoConsorcio(c,p.id,mesVisto)).length;
+  document.getElementById('cs-mensalidades').innerHTML = ativos.length
+    ? `<div style="font-size:12px;color:var(--text2);margin-bottom:4px">${pagos} de ${ativos.length} pagaram este mês</div>` +
+      ativos.map(p=>{
         const pg = pgtoConsorcio(c,p.id,mesVisto);
         const atrasos = mesesEmAtraso(c,p.id);
         const status = pg ? `pagou em ${formatDate(pg.data)}` : (venc < hojeISO() ? '<span style="color:var(--danger)">atrasada</span>' : 'pendente');
@@ -1986,11 +2010,11 @@ function renderConsorcioDetalhe(){
     btn.textContent = eleg===0 ? 'Todos já foram sorteados' : `🎲 Sortear ${feitos.length+1}º prêmio do mês`;
   }
 
-  document.getElementById('cs-part-titulo').textContent = `Participantes (${c.participantes.length})`;
+  document.getElementById('cs-part-titulo').textContent = `Participantes (${c.participantes.filter(p=>!p.desistiu).length})` + (c.participantes.some(p=>p.desistiu) ? ` · ${c.participantes.filter(p=>p.desistiu).length} desistiu` : '');
   document.getElementById('cs-participantes').innerHTML = c.participantes.length
     ? c.participantes.map(p=>{
         const ganhou = sorteiosDoConsorcio(c).find(s=>s.participanteId===p.id);
-        return `<div class="pagamento-item"><span>${escapeHtml(nomeParticipante(c,p.id))}${ganhou?` <span class="badge badge-pago">sorteada mês ${ganhou.mes}</span>`:''}</span><button class="tr" onclick="removerParticipante('${p.id}')">✕</button></div>`;
+        return `<div class="pagamento-item" style="${p.desistiu?'opacity:.55':''}"><span>${escapeHtml(nomeParticipante(c,p.id))}${ganhou?` <span class="badge badge-pago">sorteada mês ${ganhou.mes}</span>`:''}${p.desistiu?' <span class="badge badge-interno">desistiu</span>':''}</span><button class="btn btn-sm btn-ghost" style="width:auto" onclick="abrirOpcoesParticipante('${p.id}')">⋯</button></div>`;
       }).join('')
     : '<div class="empty-sm">Nenhum participante</div>';
   const ja = new Set(c.participantes.map(p=>p.clienteId));
@@ -2010,13 +2034,56 @@ function adicionarParticipante(clienteId){
   renderConsorcioDetalhe();
   renderTelaAtual();
 }
-function removerParticipante(partId){
+// Opções de uma participante: desistiu (mantém o histórico e o caixa) ou
+// remover de vez (para quando foi adicionada por engano).
+let participanteOpcoesId=null;
+function resumoParticipante(c, partId){
+  const pgs = S.consorcioPgtos.filter(p=>p.consorcioId===c.id && p.participanteId===partId);
+  const sorteio = sorteiosDoConsorcio(c).find(s=>s.participanteId===partId);
+  return { pgs, sorteio, total: pgs.reduce((s,p)=>s+p.valorCents,0) };
+}
+function abrirOpcoesParticipante(partId){
   const c = consorcio(consorcioAtualId);
-  const temHist = S.consorcioPgtos.some(p=>p.participanteId===partId) || S.sorteios.some(s=>s.participanteId===partId);
-  if(temHist){ toast('Não dá para remover: já tem pagamentos ou sorteio registrados'); return; }
-  if(!confirm('Remover esta participante do consórcio?')) return;
-  c.participantes = c.participantes.filter(p=>p.id!==partId);
+  const p = c.participantes.find(x=>x.id===partId);
+  participanteOpcoesId = partId;
+  const r = resumoParticipante(c, partId);
+  document.getElementById('pp-titulo').textContent = nomeParticipante(c, partId);
+  document.getElementById('pp-info').innerHTML =
+    `Mensalidades pagas: <b>${r.pgs.length}</b> (${formatMoney(r.total)})<br>` +
+    (r.sorteio ? `Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'entregue':'<b>ainda não entregue</b>'}` : 'Ainda não foi sorteada') +
+    (p.desistiu ? '<br><b>Marcada como desistente</b>' : '');
+  document.getElementById('pp-btn-desistiu').style.display = p.desistiu ? 'none' : 'block';
+  document.getElementById('pp-desc-desistiu').style.display = p.desistiu ? 'none' : 'block';
+  document.getElementById('pp-btn-voltou').style.display = p.desistiu ? 'block' : 'none';
+  openModal('modal-participante');
+}
+function marcarDesistente(sim){
+  const c = consorcio(consorcioAtualId);
+  const p = c.participantes.find(x=>x.id===participanteOpcoesId);
+  p.desistiu = !!sim;
+  p.desistiuEm = sim ? hojeISO() : null;
   salvar();
+  closeModal('modal-participante');
+  toast(sim ? 'Marcada como desistente' : 'Voltou ao consórcio');
+  renderConsorcioDetalhe();
+  renderTelaAtual();
+}
+function removerParticipanteConfirmar(){
+  const c = consorcio(consorcioAtualId);
+  const r = resumoParticipante(c, participanteOpcoesId);
+  let aviso = 'Remover ' + nomeParticipante(c, participanteOpcoesId) + ' do consórcio?';
+  if(r.pgs.length || r.sorteio){
+    aviso += '\n\nIsso apaga também ' + (r.pgs.length ? r.pgs.length+' mensalidade(s) paga(s) ('+formatMoney(r.total)+')' : '') +
+      (r.pgs.length && r.sorteio ? ' e ' : '') + (r.sorteio ? 'o sorteio dela' + (r.sorteio.entregue ? ' (prêmio já entregue)' : '') : '') +
+      ' e o caixa diminui.\nSe ela só desistiu, use "Desistiu do consórcio".';
+  }
+  if(!confirm(aviso)) return;
+  S.consorcioPgtos = S.consorcioPgtos.filter(p=>!(p.consorcioId===c.id && p.participanteId===participanteOpcoesId));
+  S.sorteios = S.sorteios.filter(s=>!(s.consorcioId===c.id && s.participanteId===participanteOpcoesId));
+  c.participantes = c.participantes.filter(p=>p.id!==participanteOpcoesId);
+  salvar();
+  closeModal('modal-participante');
+  toast('Participante removida');
   renderConsorcioDetalhe();
   renderTelaAtual();
 }
