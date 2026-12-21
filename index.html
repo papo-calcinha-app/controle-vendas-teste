@@ -2389,19 +2389,20 @@ function renderConsorcioDetalhe(){
     return `<div class="pagamento-item"><span style="flex:1;cursor:pointer" onclick="abrirOpcoesParticipante('${p.id}')"><b>${escapeHtml(nomeParticipante(c,p.id))}</b>${ganhou?` <span class="badge badge-pago">🏆 mês ${ganhou.mes}</span>`:''}${pg?'<span style="display:none">':'<br><span style="font-size:11px;color:var(--text2)">'}${status}${atrasos.length && !pg?` · atraso: mês ${atrasos.join(', ')}`:''}</span></span>
       <button class="btn btn-sm" style="width:auto;padding:5px 12px;font-size:12.5px;${pill(pg)}" onclick="alternarMensalidade('${p.id}')">${pg?'✓ Pago':'○ A pagar'}</button></div>`;
   };
-  // Grade de cartinhas do mesmo tamanho: bolinha à esquerda marca/desmarca o pagamento, o nome abre a ficha.
+  // Grade de pílulas do mesmo tamanho (2 colunas, nunca passam da tela): o sinal marca/desmarca o pagamento, o nome abre a ficha.
   const cartinha = p=>{
     const pg = pgtoConsorcio(c,p.id,mesVisto), atras = !pg && venc < hojeISO();
     const ganhou = sorteadas.find(s=>s.participanteId===p.id);
+    const cor = pg ? 'var(--ok)' : atras ? 'var(--danger)' : 'var(--text2)';
     const borda = pg ? 'var(--ok)' : atras ? 'var(--danger)' : 'var(--border)';
-    return `<div style="display:flex;align-items:center;gap:8px;height:46px;padding:0 10px 0 6px;border:1.5px solid ${borda};border-radius:10px;${pg?'background:var(--ok-bg)':''}">
-      <button type="button" onclick="alternarMensalidade('${p.id}')" aria-label="${pg?'Desmarcar pagamento':'Marcar como pago'}" style="flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid ${pg?'var(--ok)':'var(--border)'};background:${pg?'var(--ok)':'none'};color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:0">${pg?'✓':''}</button>
-      <span onclick="abrirOpcoesParticipante('${p.id}')" style="flex:1;min-width:0;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${atras?'color:var(--danger)':''}">${escapeHtml(nomeParticipante(c,p.id))}${ganhou?' 🏆':''}</span>
+    return `<div style="display:flex;align-items:center;min-width:0;height:38px;border:1.5px solid ${borda};border-radius:19px;${pg?'background:var(--ok-bg);':''}color:${cor}">
+      <button type="button" onclick="alternarMensalidade('${p.id}')" aria-label="${pg?'Desmarcar pagamento':'Marcar como pago'}" style="flex:none;width:34px;height:100%;border:none;background:none;color:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:0 0 0 4px">${pg?'✓':'○'}</button>
+      <span onclick="abrirOpcoesParticipante('${p.id}')" style="flex:1;min-width:0;cursor:pointer;font-weight:600;font-size:13.5px;padding-right:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${pg?'':'color:var(--text)'}">${escapeHtml(nomeParticipante(c,p.id))}${ganhou?' 🏆':''}</span>
     </div>`;
   };
-  const cartinhaDesist = p=>`<div onclick="abrirOpcoesParticipante('${p.id}')" style="display:flex;align-items:center;height:46px;padding:0 10px;border:1.5px dashed var(--border);border-radius:10px;opacity:.55;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))} · desistiu</div>`;
+  const cartinhaDesist = p=>`<div onclick="abrirOpcoesParticipante('${p.id}')" style="display:flex;align-items:center;min-width:0;height:38px;padding:0 12px;border:1.5px dashed var(--border);border-radius:19px;opacity:.55;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))} · desistiu</div>`;
   document.getElementById('cs-mensalidades').innerHTML = (ativos.length || desist.length)
-    ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${ativos.map(cartinha).join('')}${desist.map(cartinhaDesist).join('')}</div>`
+    ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${ativos.map(cartinha).join('')}${desist.map(cartinhaDesist).join('')}</div>`
     : '<div class="empty-sm">Adicione os participantes abaixo</div>';
 
   const feitos = sorteiosDoMes(c, mesVisto);
