@@ -90,6 +90,13 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .total-bar{background:var(--bg2);border-radius:var(--radius);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .lote-card,.cliente-card,.venda-card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius);padding:13px 15px;margin-bottom:10px;cursor:pointer}
 .lote-card:active,.cliente-card:active,.venda-card:active{background:var(--bg2)}
+.venda-card.st-danger{border-left:4px solid var(--danger)}
+.venda-card.st-warn{border-left:4px solid var(--warn)}
+.venda-card.st-ok{border-left:4px solid var(--ok)}
+.venda-card.st-info{border-left:4px solid #3b82c4}
+.venda-card.st-neutro{border-left:4px solid var(--border2)}
+.card-acoes{display:flex;gap:8px;margin-top:10px}
+.card-acoes .btn{flex:1;width:auto}
 .vc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 .vc-nome{font-weight:600;font-size:14px}
 .vc-info{font-size:13px;color:var(--text2)}
@@ -1697,17 +1704,47 @@ function setDinheiro(id, cents){
   el.value = cents ? formatMoney(cents) : '';
 }
 function getCents(id){ return parseInt(document.getElementById(id).dataset.cents||'0',10); }
-function pedidoCardHtml(p){
+function pedidoCardHtml(p, semAcoes){
   const cli = cliente(p.clienteId), m = marca(p.marcaId);
   const status = statusPagamentoPedido(p);
+  const saldo = saldoPedido(p);
   const badge = status==='pago' ? '<span class="badge badge-pago">Pago</span>'
     : status==='parcial' ? '<span class="badge badge-parcial">Parcial</span>'
     : '<span class="badge badge-pendente">Pendente</span>';
   const chip = p.status==='entregue' ? '' : (p.compraId ? '<span style="color:var(--ok)">já pedido à marca</span>' : '<span style="color:var(--warn)">falta pedir à marca</span>');
-  return `<div class="venda-card" onclick="abrirEditarPedido('${p.id}')">
+  // faixa: verde = tudo resolvido; laranja = falta pedir à marca ou cobrar; azul = aguardando entrega
+  const faixa = (p.status==='entregue' && saldo<=0) ? 'st-ok'
+    : (p.status==='entregue') ? 'st-warn'
+    : p.compraId ? 'st-info' : 'st-warn';
+  const botoes = [];
+  if(!semAcoes){
+    if(saldo>0) botoes.push(`<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();abrirRecebiPedido('${p.id}')">💰 Recebi</button>`);
+    if(p.status!=='entregue' && p.compraId) botoes.push(`<button class="btn btn-sm" onclick="event.stopPropagation();marcarPedidoEntregue('${p.id}')">📦 Entreguei</button>`);
+  }
+  return `<div class="venda-card ${faixa}" onclick="abrirEditarPedido('${p.id}')">
     <div class="vc-top"><span class="vc-nome">${cli?escapeHtml(cli.nome):'Cliente removida'} · ${m?escapeHtml(m.nome):'—'}</span>${badge}</div>
-    <div class="vc-info">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)} · ${formatDate(p.data)}${saldoPedido(p)>0&&status!=='pendente'?' · falta '+formatMoney(saldoPedido(p)):''}${chip?' · '+chip:''}</div>
+    <div class="vc-info">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)} · ${formatDate(p.data)}${saldo>0&&status!=='pendente'?' · falta '+formatMoney(saldo):''}${chip?' · '+chip:''}</div>
+    ${botoes.length?'<div class="card-acoes">'+botoes.join('')+'</div>':''}
   </div>`;
+}
+// Recebi: abre o pagamento já com o saldo e a data de hoje (um toque para confirmar)
+function abrirRecebiPedido(id){
+  const p = pedido(id);
+  document.getElementById('pagamento-venda-id').value = p.id;
+  document.getElementById('pagamento-data').value = hojeISO();
+  const el = document.getElementById('pagamento-valor');
+  const valor = Math.max(0, saldoPedido(p));
+  el.dataset.cents = valor;
+  el.value = formatMoney(valor);
+  document.getElementById('pagamento-forma').value = '';
+  openModal('modal-pagamento');
+}
+function marcarPedidoEntregue(id){
+  const p = pedido(id);
+  p.status = 'entregue';
+  salvar();
+  toast('Pedido marcado como entregue');
+  renderTelaAtual();
 }
 function renderPedidos(){
   const ordena = (a,b)=>b.criadoEm-a.criadoEm;
@@ -2783,7 +2820,9 @@ function contaCardHtml(c){
       : '<span class="badge badge-interno">'+formatDate(c.vencimento).slice(0,5)+'</span>';
   }
   const n = itensDaCompra(c.compraId).length;
-  return `<div class="venda-card" onclick="abrirEditarCompra('${c.compraId}')">
+  const dd = diasAte(c.vencimento);
+  const faixa = c.pago ? 'st-ok' : dd<0 ? 'st-danger' : dd<=7 ? 'st-warn' : 'st-neutro';
+  return `<div class="venda-card ${faixa}" onclick="abrirEditarCompra('${c.compraId}')">
     <div class="vc-top"><span class="vc-nome">${m?escapeHtml(m.nome):'—'} · ${formatMoney(c.valorCents)}</span>${badge}</div>
     <div class="vc-info">${descricaoConta(c)}${n?' · '+n+' cliente(s): '+escapeHtml(nomesClientesCompra(c.compraId)):''}</div>
     <button class="btn btn-sm ${c.pago?'':'btn-primary'} mt8" onclick="event.stopPropagation();alternarContaPaga('${c.id}')">${c.pago?'↩ Desfazer pagamento':'✅ Paguei'}</button>
@@ -3560,7 +3599,7 @@ function abrirDetalheCliente(id){
   const vendas = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
   const pedidosCli = S.pedidos.filter(p=>p.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('cd-lista-vendas').innerHTML = (vendas.length||pedidosCli.length)
-    ? vendas.map(vendaCardHtml).join('') + pedidosCli.map(p=>pedidoCardHtml(p).replace('onclick="abrirEditarPedido','onclick="closeModal(\'modal-cliente-detalhe\',{silent:true});abrirEditarPedido')).join('')
+    ? vendas.map(vendaCardHtml).join('') + pedidosCli.map(p=>pedidoCardHtml(p,true).replace('onclick="abrirEditarPedido','onclick="closeModal(\'modal-cliente-detalhe\',{silent:true});abrirEditarPedido')).join('')
     : '<div class="empty-sm">Nenhuma compra registrada</div>';
   document.getElementById('cd-saldo').textContent = formatMoney(saldoClienteTotal(id));
   // consórcios em que ela participa
