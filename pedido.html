@@ -2644,10 +2644,12 @@ var qrcode = function() {
   $('arq-cam').addEventListener('change', function(){ adicionar(this); });
   $('arq-gal').addEventListener('change', function(){ adicionar(this); });
 
-  function montarTexto(nome, tel, valores){
-    var linhas = ['*Novo pedido*', 'Cliente: ' + nome, 'WhatsApp: ' + tel, '', 'Peças: ' + valores.length];
+  function montarTexto(nome, tel, valores, fotosEnviadas){
+    var total = valores.reduce(function(s,c){ return s+c; },0);
+    var linhas = ['Oi, Natali! 😊 Fiz o meu pedido pelo link.', '', '*Pedido de ' + nome + '*', 'WhatsApp: ' + tel, '', '*Peças*'];
     valores.forEach(function(c,i){ linhas.push((i+1) + ') ' + moeda(c)); });
-    linhas.push('Valor total: ' + moeda(valores.reduce(function(s,c){ return s+c; },0)));
+    linhas.push('', '*Total: ' + moeda(total) + '* (' + valores.length + (valores.length===1 ? ' peça)' : ' peças)'));
+    if(fotosEnviadas) linhas.push('', 'As fotos das etiquetas já foram enviadas pelo link.');
     return linhas.join('\n');
   }
 
@@ -2687,6 +2689,7 @@ var qrcode = function() {
 
     // Com caixa de entrada: manda o pedido e as fotos direto para ela, sem passar pelo WhatsApp.
     if(urlCaixa){
+      texto = montarTexto(nome, tel, valores, true); ultimoTexto = texto;
       btn.textContent = 'Enviando…';
       var lerFoto = function(f){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = no; r.readAsDataURL(f); }); };
       // Para o envio, cada foto vai em 1280px (a leitura do preço já foi feita no tamanho maior): sobe mais rápido.
@@ -2696,9 +2699,7 @@ var qrcode = function() {
         if(!j || !j.ok) throw new Error('recusado');
         lembrarCliente(nome, tel);
         var comPix = !!(pixCfg && cents>0);
-        var msgFim = comPix
-          ? 'Pronto, recebi o seu pedido e as fotos! Falta só um passo: toque em "Enviar pedido no WhatsApp" e depois em enviar lá. Depois volte aqui para pagar por Pix.'
-          : numero
+        var msgFim = numero
           ? 'Pronto, recebi o seu pedido e as fotos! Falta só um passo: toque em "Enviar pedido no WhatsApp" e depois em enviar lá.'
           : 'Pronto, recebi o seu pedido e as fotos! Para mudar algo, fale comigo pelo WhatsApp.';
         concluir(msgFim);
@@ -2706,7 +2707,7 @@ var qrcode = function() {
         // Guarda a tela final: se a cliente voltar do WhatsApp e a página recarregar, ela vê de novo o Pix.
         try{ sessionStorage.setItem('pedido_feito', JSON.stringify({t:Date.now(), cents:cents, msg:msgFim, comPix:comPix, texto:texto})); }catch(e){}
         // Sempre leva a cliente para a conversa com o resumo pronto (só falta tocar em enviar).
-        if(numero) setTimeout(function(){ location.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(texto + '\n(Fotos já enviadas pelo link)'); }, comPix ? 2500 : 900);
+        if(numero) setTimeout(function(){ location.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(texto); }, comPix ? 2500 : 900);
       }).catch(function(){
         btn.disabled = false; btn.textContent = 'Enviar pedido';
         erro.textContent = 'Não consegui enviar. Veja a internet e toque em enviar de novo.';
