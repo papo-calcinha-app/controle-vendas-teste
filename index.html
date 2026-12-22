@@ -6429,6 +6429,7 @@ function addVenda(){
     id:uid(), loteId, tipo:tipoAtual, clienteId, beneficiario, data,
     quantidadePecas:qtd, valorTotalCents:valorCents, observacoes:obs,
     fotos: fotosAtuais.slice(), linkProduto: linkProdutoAtual,
+    origemPedidoId: pedidoRecebidoAtual || null,   // pedido do link que originou esta venda (evita lançar duas vezes)
     criadoEm:Date.now()
   });
   salvar();
@@ -6490,7 +6491,16 @@ async function caixaAtualizar(forcar){
   if(!caixaCfg() || caixaBusy) return;
   if(!forcar && Date.now()-caixaUltima < 60000) return;
   caixaBusy = true; caixaUltima = Date.now();
-  try{ caixaLista = (await caixaChamar({acao:'listar'})).pedidos || []; caixaErro = ''; }
+  try{
+    caixaLista = (await caixaChamar({acao:'listar'})).pedidos || []; caixaErro = '';
+    // Pedido que já virou venda (o aviso ao Google tinha falhado): tira da caixa e arquiva como aceito.
+    const jaLancados = new Set(S.vendas.map(v=>v.origemPedidoId).filter(Boolean));
+    const repetidos = caixaLista.filter(p=>jaLancados.has(p.id));
+    if(repetidos.length){
+      caixaLista = caixaLista.filter(p=>!jaLancados.has(p.id));
+      repetidos.forEach(p=>caixaChamar({acao:'aceitar', id:p.id}).catch(()=>{}));
+    }
+  }
   catch(e){ caixaErro = e.message==='senha' ? 'Senha errada' : 'Sem conexão'; }
   caixaBusy = false;
   renderCaixaCard();
@@ -6619,6 +6629,7 @@ function zoomFotoCaixa(id,i){
 }
 async function aceitarRecebido(id){
   const p = (caixaLista||[]).find(x=>x.id===id); if(!p || caixaBusy) return;
+  if(S.vendas.some(v=>v.origemPedidoId===id)){ toast('Esse pedido já foi lançado'); caixaLista = caixaLista.filter(x=>x.id!==id); caixaChamar({acao:'aceitar', id}).catch(()=>{}); renderCaixaModal(); renderCaixaCard(); return; }
   if(!S.lotes.some(l=>l.status==='aberto')){ toast('Cadastre um lote aberto em Produtos antes de aceitar'); return; }
   caixaBusy = true; toast('Buscando as fotos…');
   const fotos = [];
