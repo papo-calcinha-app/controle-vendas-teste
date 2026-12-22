@@ -219,14 +219,18 @@ label.btn{display:flex}
 
 #ld-titulo,#cd-titulo,#cp-titulo,#vd-titulo,#pd-titulo{font-size:22px;line-height:1.2;margin:2px 0 12px}
 #cd-telefone-area a.btn{text-decoration:none;font-weight:600}
-/* Lançar venda: mesmo espaço entre todos os blocos, campos lado a lado alinhados */
+/* Lançar venda: tamanhos e espaços iguais aos do Lançar do Reembolso */
+#screen-lancar .screen-title{font-size:19px;letter-spacing:-.2px;margin-bottom:16px}
 #screen-lancar .slabel{margin:20px 0 8px!important}
-#lancar-form>.slabel:first-child{margin-top:4px!important}
-#screen-lancar .valor-grande{margin-top:0;height:60px;box-sizing:border-box;padding:0 12px!important}
-#screen-lancar .field-input,#screen-lancar .field-select{height:50px;box-sizing:border-box}
-#screen-lancar textarea.field-input{height:auto}
-#screen-lancar details.mais>summary{margin-top:20px}
-#screen-lancar .tipo-btn{padding:12px 6px}
+#lancar-form>.slabel:first-child{margin-top:8px!important}
+#screen-lancar .field-input,#screen-lancar .field-select{height:auto;padding:11px 13px;font-size:15px}
+#screen-lancar .valor-grande{margin-top:0;height:auto;padding:14px!important;font-size:28px!important}
+#screen-lancar details.mais>summary{margin-top:20px;padding:11px 13px}
+#screen-lancar .tipo-grid{margin:8px 0 4px}
+#screen-lancar .tipo-btn{flex-direction:row;justify-content:center;gap:5px;padding:11px 4px;font-size:13.5px;white-space:nowrap}
+#screen-lancar .tipo-btn .icon{width:16px;height:16px}
+#screen-lancar .drop{padding:18px 16px}
+#screen-lancar .btn{padding:13px;font-size:15px}
 /* Formulários em janela (vendas, pagamento, cliente...): mesmo ritmo de espaço e campos da mesma altura */
 .modal .slabel{margin:18px 0 6px!important}
 .modal .modal-title+.slabel,.modal .modal-title+div>.slabel:first-child{margin-top:0!important}
@@ -447,8 +451,8 @@ label.btn{display:flex}
   <div id="screen-lancar" class="screen">
     <h2 class="screen-title">Lançar venda</h2>
     <div class="tipo-grid" style="grid-template-columns:1fr 1fr;margin-bottom:4px">
-      <button type="button" class="tipo-btn sel" style="flex-direction:row;justify-content:center;gap:8px;font-size:14px">Lingerie</button>
-      <button type="button" class="tipo-btn" style="flex-direction:row;justify-content:center;gap:8px;font-size:14px" onclick="abrirOutroProduto()">Outro produto</button>
+      <button type="button" class="tipo-btn sel" >Lingerie</button>
+      <button type="button" class="tipo-btn" onclick="abrirOutroProduto()">Outro produto</button>
     </div>
     <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
       Nenhum lote aberto. Cadastre um lote em <b>Produtos › Morena Lingerie</b> antes de lançar vendas.
