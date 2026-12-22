@@ -62,7 +62,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   <label for="nome">Seu nome</label>
   <input id="nome" autocomplete="name" placeholder="Como você se chama">
   <label for="tel">Seu WhatsApp</label>
-  <input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678">
+  <input id="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678">
 
   <h2>Suas peças</h2>
   <div class="aviso" style="margin-top:0">Tire a foto da etiqueta de cada peça. O valor é lido da foto: <b>confira</b> e corrija se precisar.</div>
@@ -108,7 +108,11 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
 
   // Máscara do telefone: (11) 91234-5678
   $('tel').addEventListener('input', function(){
-    var d = this.value.replace(/\D/g,'').slice(0,11), s = d;
+    var d = this.value.replace(/\D/g,'');
+    // Número colado ou sugerido com o código do país (+55) ou zero na frente: tira, para não cortar o final.
+    if(d.length>11 && d.indexOf('55')===0) d = d.slice(2);
+    if(d.length>11 && d.charAt(0)==='0') d = d.slice(1);
+    d = d.slice(0,11); var s = d;
     if(d.length>2) s = '('+d.slice(0,2)+') '+d.slice(2);
     if(d.length>7) s = '('+d.slice(0,2)+') '+d.slice(2, d.length>10?7:6)+'-'+d.slice(d.length>10?7:6);
     this.value = s;
