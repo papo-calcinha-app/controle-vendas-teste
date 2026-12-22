@@ -325,6 +325,13 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .vz{color:var(--azul)}
 .vfalta{color:var(--danger);font-weight:600;white-space:nowrap}
 .vz-n{white-space:nowrap}
+.caixa-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin:0 0 10px;border-radius:12px;background:var(--primary-bg);color:var(--primary);font-weight:600;font-size:14.5px;cursor:pointer}
+.caixa-lk{font-size:12.5px;color:var(--text2);text-align:center;padding:2px 0 10px;cursor:pointer}
+.cx-item{background:var(--bg2);border-radius:12px;padding:12px;margin-bottom:10px}
+.cx-nome{font-weight:600;font-size:15px}
+.cx-info{font-size:13px;color:var(--text2);margin-top:2px;line-height:1.4}
+.cx-acoes{display:flex;gap:8px;margin-top:10px}
+.cx-acoes .btn{padding:10px}
 </style>
 </head>
 <body>
@@ -574,6 +581,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 
   <div id="screen-vendas" class="screen">
     <div class="tela-topo"><h2 class="screen-title" style="margin-bottom:0">Vendas</h2></div>
+    <div id="caixa-card"></div>
     <input type="search" id="busca-vendas" class="field-input busca-campo" placeholder="Buscar por cliente" autocomplete="off" oninput="renderListaVendas()">
     <div id="vendas-filtros"></div>
     <div id="vendas-lista"></div>
@@ -772,6 +780,14 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   </div>
 
 </div>
+</div>
+
+<div class="modal-overlay" id="modal-caixa">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-caixa')" aria-label="Fechar">✕</button>
+    <div class="modal-title">Pedidos recebidos</div>
+    <div id="caixa-corpo"></div>
+  </div>
 </div>
 
 <div class="modal-overlay" id="modal-lote">
@@ -3751,6 +3767,7 @@ function escolherPedidoNovaVenda(marcaId, compraId){
 }
 
 function go(tela){
+  if(tela!=='lancar' && pedidoRecebidoAtual){ pedidoRecebidoAtual = null; fotosAtuais = []; }
   esconderTodasPaginas();
   if(PAI_TELA[tela]){ if(telaAtual!==tela && !navPop){ pilhaVolta.push(telaAtual); history.pushState({tela:tela},''); } }
   else if(telaAtual!==tela){ pilhaVolta.length = 0; }
@@ -3786,7 +3803,7 @@ function renderTela(tela){
   if(tela==='consorcio') renderConsorcioDetalhe();
   if(tela==='lotes') renderLotes();
   if(tela==='clientes') renderClientes();
-  if(tela==='vendas') renderListaVendas();
+  if(tela==='vendas'){ renderCaixaCard(); caixaAtualizar(false); renderListaVendas(); }
 }
 
 // Linhas iguais em TODO cartão de produto (lingerie ou marca): mesmas palavras, mesmo significado
@@ -4090,6 +4107,7 @@ function addVenda(){
   });
   salvar();
   toast('Lançamento adicionado');
+  const veioDaCaixa = !!pedidoRecebidoAtual;
 
   document.getElementById('lancar-qtd').value='';
   document.getElementById('lancar-obs').value='';
@@ -4099,6 +4117,7 @@ function addVenda(){
   renderFotosAtuais('lancar');
   limparLinkProduto('lancar');
   renderLancar();
+  if(veioDaCaixa) concluirRecebido();
 }
 
 function vendaCardHtml(v, ctx){
@@ -4125,6 +4144,148 @@ const STATUS_VENDAS = [
 // Vendas: primeiro ela escolhe o lote; depois vê só as vendas dele.
 let vendasEscolhendo = false;
 function escolherLoteVendas(id){ filtroVendasLotes = id ? [id] : []; vendasEscolhendo = !id; renderVendas(); window.scrollTo(0,0); }
+// ─── PEDIDOS RECEBIDOS PELO LINK DAS CLIENTES ───────────────────
+// As clientes preenchem pedido.html; um recebedor (Apps Script no Google dela) guarda o pedido e as fotos.
+// Aqui o app lê essa caixa e, ao "Aceitar", abre o Lançar venda já preenchido.
+let caixaLista = null, caixaErro = '', caixaBusy = false, caixaUltima = 0, pedidoRecebidoAtual = null, caixaEditando = false;
+function caixaCfg(){ const c = S.caixaEntrada; return c && c.codigo && c.senha ? c : null; }
+function caixaUrl(){ const c = caixaCfg(); if(!c) return ''; return /^https?:/.test(c.codigo) ? c.codigo : 'https://script.google.com/macros/s/'+c.codigo+'/exec'; }
+async function caixaChamar(p){
+  const u = new URL(caixaUrl());
+  Object.keys(p).forEach(k=>u.searchParams.set(k,p[k]));
+  u.searchParams.set('senha', caixaCfg().senha);
+  const r = await fetch(u.toString());
+  const j = await r.json();
+  if(!j || !j.ok) throw new Error((j && j.erro) || 'falha');
+  return j;
+}
+async function caixaAtualizar(forcar){
+  if(!caixaCfg() || caixaBusy) return;
+  if(!forcar && Date.now()-caixaUltima < 60000) return;
+  caixaBusy = true; caixaUltima = Date.now();
+  try{ caixaLista = (await caixaChamar({acao:'listar'})).pedidos || []; caixaErro = ''; }
+  catch(e){ caixaErro = e.message==='senha' ? 'Senha errada' : 'Sem conexão'; }
+  caixaBusy = false;
+  renderCaixaCard();
+  if(document.getElementById('modal-caixa').classList.contains('open')) renderCaixaModal();
+}
+function renderCaixaCard(){
+  const el = document.getElementById('caixa-card'); if(!el) return;
+  if(!caixaCfg()){ el.innerHTML = '<div class="caixa-lk" onclick="abrirCaixa()">Pedidos pelo link das clientes ›</div>'; return; }
+  const n = caixaLista ? caixaLista.length : 0;
+  if(n>0) el.innerHTML = '<div class="caixa-card" onclick="abrirCaixa()"><span>📥 '+n+(n===1?' pedido novo':' pedidos novos')+'</span><span>Ver ›</span></div>';
+  else el.innerHTML = '<div class="caixa-lk" onclick="abrirCaixa()">'+(caixaErro ? escapeHtml(caixaErro)+' · ' : 'Nenhum pedido novo · ')+'Pedidos pelo link ›</div>';
+}
+function abrirCaixa(){
+  caixaEditando = !caixaCfg();
+  renderCaixaModal();
+  openModal('modal-caixa');
+  if(caixaCfg()) caixaAtualizar(true);
+}
+function linkDasClientes(){
+  const c = caixaCfg(); if(!c) return '';
+  let w = (c.whats||'').replace(/\D/g,''); if(w && w.length<=11) w = '55'+w;
+  const base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'pedido.html';
+  const cod = /^https?:/.test(c.codigo) ? '&u='+encodeURIComponent(c.codigo) : '&s='+encodeURIComponent(c.codigo);
+  return base + '?w=' + w + cod;
+}
+function renderCaixaModal(){
+  const el = document.getElementById('caixa-corpo');
+  const c = S.caixaEntrada || {};
+  if(caixaEditando){
+    el.innerHTML = `
+      <div class="cx-info" style="margin-bottom:10px">Cole aqui o código do recebedor (o guia mostra como criar) e a senha que você escolheu nele.</div>
+      <div class="slabel">Código do recebedor</div>
+      <input type="text" id="cx-codigo" class="field-input" autocomplete="off" value="${escapeHtml(c.codigo||'')}">
+      <div class="slabel mt8">Senha</div>
+      <input type="text" id="cx-senha" class="field-input" autocomplete="off" value="${escapeHtml(c.senha||'')}">
+      <div class="slabel mt8">WhatsApp dela (para a cliente falar com ela)</div>
+      <input type="tel" id="cx-whats" class="field-input" inputmode="tel" placeholder="(11) 91234-5678" value="${escapeHtml(c.whats||'')}">
+      <button class="btn btn-primary mt16" onclick="salvarCaixaCfg()">Salvar</button>
+      ${caixaCfg() ? '<button class="btn btn-ghost mt8" onclick="desligarCaixa()">Desligar pedidos pelo link</button>' : ''}`;
+    return;
+  }
+  const lista = caixaLista || [];
+  const itens = lista.map(p=>{
+    const cli = S.clientes.find(x=>chaveTelefone(x.telefone)===chaveTelefone(p.telefone));
+    return `<div class="cx-item">
+      <div class="cx-nome">${escapeHtml(p.nome)}</div>
+      <div class="cx-info">${escapeHtml(formatarTelefone(p.telefone))} · ${p.pecas} peça(s) · <b>${formatMoney(p.valorCents)}</b></div>
+      <div class="cx-info">${cli ? 'Já é cliente: '+escapeHtml(cli.nome) : 'Cliente nova (será cadastrada)'} · ${p.fotos.length} foto(s)</div>
+      <div class="cx-acoes">
+        <button class="btn btn-primary" onclick="aceitarRecebido('${p.id}')">Aceitar</button>
+        <button class="btn btn-ghost" style="flex:0 0 auto;width:auto" onclick="descartarRecebido('${p.id}')">Descartar</button>
+      </div></div>`;
+  }).join('');
+  const aviso = caixaErro ? `<div class="alert a-warn">${escapeHtml(caixaErro)}. Confira a senha ou a internet.</div>` : '';
+  el.innerHTML = aviso + (itens || (caixaLista===null ? '<div class="cx-info">Carregando…</div>' : '<div class="cx-info" style="text-align:center;padding:14px 0">Nenhum pedido novo.</div>')) + `
+    <div class="slabel" style="margin:16px 0 6px">Link para as clientes</div>
+    <div class="cx-info" style="word-break:break-all;user-select:all">${escapeHtml(linkDasClientes())}</div>
+    <div class="cx-acoes"><button class="btn" onclick="copiarLinkClientes()">Copiar link</button>
+    <button class="btn btn-ghost" style="flex:0 0 auto;width:auto" onclick="caixaEditando=true;renderCaixaModal()">Ajustes</button></div>`;
+}
+function salvarCaixaCfg(){
+  let cod = document.getElementById('cx-codigo').value.trim();
+  const m = cod.match(/\/macros\/s\/([A-Za-z0-9_-]+)\/exec/);
+  if(m) cod = m[1]; // colou o endereço inteiro: guarda só o código
+  const senha = document.getElementById('cx-senha').value.trim();
+  const whats = document.getElementById('cx-whats').value.trim();
+  if(!cod || !senha){ toast('Preencha o código e a senha'); return; }
+  if(whats && !telefoneValido(whats)){ toast('WhatsApp incompleto: DDD + número'); return; }
+  S.caixaEntrada = { codigo:cod, senha, whats: whats ? formatarTelefone(whats) : '' };
+  salvar(); caixaEditando = false; caixaLista = null; caixaErro = '';
+  renderCaixaModal(); renderCaixaCard(); caixaAtualizar(true);
+}
+function desligarCaixa(){
+  if(!confirm('Desligar os pedidos pelo link? Os pedidos que já estão na caixa continuam guardados no Google dela.')) return;
+  delete S.caixaEntrada; salvar(); caixaLista = null; caixaEditando = false;
+  closeModal('modal-caixa'); renderCaixaCard();
+}
+function copiarLinkClientes(){
+  const l = linkDasClientes();
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(()=>toast('Link copiado'), ()=>prompt('Copie o link:', l));
+  else prompt('Copie o link:', l);
+}
+async function aceitarRecebido(id){
+  const p = (caixaLista||[]).find(x=>x.id===id); if(!p || caixaBusy) return;
+  if(!S.lotes.some(l=>l.status==='aberto')){ toast('Cadastre um lote aberto em Produtos antes de aceitar'); return; }
+  caixaBusy = true; toast('Buscando as fotos…');
+  const fotos = [];
+  try{
+    for(let i=0;i<p.fotos.length;i++){
+      const j = await caixaChamar({acao:'foto', id:p.fotos[i]});
+      fotos.push({ name:'etiqueta-'+(i+1)+'.jpg', type:'image/jpeg', data:j.data, driveId:null, driveLink:null });
+    }
+  }catch(e){ caixaBusy = false; toast('Não consegui buscar as fotos. Tente de novo.'); return; }
+  caixaBusy = false;
+  // cliente: acha pelo telefone; se não existe, cadastra
+  let cli = S.clientes.find(x=>chaveTelefone(x.telefone)===chaveTelefone(p.telefone));
+  if(!cli){ cli = { id:uid(), criadoEm:Date.now(), nome:p.nome, telefone:formatarTelefone(p.telefone), observacoes:'' }; S.clientes.push(cli); salvar(); }
+  closeModal('modal-caixa');
+  go('lancar'); setTipoVenda('venda');
+  document.getElementById('lancar-cliente-select').value = cli.id;
+  document.getElementById('lancar-qtd').value = p.pecas;
+  const v = document.getElementById('lancar-valor'); v.value = String(p.valorCents); mascaraValor(v);
+  document.getElementById('lancar-obs').value = 'Pedido pelo link';
+  fotosAtuais = fotos; renderFotosAtuais('lancar');
+  const mais = document.querySelector('#lancar-form details.mais'); if(mais) mais.open = true;
+  pedidoRecebidoAtual = id;
+  window.scrollTo(0,0);
+  toast('Confira o lote e toque em lançar');
+}
+function concluirRecebido(){
+  const id = pedidoRecebidoAtual; pedidoRecebidoAtual = null;
+  if(!id) return;
+  caixaLista = (caixaLista||[]).filter(x=>x.id!==id);
+  caixaChamar({acao:'aceitar', id}).catch(()=>{ toast('Lançado, mas não consegui avisar a caixa. Descarte o pedido lá.'); });
+  go('vendas');
+}
+async function descartarRecebido(id){
+  if(!confirm('Descartar este pedido? Ele sai da caixa (as fotos ficam guardadas numa pasta no Google dela).')) return;
+  try{ await caixaChamar({acao:'descartar', id}); caixaLista = (caixaLista||[]).filter(x=>x.id!==id); renderCaixaModal(); renderCaixaCard(); }
+  catch(e){ toast('Não consegui descartar. Tente de novo.'); }
+}
+
 function renderVendas(){
   filtroVendasLotes = filtroVendasLotes.filter(id=>S.lotes.some(l=>l.id===id));
   const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);

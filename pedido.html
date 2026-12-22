@@ -72,7 +72,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
 
   <div class="erro" id="erro" role="alert"></div>
   <button class="btn" type="button" id="enviar">Enviar pedido</button>
-  <div class="aviso">Ao enviar, o WhatsApp abre com o seu pedido pronto. <b>Escolha a conversa e toque em enviar</b> para chegar até ela. Depois de enviado, não dá para alterar por aqui: é só avisar pelo WhatsApp.</div>
+  <div class="aviso" id="aviso-fim">Ao enviar, o WhatsApp abre com o seu pedido pronto. <b>Escolha a conversa e toque em enviar</b> para chegar até ela. Depois de enviado, não dá para alterar por aqui: é só avisar pelo WhatsApp.</div>
 </div>
 
 <div id="feito" class="ok" hidden>
@@ -80,7 +80,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   <div id="feito-txt">Se o WhatsApp abriu, confirme o envio lá. Para mudar algo no pedido, fale com ela pelo WhatsApp.</div>
 </div>
 <div id="feito-acoes" hidden>
-  <button class="btn sec" type="button" id="reabrir">Abrir o WhatsApp de novo</button>
+  <button class="btn sec" type="button" id="reabrir">Falar com ela no WhatsApp</button>
 </div>
 
 </main>
@@ -89,6 +89,10 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   // O número dela vem no link (?w=5511912345678), nunca fica escrito aqui.
   var params = new URLSearchParams(location.search);
   var numero = (params.get('w')||'').replace(/\D/g,'');
+  // Caixa de entrada: o código do recebedor vem no link (?s=...). Sem ele, o envio é só pelo WhatsApp.
+  var codigo = (params.get('s')||'').trim();
+  var urlCaixa = /^[A-Za-z0-9_-]{20,}$/.test(codigo) ? 'https://script.google.com/macros/s/' + codigo + '/exec' : '';
+  if(!urlCaixa && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && params.get('u')) urlCaixa = params.get('u'); // só para testes locais
 
   var $ = function(id){ return document.getElementById(id); };
   var ultimoTexto = '';
@@ -163,7 +167,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   function concluir(msg){
     $('form').hidden = true;
     $('feito').hidden = false;
-    $('feito-acoes').hidden = false;
+    if($('feito-acoes')) $('feito-acoes').hidden = false;
     if(msg) $('feito-txt').textContent = msg;
     window.scrollTo(0,0);
   }
@@ -176,7 +180,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     var cents = parseInt(v.dataset.c||'0',10);
     var pecas = parseInt($('pecas').value||'0',10);
     var arquivos = fotos.map(function(f){ return f.file; });
-    if(!numero){ erro.textContent = 'Este link está incompleto. Peça um link novo para ela.'; return; }
+    if(!numero && !urlCaixa){ erro.textContent = 'Este link está incompleto. Peça um link novo para ela.'; return; }
     if(!nome){ erro.textContent = 'Escreva o seu nome.'; $('nome').focus(); return; }
     if(digitos.length<10){ erro.textContent = 'Escreva o seu WhatsApp com DDD.'; $('tel').focus(); return; }
     if(cents<=0){ erro.textContent = 'Preencha o valor total do pedido.'; v.focus(); return; }
@@ -186,6 +190,22 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     var texto = montarTexto(nome, tel, cents, pecas);
     ultimoTexto = texto;
     var btn = $('enviar'); btn.disabled = true;
+
+    // Com caixa de entrada: manda o pedido e as fotos direto para ela, sem passar pelo WhatsApp.
+    if(urlCaixa){
+      btn.textContent = 'Enviando…';
+      var lerFoto = function(f){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = no; r.readAsDataURL(f); }); };
+      Promise.all(arquivos.map(lerFoto)).then(function(fs){
+        return fetch(urlCaixa, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ nome:nome, telefone:digitos, pecas:pecas, valorCents:cents, fotos:fs }) });
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(!j || !j.ok) throw new Error('recusado');
+        concluir('Pronto! Ela já recebeu o seu pedido e as fotos. Para mudar algo, fale com ela pelo WhatsApp.');
+      }).catch(function(){
+        btn.disabled = false; btn.textContent = 'Enviar pedido';
+        erro.textContent = 'Não consegui enviar. Veja a internet e toque em enviar de novo.';
+      });
+      return;
+    }
 
     // Usa o "compartilhar" do celular, que deixa anexar tudo de uma vez.
     if(navigator.canShare && navigator.canShare({files: arquivos})){
@@ -203,9 +223,11 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     concluir('O WhatsApp abriu com o texto do pedido. Anexe as fotos das etiquetas na conversa e toque em enviar.');
   });
 
-  $('reabrir').addEventListener('click', function(){ if(numero && ultimoTexto) abrirWhats(ultimoTexto); });
+  $('reabrir').addEventListener('click', function(){ if(numero) abrirWhats(ultimoTexto || 'Oi! Fiz um pedido pelo link.'); });
 
-  if(!numero) $('erro').textContent = 'Este link está incompleto (falta o número dela).';
+  if(urlCaixa) $('aviso-fim').textContent = 'Ao enviar, o seu pedido e as fotos chegam direto até ela. Depois de enviado, não dá para alterar por aqui: é só avisar pelo WhatsApp.';
+  if(!numero && !urlCaixa) $('erro').textContent = 'Este link está incompleto.';
+  if(!numero) $('feito-acoes').remove();
 })();
 </script>
 </body>

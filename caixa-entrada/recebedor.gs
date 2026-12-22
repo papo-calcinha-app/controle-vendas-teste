@@ -1,0 +1,105 @@
+/**
+ * RECEBEDOR DE PEDIDOS (Google Apps Script)
+ * Recebe os pedidos que as clientes mandam pela página pedido.html e guarda
+ * no Google Drive de quem instalou. O app lê esta caixa e mostra "Pedidos recebidos".
+ *
+ * ANTES DE PUBLICAR: troque a SENHA abaixo por uma que só você e o app saibam.
+ */
+const SENHA = 'TROQUE-ESTA-SENHA';
+
+const NOME_PASTA = 'Pedidos recebidos (link)';
+const MAX_FOTOS = 30;
+const MAX_BYTES = 40 * 1024 * 1024;
+
+function pasta_() {
+  const it = DriveApp.getFoldersByName(NOME_PASTA);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(NOME_PASTA);
+}
+function sub_(nome) {
+  const p = pasta_();
+  const it = p.getFoldersByName(nome);
+  return it.hasNext() ? it.next() : p.createFolder(nome);
+}
+function resp_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// A cliente envia o pedido (a página não tem senha: só grava, nunca lê).
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) return resp_({ ok: false, erro: 'vazio' });
+    if (e.postData.contents.length > MAX_BYTES) return resp_({ ok: false, erro: 'grande' });
+    const d = JSON.parse(e.postData.contents);
+    const nome = String(d.nome || '').trim().slice(0, 80);
+    const telefone = String(d.telefone || '').replace(/\D/g, '').slice(0, 13);
+    const pecas = Math.round(Number(d.pecas));
+    const valorCents = Math.round(Number(d.valorCents));
+    const fotos = Array.isArray(d.fotos) ? d.fotos : [];
+    if (!nome || telefone.length < 10 || !(pecas > 0 && pecas < 1000) || !(valorCents > 0 && valorCents < 100000000) ||
+        fotos.length < 1 || fotos.length > MAX_FOTOS) {
+      return resp_({ ok: false, erro: 'dados' });
+    }
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const p = pasta_();
+      const id = Utilities.formatDate(new Date(), 'GMT', 'yyyyMMdd-HHmmss') + '-' + Utilities.getUuid().slice(0, 6);
+      const ids = fotos.map(function (b64, i) {
+        const base = String(b64).replace(/^data:image\/\w+;base64,/, '');
+        const blob = Utilities.newBlob(Utilities.base64Decode(base), 'image/jpeg', id + '-' + (i + 1) + '.jpg');
+        return p.createFile(blob).getId();
+      });
+      const meta = { id: id, criadoEm: Date.now(), nome: nome, telefone: telefone, pecas: pecas, valorCents: valorCents, fotos: ids };
+      p.createFile(id + '.json', JSON.stringify(meta), MimeType.PLAIN_TEXT);
+      return resp_({ ok: true, id: id });
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (err) {
+    return resp_({ ok: false, erro: 'falha' });
+  }
+}
+
+// O app lê a caixa (precisa da senha).
+function doGet(e) {
+  const q = (e && e.parameter) || {};
+  if (q.senha !== SENHA) return resp_({ ok: false, erro: 'senha' });
+  try {
+    const acao = q.acao || 'listar';
+    const p = pasta_();
+    if (acao === 'listar') {
+      const lista = [];
+      const it = p.getFiles();
+      while (it.hasNext()) {
+        const f = it.next();
+        if (f.getName().slice(-5) !== '.json') continue;
+        try { lista.push(JSON.parse(f.getBlob().getDataAsString())); } catch (x) {}
+      }
+      lista.sort(function (a, b) { return a.criadoEm - b.criadoEm; });
+      return resp_({ ok: true, pedidos: lista });
+    }
+    if (acao === 'foto') {
+      const f = DriveApp.getFileById(String(q.id));
+      const pais = f.getParents();
+      let dentro = false;
+      while (pais.hasNext()) { if (pais.next().getId() === p.getId()) dentro = true; }
+      if (!dentro) return resp_({ ok: false, erro: 'foto' });
+      const b64 = Utilities.base64Encode(f.getBlob().getBytes());
+      return resp_({ ok: true, data: 'data:image/jpeg;base64,' + b64 });
+    }
+    if (acao === 'aceitar' || acao === 'descartar') {
+      const id = String(q.id || '');
+      if (!/^[\w-]+$/.test(id)) return resp_({ ok: false, erro: 'id' });
+      const destino = sub_(acao === 'aceitar' ? 'Aceitos' : 'Descartados');
+      const it = p.getFiles();
+      while (it.hasNext()) {
+        const f = it.next();
+        if (f.getName().indexOf(id) === 0) f.moveTo(destino);
+      }
+      return resp_({ ok: true });
+    }
+    return resp_({ ok: false, erro: 'acao' });
+  } catch (err) {
+    return resp_({ ok: false, erro: 'falha' });
+  }
+}
