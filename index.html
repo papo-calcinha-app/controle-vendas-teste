@@ -7178,6 +7178,16 @@ function confirmarPagamento(){
   if(!valorCents || valorCents<=0){ toast('Informe o valor pago'); return; }
   const data = document.getElementById('pagamento-data').value || hojeISO();
   const forma = document.getElementById('pagamento-forma').value;
+  // aviso: valor maior do que falta pagar (ex.: o mesmo pagamento lançado duas vezes)
+  const alvo = S.vendas.find(x=>x.id===vendaId) ? S.vendas.find(x=>x.id===vendaId).valorTotalCents : (pedido(vendaId)||{}).valorVendaCents;
+  if(alvo!=null){
+    const falta = alvo - valorPagoVenda(vendaId);
+    if(valorCents > falta){
+      const msg = falta>0 ? 'Falta pagar '+formatMoney(falta)+' nesta compra e você está registrando '+formatMoney(valorCents)+'. Registrar mesmo assim?'
+                          : 'Esta compra já está paga. Registrar mais '+formatMoney(valorCents)+' mesmo assim?';
+      if(!confirm(msg)) return;
+    }
+  }
   const novoPgId = uid();
   S.pagamentos.push({ id:novoPgId, vendaId, data, valorCents, forma, criadoEm:Date.now() });
   const pedPg = pedido(vendaId);
