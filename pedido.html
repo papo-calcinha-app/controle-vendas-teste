@@ -31,6 +31,14 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
 .ok{background:var(--ok-bg);color:var(--ok);border-radius:14px;padding:20px 16px;text-align:center}
 .ok b{display:block;font-size:18px;margin-bottom:6px}
 .sec{background:none;border:1.3px solid var(--border);color:var(--text);margin-top:12px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.drop{border:1.5px dashed var(--primary);border-radius:12px;padding:12px;text-align:center;cursor:pointer;color:var(--primary);font-size:14px;font-weight:600;background:none;font-family:inherit}
+.drop:active{background:var(--bg2)}
+.drop svg{width:28px;height:28px;display:block;margin:0 auto 4px}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--bg2)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:4px;right:4px;width:24px;height:24px;border:none;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:1;padding:0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -52,8 +60,14 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   </div>
 
   <h2>Fotos das etiquetas</h2>
-  <div class="aviso" style="margin-top:0">Tire foto da etiqueta de cada peça. Pode escolher várias de uma vez.</div>
-  <input id="arq" type="file" accept="image/*" multiple style="margin-top:8px">
+  <div class="aviso" style="margin-top:0">Tire foto da etiqueta de cada peça. Toque em Câmera quantas vezes precisar, ou escolha várias da Galeria.</div>
+  <div class="dois">
+    <button type="button" class="drop" id="b-cam"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-1.6A1.5 1.5 0 0 1 9.8 4.6h4.4a1.5 1.5 0 0 1 1.3.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Câmera</button>
+    <button type="button" class="drop" id="b-gal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4.5 3 3 2-2L19 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Galeria</button>
+  </div>
+  <input id="arq-cam" type="file" accept="image/*" capture="environment" hidden>
+  <input id="arq-gal" type="file" accept="image/*" multiple hidden>
+  <div class="thumbs" id="thumbs"></div>
   <div class="fotos" id="fotos"></div>
 
   <div class="erro" id="erro" role="alert"></div>
@@ -94,10 +108,47 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     if(d.length>7) s = '('+d.slice(0,2)+') '+d.slice(2, d.length>10?7:6)+'-'+d.slice(d.length>10?7:6);
     this.value = s;
   });
-  $('arq').addEventListener('change', function(){
-    var n = this.files.length;
-    $('fotos').textContent = n ? (n + (n===1?' foto escolhida':' fotos escolhidas')) : '';
-  });
+  // Fotos: cada uma é reduzida (lado maior 1600px, JPEG) para não pesar no WhatsApp.
+  var fotos = [];
+  function reduzir(file){
+    return new Promise(function(ok, falha){
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){
+        var w = img.naturalWidth, h = img.naturalHeight, max = 1600;
+        if(Math.max(w,h) > max){ var e = max/Math.max(w,h); w = Math.round(w*e); h = Math.round(h*e); }
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(b){
+          if(!b) return falha();
+          ok(new File([b], 'etiqueta-' + (fotos.length+1) + '-' + Date.now() + '.jpg', {type:'image/jpeg'}));
+        }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); falha(); };
+      img.src = url;
+    });
+  }
+  function mostrarFotos(){
+    var t = $('thumbs'); t.innerHTML = '';
+    fotos.forEach(function(f, i){
+      var d = document.createElement('div'); d.className = 'th';
+      var im = document.createElement('img'); im.src = f.url; im.alt = '';
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label','Remover foto'); b.textContent = '✕';
+      b.addEventListener('click', function(){ URL.revokeObjectURL(f.url); fotos.splice(i,1); mostrarFotos(); });
+      d.appendChild(im); d.appendChild(b); t.appendChild(d);
+    });
+    $('fotos').textContent = fotos.length ? (fotos.length + (fotos.length===1?' foto':' fotos')) : '';
+  }
+  function adicionar(input){
+    var lista = [].slice.call(input.files); input.value = '';
+    lista.reduce(function(p, file){
+      return p.then(function(){ return reduzir(file).then(function(f){ fotos.push({file:f, url:URL.createObjectURL(f)}); }); }).catch(function(){ $('erro').textContent = 'Não consegui carregar uma das fotos.'; });
+    }, Promise.resolve()).then(mostrarFotos);
+  }
+  $('b-cam').addEventListener('click', function(){ $('arq-cam').click(); });
+  $('b-gal').addEventListener('click', function(){ $('arq-gal').click(); });
+  $('arq-cam').addEventListener('change', function(){ adicionar(this); });
+  $('arq-gal').addEventListener('change', function(){ adicionar(this); });
 
   function montarTexto(nome, tel, cents, pecas){
     return ['*Novo pedido*', 'Cliente: ' + nome, 'WhatsApp: ' + tel, '',
@@ -124,7 +175,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     var digitos = tel.replace(/\D/g,'');
     var cents = parseInt(v.dataset.c||'0',10);
     var pecas = parseInt($('pecas').value||'0',10);
-    var arquivos = [].slice.call($('arq').files);
+    var arquivos = fotos.map(function(f){ return f.file; });
     if(!numero){ erro.textContent = 'Este link está incompleto. Peça um link novo para ela.'; return; }
     if(!nome){ erro.textContent = 'Escreva o seu nome.'; $('nome').focus(); return; }
     if(digitos.length<10){ erro.textContent = 'Escreva o seu WhatsApp com DDD.'; $('tel').focus(); return; }
