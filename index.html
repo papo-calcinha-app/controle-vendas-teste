@@ -465,10 +465,6 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <div id="marcas-apoio"></div>
     </div>
     <div id="marcas-detalhe" style="display:none">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <span></span>
-        <span class="exp-actions" style="margin:0"><button type="button" onclick="abrirEditarProduto(marcaSel)" title="Editar produto" aria-label="Editar produto"><svg class="icon"><use href="#i-pencil"/></svg></button><button type="button" class="danger" onclick="excluirProduto(marcaSel)" title="Excluir produto" aria-label="Excluir produto"><svg class="icon"><use href="#i-trash"/></svg></button></span>
-      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
         <h2 class="screen-title" style="margin-bottom:0" id="marca-titulo"></h2>
         <button class="btn btn-primary" onclick="abrirNovaCompra(marcaSel)" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo pedido</button>
@@ -2165,6 +2161,7 @@ function renderPedidos(){
       const ab = S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado' && !c.consorcioId).length;
       return `<div class="lote-card" onclick="abrirMarca('${i.x.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(i.x.nome)}</span>${ab?`<span class="badge badge-parcial">${ab===1?'1 pedido aberto':ab+' pedidos abertos'}</span>`:'<span style="color:var(--text2)">›</span>'}</div>
+      ${acoesCard('produto', i.x.id, {principal:''})}
     </div>`; }).join('');
     const atras = S.contas.filter(contaAtrasada).length;
     document.getElementById('marcas-apoio').innerHTML =
@@ -3741,7 +3738,7 @@ function cardConsorcio(c){
 // Linha de ações do cartão (igual ao app de reembolso): ação principal com texto à esquerda, ícones à direita
 function acoesCard(tipo, id, opts){
   opts = opts || {};
-  const fn = {lote:'acaoLote', compra:'acaoCompra', consorcio:'acaoConsorcio', cliente:'acaoCliente'}[tipo];
+  const fn = {lote:'acaoLote', compra:'acaoCompra', consorcio:'acaoConsorcio', cliente:'acaoCliente', produto:'acaoProduto'}[tipo];
   const ic = n => '<svg class="icon"><use href="#'+n+'"/></svg>';
   const principal = opts.principal !== undefined ? opts.principal
     : opts.enc ? '<button class="tag-btn" onclick="'+fn+'(\''+id+'\',\'principal\')" title="Reabrir">'+ic('i-unlock')+'Reabrir</button>'
@@ -3749,6 +3746,10 @@ function acoesCard(tipo, id, opts){
   return '<div class="exp-actions" onclick="event.stopPropagation()">'+principal+'<div class="spacer"></div>'
     + '<button onclick="'+fn+'(\''+id+'\',\'editar\')" title="Editar" aria-label="Editar">'+ic('i-pencil')+'</button>'
     + '<button class="danger" onclick="'+fn+'(\''+id+'\',\'excluir\')" title="Excluir" aria-label="Excluir">'+ic('i-trash')+'</button></div>';
+}
+function acaoProduto(id, a){
+  if(a==='editar') abrirEditarProduto(id);
+  else if(a==='excluir') excluirProduto(id);
 }
 function acaoLote(id, a){
   loteDetalheId = id;
