@@ -6525,7 +6525,13 @@ function linkDasClientes(){
   let w = (c.whats||'').replace(/\D/g,''); if(w && w.length<=11) w = '55'+w;
   const base = location.origin + location.pathname.replace(/[^/]*$/,'') + 'pedido.html';
   const cod = /^https?:/.test(c.codigo) ? '&u='+encodeURIComponent(c.codigo) : '&s='+encodeURIComponent(c.codigo);
-  return base + '?w=' + w + cod;
+  // Pix para quem paga à vista: a chave vai no link (a chave Pix não é segredo, quem paga vê o nome e a chave).
+  let px = '';
+  if(S.pix && S.pix.chave){
+    const j = JSON.stringify({k:S.pix.chave, n:S.pix.nome||'', c:S.pix.cidade||''});
+    px = '&px=' + btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  return base + '?w=' + w + cod + px;
 }
 function renderCaixaModal(){
   const el = document.getElementById('caixa-corpo');
@@ -6840,6 +6846,7 @@ function renderPix(){
   el.innerHTML = `<div style="text-align:center;font-size:22px;font-weight:700;margin:4px 0 10px">${pixCents>0?formatMoney(pixCents):'Qualquer valor'}</div>
     <div style="display:flex;justify-content:center;background:#fff;border-radius:12px;padding:10px">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div>
     <button class="btn btn-primary mt16" onclick="copiarPix()">Copiar código Pix</button>
+    ${pixTelefoneCliente() ? '<button class="btn btn-ghost mt8" onclick="enviarPixWhats()">Enviar para a cliente no WhatsApp</button>' : ''}
     <div class="aviso-peq" style="font-size:12px;color:var(--text2);margin-top:10px;text-align:center">Para ${escapeHtml(c.nome||'')} · <a href="#" onclick="pixEditando=true;renderPix();return false">Ajustes</a></div>`;
   const svg = el.querySelector('svg'); if(svg){ svg.style.width='220px'; svg.style.height='220px'; }
 }
@@ -6861,6 +6868,19 @@ function salvarPix(){
   if(!nome){ toast('Escreva o nome de quem recebe'); return; }
   S.pix = { chave: /@/.test(chave) ? chave.toLowerCase() : chave, nome, cidade };
   salvar(); pixEditando = false; renderPix();
+}
+function pixTelefoneCliente(){
+  const v = S.vendas.find(x=>x.id===vendaDetalheId); const c = v && v.clienteId ? cliente(v.clienteId) : null;
+  let d = c ? String(c.telefone||'').replace(/\D/g,'') : '';
+  if(d.length<10) return '';
+  return d.length<=11 ? '55'+d : d;
+}
+function enviarPixWhats(){
+  const tel = pixTelefoneCliente(); if(!tel) return;
+  const v = S.vendas.find(x=>x.id===vendaDetalheId), c = cliente(v.clienteId), cfg = S.pix || {};
+  const primeiro = String(c.nome||'').trim().split(/\s+/)[0];
+  const texto = 'Olá' + (primeiro ? ', ' + primeiro : '') + '! Segue o Pix para pagamento' + (pixCents>0 ? ' de ' + formatMoney(pixCents) : '') + (cfg.nome ? ' (para ' + cfg.nome + ')' : '') + '.\n\nPara pagar: copie o código abaixo e cole em Pix > Copia e Cola, no app do seu banco:\n' + pixCodigo;
+  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(texto), '_blank');
 }
 function copiarPix(){
   const ok = ()=>toast('Código Pix copiado');
