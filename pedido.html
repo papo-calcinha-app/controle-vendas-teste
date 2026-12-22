@@ -150,8 +150,11 @@ header{padding-top:clamp(12px,2vh,22px);padding-bottom:clamp(12px,2vh,20px)}
   <b>Pedido enviado ✓</b>
   <div id="feito-txt">Se o WhatsApp abriu, confirme o envio lá. Para mudar algo no pedido, fale comigo pelo WhatsApp.</div>
 </div>
+<div id="feito-acoes" hidden style="margin-bottom:14px">
+  <button class="btn" type="button" id="reabrir" style="margin-top:0">Enviar pedido no WhatsApp</button>
+</div>
 <div id="pix-box" class="ok" hidden style="text-align:center">
-  <b>Vai pagar à vista? Pague por Pix</b>
+  <b>Pague por Pix</b>
   <div id="pix-valor" style="font-size:22px;font-weight:700;margin:8px 0"></div>
   <button class="btn" type="button" id="pix-copiar" style="margin-top:12px">Copiar código Pix</button>
   <div style="font-size:13px;margin-top:8px;opacity:.85">Abra o app do seu banco, escolha Pix e <strong>Pix Copia e Cola</strong>.</div>
@@ -159,8 +162,8 @@ header{padding-top:clamp(12px,2vh,22px);padding-bottom:clamp(12px,2vh,20px)}
   <div id="pix-qr" hidden style="display:flex;justify-content:center;background:#fff;border-radius:12px;padding:10px;margin-top:8px"></div>
   <div id="pix-para" style="font-size:12px;margin-top:8px;opacity:.8"></div>
 </div>
-<div id="feito-acoes" hidden>
-  <button class="btn sec" type="button" id="reabrir">Falar comigo no WhatsApp</button>
+<div id="novo-acoes" hidden>
+  <button class="btn sec" type="button" id="novo">Fazer outro pedido</button>
 </div>
 
 </main>
@@ -2657,6 +2660,7 @@ var qrcode = function() {
     $('form').hidden = true;
     $('feito').hidden = false;
     if($('feito-acoes')) $('feito-acoes').hidden = false;
+    $('novo-acoes').hidden = false;
     if(msg) $('feito-txt').textContent = msg;
     window.scrollTo(0,0);
   }
@@ -2693,14 +2697,14 @@ var qrcode = function() {
         lembrarCliente(nome, tel);
         var comPix = !!(pixCfg && cents>0);
         var msgFim = comPix
-          ? 'Pronto, recebi o seu pedido e as fotos! Vou abrir o WhatsApp: toque em enviar lá para me confirmar o pedido. Depois volte aqui para pagar por Pix, se for à vista.'
+          ? 'Pronto, recebi o seu pedido e as fotos! Falta só um passo: toque em "Enviar pedido no WhatsApp" e depois em enviar lá. Depois volte aqui para pagar por Pix.'
           : numero
-          ? 'Pronto, recebi o seu pedido e as fotos! Abrindo o WhatsApp: toque em enviar lá para me confirmar o pedido. Se não abrir, toque no botão abaixo.'
+          ? 'Pronto, recebi o seu pedido e as fotos! Falta só um passo: toque em "Enviar pedido no WhatsApp" e depois em enviar lá.'
           : 'Pronto, recebi o seu pedido e as fotos! Para mudar algo, fale comigo pelo WhatsApp.';
         concluir(msgFim);
         if(comPix) mostrarPix(cents);
         // Guarda a tela final: se a cliente voltar do WhatsApp e a página recarregar, ela vê de novo o Pix.
-        try{ sessionStorage.setItem('pedido_feito', JSON.stringify({t:Date.now(), cents:cents, msg:msgFim, comPix:comPix})); }catch(e){}
+        try{ sessionStorage.setItem('pedido_feito', JSON.stringify({t:Date.now(), cents:cents, msg:msgFim, comPix:comPix, texto:texto})); }catch(e){}
         // Sempre leva a cliente para a conversa com o resumo pronto (só falta tocar em enviar).
         if(numero) setTimeout(function(){ location.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(texto + '\n(Fotos já enviadas pelo link)'); }, comPix ? 2500 : 900);
       }).catch(function(){
@@ -2726,6 +2730,7 @@ var qrcode = function() {
     concluir('O WhatsApp abriu com o texto do pedido. Anexe as fotos das etiquetas na conversa e toque em enviar.');
   });
 
+  $('novo').addEventListener('click', function(){ try{ sessionStorage.removeItem('pedido_feito'); }catch(e){} location.reload(); });
   $('reabrir').addEventListener('click', function(){ if(numero) abrirWhats(ultimoTexto || 'Oi! Fiz um pedido pelo link.'); });
 
   if(urlCaixa) $('aviso-fim').textContent = 'Ao enviar, o seu pedido e as fotos chegam direto até mim. Depois de enviado, não dá para alterar por aqui: é só me avisar pelo WhatsApp.';
@@ -2736,9 +2741,7 @@ var qrcode = function() {
     if(feito && Date.now()-feito.t < 6*3600*1000){
       concluir(feito.msg);
       if(feito.comPix) mostrarPix(feito.cents);
-      var novo = document.createElement('button'); novo.type = 'button'; novo.className = 'btn sec'; novo.textContent = 'Fazer outro pedido';
-      novo.addEventListener('click', function(){ try{ sessionStorage.removeItem('pedido_feito'); }catch(e){} location.reload(); });
-      $('feito-acoes').appendChild(novo);
+      if(feito.texto) ultimoTexto = feito.texto;
     }
   }catch(e){}
   if(!numero) $('feito-acoes').remove();
