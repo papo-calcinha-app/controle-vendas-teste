@@ -1106,12 +1106,9 @@ label.btn{display:flex}
     <span style="position:absolute;top:0;right:0;width:40px;height:40px;border-top:4px solid #fff;border-right:4px solid #fff;border-radius:0 12px 0 0"></span>
     <span style="position:absolute;bottom:0;left:0;width:40px;height:40px;border-bottom:4px solid #fff;border-left:4px solid #fff;border-radius:0 0 0 12px"></span>
   </div>
-  <p style="position:absolute;bottom:216px;color:#fff;font-size:14px;text-align:center;padding:0 32px;opacity:.85">Se não focar sozinho, toque na tela sobre o QR ou use um dos botões abaixo</p>
-  <button class="qr-cancel" onclick="abrirCameraNativa()" style="position:absolute;bottom:156px;background:#34c759;color:#fff">🎯 Usar app de câmera do celular</button>
-  <button class="qr-cancel" id="qr-capture-btn" onclick="capturarFotoQR()" style="position:absolute;bottom:96px;background:#0a84ff;color:#fff">📸 Focar e capturar foto</button>
+  <p style="position:absolute;bottom:216px;color:#fff;font-size:14px;text-align:center;padding:0 32px;opacity:.85">Se não focar sozinho, toque na tela sobre o QR</p>
   <button class="qr-cancel" onclick="pararQR()" style="position:absolute;bottom:36px">✕ Cancelar</button>
 </div>
-<input type="file" id="qr-file-camera" accept="image/*" capture="environment" style="display:none" onchange="lerQRDeArquivo(event)" />
 
 <div class="modal-overlay" id="qr-confirm-modal">
   <div class="modal">
@@ -1123,8 +1120,30 @@ label.btn{display:flex}
   </div>
 </div>
 
-<script src="https://unpkg.com/@zxing/library@latest/umd/index.min.js"></script>
 <script>
+// ─── LEITOR DE QR SOB DEMANDA (mesmo esquema do Reembolso) ───
+// O zxing (~400 KB) só é baixado se o aparelho não tiver leitor nativo de QR.
+const LIBS={
+  zxing:'https://unpkg.com/@zxing/library@0.23.0/umd/index.min.js',
+};
+const libsCarregando={};
+function carregarLib(nome){
+  if(!libsCarregando[nome]){
+    libsCarregando[nome]=new Promise((ok,falha)=>{
+      const el=document.createElement('script');
+      el.src=LIBS[nome];
+      el.onload=ok;
+      el.onerror=()=>{ delete libsCarregando[nome]; el.remove(); falha(new Error('não consegui baixar um componente do app — confira a internet e tente de novo')); };
+      document.head.appendChild(el);
+    });
+  }
+  return libsCarregando[nome];
+}
+function precarregarLibs(){
+  const vai=()=>Object.keys(LIBS).forEach(n=>carregarLib(n).catch(()=>{}));
+  if('requestIdleCallback' in window) requestIdleCallback(vai,{timeout:4000}); else setTimeout(vai,1500);
+}
+precarregarLibs();
 const STORAGE_KEY='cvt_state';
 const THEME_KEY='cvt_tema';
 let S=null;
@@ -1220,17 +1239,24 @@ function renderFotosAtuais(){
 function rmFotoAtual(i){ fotosAtuais.splice(i,1); renderFotosAtuais(); }
 
 // ─── LINK DO PRODUTO / QR CODE ────────────────────────────────
+let qrNativeLoopId=null;
+// BarcodeDetector (Chrome/Edge — Android e desktop) usa o motor de detecção
+// nativo do sistema (ML Kit no Android), o MESMO que o app de Câmera e o Google
+// Lens usam — bem mais rápido que decodificar cada frame na mão via zxing, que
+// é sempre visivelmente mais lento que a câmera nativa. Não existe no Safari
+// (iPhone) até hoje, então lá o app continua caindo no zxing normalmente.
+async function suportaBarcodeNativo(){
+  if(!('BarcodeDetector' in window)) return false;
+  try{
+    const formatos=await BarcodeDetector.getSupportedFormats();
+    return formatos.includes('qr_code');
+  }catch(e){ return false; }
+}
+
 async function iniciarQR(contexto){
-  qrContexto = contexto;
+  qrContexto=contexto;
   document.getElementById('qr-video-wrap').classList.add('open');
   try{
-    if(!zxingReader){
-      const hints = new Map();
-      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.QR_CODE]);
-      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-      zxingReader = new ZXing.BrowserMultiFormatReader(hints);
-    }
-
     // Stream com máxima qualidade e foco contínuo
     qrStream=await navigator.mediaDevices.getUserMedia({
       video:{
@@ -1263,22 +1289,56 @@ async function iniciarQR(contexto){
       }catch(e){console.warn('applyConstraints:',e)}
     }
 
-    const video = document.getElementById('qr-video');
-    video.srcObject = qrStream;
+    const video=document.getElementById('qr-video');
+    video.srcObject=qrStream;
     video.setAttribute('playsinline','true');
     await video.play();
     video.onclick=focarQR;
 
-    await zxingReader.decodeFromStream(qrStream, video, (result)=>{
-      if(result){
-        const txt = result.getText();
-        if(txt){ pararQR(); confirmarQR(txt); }
+    if(await suportaBarcodeNativo()){
+      const detector=new BarcodeDetector({formats:['qr_code']});
+      const loopNativo=async()=>{
+        if(!qrStream) return; // pararQR() já encerrou a leitura
+        try{
+          const codes=await detector.detect(video);
+          if(codes.length && codes[0].rawValue){
+            pararQR();
+            confirmarQR(codes[0].rawValue);
+            return;
+          }
+        }catch(e){}
+        qrNativeLoopId=requestAnimationFrame(loopNativo);
+      };
+      qrNativeLoopId=requestAnimationFrame(loopNativo);
+      return;
+    }
+
+    // Sem leitor nativo (ex: iPhone): usa o zxing, baixado sob demanda.
+    if(!zxingReader){
+      await carregarLib('zxing');
+      const hints=new Map();
+      // Formatos aceitos para NF-e brasileira (QR code padrão)
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[
+        ZXing.BarcodeFormat.QR_CODE
+      ]);
+      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      zxingReader=new ZXing.BrowserMultiFormatReader(hints);
+    }
+    if(!qrStream) return; // fechou a câmera enquanto o leitor baixava
+    await zxingReader.decodeFromStream(
+      qrStream,
+      video,
+      (result,err)=>{
+        if(result){
+          const txt=result.getText();
+          if(txt){pararQR();confirmarQR(txt);}
+        }
       }
-    });
+    );
   }catch(e){
-    console.error('QR error:', e);
+    console.error('QR error:',e);
     pararQR();
-    toast('Câmera não disponível. Cole o link manualmente.');
+    toast('Câmera não disponível ou permissão negada. Cole o link manualmente.');
   }
 }
 
@@ -1296,6 +1356,7 @@ function focarQR(evt){
   mostrarAnelFoco(evt.clientX-rect.left, evt.clientY-rect.top);
 
   if(!caps.focusMode||!caps.focusMode.includes('single-shot')){
+    // Sem foco manual — pelo menos reforça o contínuo
     if(caps.focusMode?.includes('continuous')) track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
     return;
   }
@@ -1320,109 +1381,21 @@ function mostrarAnelFoco(x,y){
   ring._t=setTimeout(()=>ring.classList.remove('active'),700);
 }
 
-// Fallback para quando o foco contínuo/manual via getUserMedia simplesmente não é
-// suportado pelo aparelho: tira uma foto de verdade via ImageCapture (aciona o
-// mesmo pipeline de captura do app de câmera nativo, com seu próprio ciclo de
-// foco) e decodifica essa imagem.
-async function capturarFotoQR(){
-  if(!qrStream||!zxingReader)return;
-  const track=qrStream.getVideoTracks()[0];
-  const video=document.getElementById('qr-video');
-  const btn=document.getElementById('qr-capture-btn');
-  if(btn){btn.disabled=true;btn.textContent='🔎 Focando...';}
-  let objectUrl=null;
-  try{
-    if(track&&track.getCapabilities){
-      const caps=track.getCapabilities()||{};
-      if(caps.focusMode?.includes('single-shot')){
-        const apply={focusMode:'single-shot'};
-        if(caps.pointsOfInterest) apply.pointsOfInterest=[{x:0.5,y:0.5}];
-        try{await track.applyConstraints({advanced:[apply]});}catch(e){}
-      }
-    }
-    await new Promise(r=>setTimeout(r,600));
-
-    if(btn) btn.textContent='📸 Lendo...';
-    let dataUrl=null;
-    if(window.ImageCapture&&track){
-      try{
-        const imageCapture=new ImageCapture(track);
-        let photoOptions={};
-        try{
-          const photoCaps=await imageCapture.getPhotoCapabilities();
-          if(photoCaps.imageWidth&&photoCaps.imageHeight){
-            photoOptions.imageWidth=photoCaps.imageWidth.max;
-            photoOptions.imageHeight=photoCaps.imageHeight.max;
-          }
-        }catch(e){}
-        const blob=await imageCapture.takePhoto(photoOptions);
-        objectUrl=URL.createObjectURL(blob);
-        dataUrl=objectUrl;
-      }catch(e){console.warn('ImageCapture falhou, usando frame do vídeo:',e);}
-    }
-    if(!dataUrl){
-      const canvas=document.createElement('canvas');
-      canvas.width=video.videoWidth;
-      canvas.height=video.videoHeight;
-      canvas.getContext('2d').drawImage(video,0,0);
-      dataUrl=canvas.toDataURL('image/jpeg',0.95);
-    }
-
-    const result=await zxingReader.decodeFromImageUrl(dataUrl);
-    const txt=result.getText();
-    if(txt){pararQR();confirmarQR(txt);}
-  }catch(e){
-    toast('Não consegui ler o QR nessa foto. Afaste um pouco o celular e tente de novo.');
-  }finally{
-    if(objectUrl) URL.revokeObjectURL(objectUrl);
-    if(btn){btn.disabled=false;btn.textContent='📸 Focar e capturar foto';}
+function pararQR(){
+  if(qrNativeLoopId){ cancelAnimationFrame(qrNativeLoopId); qrNativeLoopId=null; }
+  if(zxingReader){
+    try{zxingReader.reset();}catch(e){}
   }
-}
-
-// Usa o app de câmera nativo do celular (fora do controle do navegador) para tirar
-// a foto e decodifica o QR a partir do arquivo resultante. Caminho mais confiável
-// quando a câmera via getUserMedia não foca bem nesse aparelho.
-function abrirCameraNativa(){
+  // Sem isso, a câmera do getUserMedia continuava "aberta" em segundo plano a cada
+  // vez que a leitura era cancelada/repetida, podendo forçar o Android a entregar
+  // acesso compartilhado/degradado (sem foco automático completo) nas próximas vezes.
   if(qrStream){
     try{qrStream.getTracks().forEach(t=>t.stop());}catch(e){}
     qrStream=null;
   }
-  document.getElementById('qr-file-camera').click();
-}
-
-async function lerQRDeArquivo(e){
-  const f=e.target.files[0];
-  e.target.value='';
-  if(!f){
-    iniciarQR(qrContexto);
-    return;
-  }
-  try{
-    if(!zxingReader){
-      const hints=new Map();
-      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.QR_CODE]);
-      hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-      zxingReader=new ZXing.BrowserMultiFormatReader(hints);
-    }
-    const reader=new FileReader();
-    const dataUrl=await new Promise((res,rej)=>{
-      reader.onload=ev=>res(ev.target.result);
-      reader.onerror=()=>rej(new Error('Erro ao ler arquivo'));
-      reader.readAsDataURL(f);
-    });
-    const result=await zxingReader.decodeFromImageUrl(dataUrl);
-    const txt=result.getText();
-    if(txt){pararQR();confirmarQR(txt);}
-  }catch(err){
-    toast('Não consegui ler o QR nessa foto. Tire de novo, de frente e com boa luz.');
-  }
-}
-
-function pararQR(){
-  if(zxingReader){ try{ zxingReader.reset(); }catch(e){} }
-  if(qrStream){ qrStream.getTracks().forEach(t=>t.stop()); qrStream=null; }
   document.getElementById('qr-video-wrap').classList.remove('open');
 }
+
 function confirmarQR(txt){
   document.getElementById('qr-confirm-text').textContent = txt;
   document.getElementById('qr-confirm-modal').classList.add('open');
