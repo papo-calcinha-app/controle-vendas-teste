@@ -217,7 +217,7 @@ label.btn{display:flex}
 .filtro-item input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:var(--primary)}
 .screen-title{font-size:19px;font-weight:700;letter-spacing:-.2px;margin-bottom:16px}
 
-#ld-titulo,#cd-titulo,#cp-titulo{font-size:22px;line-height:1.2;margin:2px 0 12px}
+#ld-titulo,#cd-titulo,#cp-titulo,#vd-titulo,#pd-titulo{font-size:22px;line-height:1.2;margin:2px 0 12px}
 #cd-telefone-area a.btn{text-decoration:none;font-weight:600}
 /* Lançar venda: mesmo espaço entre todos os blocos, campos lado a lado alinhados */
 #screen-lancar .slabel{margin:20px 0 8px!important}
@@ -233,6 +233,12 @@ label.btn{display:flex}
 .modal .field-input:not(textarea),.modal .field-select{height:50px;box-sizing:border-box}
 .modal .valor-grande{margin-top:0;height:60px!important;padding:0 12px!important}
 .modal .field-input.mt8,.modal input.mt8{margin-top:12px}
+#modal-pedido,#modal-venda{position:relative}
+#modal-pedido .slabel,#modal-venda .slabel{margin:18px 0 6px!important}
+#modal-pedido .screen-title+.slabel,#modal-pedido .screen-title+div+div>.slabel:first-child,#modal-venda .screen-title+.slabel{margin-top:0!important}
+#modal-pedido .field-input:not(textarea),#modal-pedido .field-select,#modal-venda .field-input:not(textarea),#modal-venda .field-select{height:50px;box-sizing:border-box}
+#modal-pedido .valor-grande,#modal-venda .valor-grande{margin-top:0;height:60px!important;padding:0 12px!important}
+#modal-pedido .field-input.mt8{margin-top:12px}
 /* ===== Paleta vinho/rosa: cabeçalho vinho, rótulos rosa-vivo, cartões rosados sem borda; formato no padrão do Reembolso ===== */
 :root{--bg:#fff;--bg2:#f8f1f3;--bg3:#efe0e5;--text:#3b1024;--text2:#7d5a68;--text3:#a58b96;--border:#eadadf;--border2:#d9c0c8;--primary:#8a2447;--primary-fg:#fff;--primary-bg:rgba(138,36,71,.09);--accent:#d9446b;--hdr:#6b1a38;--danger:#c0392b;--ok:#2e7d32;--warn:#b8860b;--ok-bg:rgba(46,125,50,.13);--warn-bg:rgba(184,134,11,.13);--danger-bg:rgba(192,57,43,.13);}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d0f16;--bg2:#2b1620;--bg3:#3a1e2b;--text:#f7e8ee;--text2:#c9a3b3;--text3:#8f6a7a;--border:#43222f;--border2:#5a3342;--primary:#f08aab;--primary-fg:#1d0f16;--primary-bg:rgba(240,138,171,.16);--accent:#ff7a9a;--hdr:#2a0f1b;--danger:#e57368;--ok:#6fcf73;--warn:#e0a930;--ok-bg:rgba(111,207,115,.16);--warn-bg:rgba(224,169,48,.16);--danger-bg:rgba(229,115,104,.16);}}
@@ -602,6 +608,109 @@ label.btn{display:flex}
       <span id="cp-btn-excluir" style="display:none"></span><span id="cp-btn-finalizar" style="display:none"></span>
   </div>
 
+  <div class="screen" id="modal-venda">
+      <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
+      <h2 class="screen-title" id="vd-titulo"></h2>
+      <div class="vc-info" id="vd-lote" style="margin:-8px 0 8px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <div class="slabel">Quantidade</div>
+          <input type="number" id="vd-qtd" class="field-input" min="1">
+        </div>
+        <div>
+          <div class="slabel">Data</div>
+          <input type="date" id="vd-data" class="field-input">
+        </div>
+      </div>
+      <div class="slabel" style="margin-top:12px">Valor total</div>
+      <input type="text" id="vd-valor" class="field-input" inputmode="numeric" oninput="mascaraValor(this)">
+      <input type="text" id="vd-obs" class="field-input" style="margin-top:12px" placeholder="Observações">
+      <div class="slabel" style="margin-top:16px">Fotos</div>
+      <div id="vd-fotos-list"></div>
+      <div id="vd-link-area"></div>
+      <div id="vd-resumo-pagamento" class="total-bar mt16">
+        <div>
+          <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
+          <div><strong id="vd-total"></strong> · <span id="vd-pago"></span> · <span id="vd-saldo"></span></div>
+        </div>
+      </div>
+      <button class="btn btn-primary mt8" id="vd-btn-pagamento" onclick="abrirModalPagamento()">💰 Registrar pagamento</button>
+      <div class="slabel" style="margin-top:16px">Pagamentos</div>
+      <div id="vd-lista-pagamentos"></div>
+      <button class="btn mt8" onclick="salvarEdicaoVenda()">💾 Salvar alterações</button>
+  </div>
+
+  <div class="screen" id="modal-pedido">
+      <h2 class="screen-title" id="pd-titulo">Nova venda</h2>
+      <div id="pd-compra-info" style="margin-bottom:8px"></div>
+  
+      <div class="slabel">Cliente</div>
+      <div style="display:flex;gap:8px">
+        <select id="pd-cliente" class="field-select" data-busca="pedido" style="flex:1"></select>
+      </div>
+  
+      <div id="pd-marca-wrap"><div class="slabel" style="margin-top:12px">Marca</div>
+      <select id="pd-marca" class="field-select" onchange="aoMudarMarcaPedido()"></select></div>
+  
+      <label style="display:none"><input type="checkbox" id="pd-brinde"></label>
+      <input type="text" id="pd-descricao" class="field-input mt8" placeholder="O que ela pediu? Ex: Egeo Choc + creme">
+  
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+        <div>
+          <div class="slabel">Quantidade</div>
+          <input type="number" id="pd-qtd" class="field-input valor-grande" min="1" step="1" inputmode="numeric" placeholder="1" style="text-align:center">
+        </div>
+        <div>
+          <div class="slabel">Valor total</div>
+          <input type="text" id="pd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);atualizarParcelasPreview()">
+        </div>
+      </div>
+      <div class="slabel">Data</div>
+      <input type="date" id="pd-data" class="field-input">
+      <div style="display:none"><input type="number" id="pd-margem"><input type="text" id="pd-custo"><div id="pd-lucro-info"></div></div>
+  
+      <details class="mais" id="pd-mais"><summary><span>Pagamento, entrega e observação</span><small>opcional ▾</small></summary>
+      <div class="slabel">Entrega</div>
+      <select id="pd-status" class="field-select">
+        <option value="aberto">A entregar</option>
+        <option value="entregue">Entregue</option>
+      </select>
+      <div class="slabel">Como a cliente vai pagar?</div>
+      <select id="pd-forma" class="field-select" onchange="aoMudarFormaPedido()">
+        <option value="">A combinar</option>
+        <option value="pix">Pix</option>
+        <option value="dinheiro">Dinheiro</option>
+        <option value="cartao">Cartão de crédito (recebo de uma vez)</option>
+        <option value="outro">Outro</option>
+      </select>
+      <div id="pd-parc-campos" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <div><div class="slabel">Parcelas</div><input type="number" id="pd-parcelas" class="field-input" min="1" max="24" value="1" oninput="atualizarParcelasPreview()"></div>
+          <div><div class="slabel">1º vencimento</div><input type="date" id="pd-parc-data" class="field-input"></div>
+        </div>
+        <div id="pd-parc-preview" style="font-size:12px;color:var(--text2);margin-top:6px"></div>
+      </div>
+      <div id="pd-parc-lista"></div>
+      <input type="text" id="pd-obs" class="field-input mt8" placeholder="Observações (opcional)">
+      </details>
+  
+      <div id="pd-area-pagamento" style="display:none">
+        <div id="pd-resumo-pagamento" class="total-bar mt16">
+          <div>
+            <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
+            <div><strong id="pd-total"></strong> · <span id="pd-pago"></span> · <span id="pd-saldo"></span></div>
+          </div>
+        </div>
+        <button class="btn btn-primary mt8" onclick="abrirModalPagamentoPedido()">💰 Registrar pagamento da cliente</button>
+        <div class="slabel" style="margin-top:16px">Pagamentos</div>
+        <div id="pd-lista-pagamentos"></div>
+      </div>
+  
+  
+      <button class="btn btn-primary mt16" onclick="salvarPedido()">💾 Salvar</button>
+      <span id="pd-btn-excluir" class="exp-actions" style="display:none;position:absolute;right:0;top:0;margin:0"><button class="danger" onclick="excluirPedido()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
+  </div>
+
   <div id="screen-config" class="screen">
     <h2 class="screen-title">Configurações</h2>
     <div class="slabel">Conta</div>
@@ -732,40 +841,6 @@ label.btn{display:flex}
 </div>
 
 
-<div class="modal-overlay" id="modal-venda">
-  <div class="modal">
-    <button class="modal-close" onclick="closeModal('modal-venda')" aria-label="Fechar">✕</button>
-    <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
-    <div class="modal-title" id="vd-titulo"></div>
-    <div class="vc-info" id="vd-lote" style="margin:-8px 0 8px"></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <div>
-        <div class="slabel">Quantidade</div>
-        <input type="number" id="vd-qtd" class="field-input" min="1">
-      </div>
-      <div>
-        <div class="slabel">Data</div>
-        <input type="date" id="vd-data" class="field-input">
-      </div>
-    </div>
-    <div class="slabel" style="margin-top:12px">Valor total</div>
-    <input type="text" id="vd-valor" class="field-input" inputmode="numeric" oninput="mascaraValor(this)">
-    <input type="text" id="vd-obs" class="field-input" style="margin-top:12px" placeholder="Observações">
-    <div class="slabel" style="margin-top:16px">Fotos</div>
-    <div id="vd-fotos-list"></div>
-    <div id="vd-link-area"></div>
-    <div id="vd-resumo-pagamento" class="total-bar mt16">
-      <div>
-        <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
-        <div><strong id="vd-total"></strong> · <span id="vd-pago"></span> · <span id="vd-saldo"></span></div>
-      </div>
-    </div>
-    <button class="btn btn-primary mt8" id="vd-btn-pagamento" onclick="abrirModalPagamento()">💰 Registrar pagamento</button>
-    <div class="slabel" style="margin-top:16px">Pagamentos</div>
-    <div id="vd-lista-pagamentos"></div>
-    <button class="btn mt8" onclick="salvarEdicaoVenda()">💾 Salvar alterações</button>
-  </div>
-</div>
 
 <div class="modal-overlay" id="modal-pagamento">
   <div class="modal">
@@ -788,79 +863,6 @@ label.btn{display:flex}
   </div>
 </div>
 
-<div class="modal-overlay" id="modal-pedido">
-  <div class="modal">
-    <button class="modal-close" onclick="closeModal('modal-pedido')" aria-label="Fechar">✕</button>
-    <div class="modal-title" id="pd-titulo">Nova venda</div>
-    <div id="pd-compra-info" style="margin-bottom:8px"></div>
-
-    <div class="slabel">Cliente</div>
-    <div style="display:flex;gap:8px">
-      <select id="pd-cliente" class="field-select" data-busca="pedido" style="flex:1"></select>
-    </div>
-
-    <div id="pd-marca-wrap"><div class="slabel" style="margin-top:12px">Marca</div>
-    <select id="pd-marca" class="field-select" onchange="aoMudarMarcaPedido()"></select></div>
-
-    <label style="display:none"><input type="checkbox" id="pd-brinde"></label>
-    <input type="text" id="pd-descricao" class="field-input mt8" placeholder="O que ela pediu? Ex: Egeo Choc + creme">
-
-    <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
-      <div>
-        <div class="slabel">Quantidade</div>
-        <input type="number" id="pd-qtd" class="field-input valor-grande" min="1" step="1" inputmode="numeric" placeholder="1" style="text-align:center">
-      </div>
-      <div>
-        <div class="slabel">Valor total</div>
-        <input type="text" id="pd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);atualizarParcelasPreview()">
-      </div>
-    </div>
-    <div class="slabel">Data</div>
-    <input type="date" id="pd-data" class="field-input">
-    <div style="display:none"><input type="number" id="pd-margem"><input type="text" id="pd-custo"><div id="pd-lucro-info"></div></div>
-
-    <details class="mais" id="pd-mais"><summary><span>Pagamento, entrega e observação</span><small>opcional ▾</small></summary>
-    <div class="slabel">Entrega</div>
-    <select id="pd-status" class="field-select">
-      <option value="aberto">A entregar</option>
-      <option value="entregue">Entregue</option>
-    </select>
-    <div class="slabel">Como a cliente vai pagar?</div>
-    <select id="pd-forma" class="field-select" onchange="aoMudarFormaPedido()">
-      <option value="">A combinar</option>
-      <option value="pix">Pix</option>
-      <option value="dinheiro">Dinheiro</option>
-      <option value="cartao">Cartão de crédito (recebo de uma vez)</option>
-      <option value="outro">Outro</option>
-    </select>
-    <div id="pd-parc-campos" style="display:none">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        <div><div class="slabel">Parcelas</div><input type="number" id="pd-parcelas" class="field-input" min="1" max="24" value="1" oninput="atualizarParcelasPreview()"></div>
-        <div><div class="slabel">1º vencimento</div><input type="date" id="pd-parc-data" class="field-input"></div>
-      </div>
-      <div id="pd-parc-preview" style="font-size:12px;color:var(--text2);margin-top:6px"></div>
-    </div>
-    <div id="pd-parc-lista"></div>
-    <input type="text" id="pd-obs" class="field-input mt8" placeholder="Observações (opcional)">
-    </details>
-
-    <div id="pd-area-pagamento" style="display:none">
-      <div id="pd-resumo-pagamento" class="total-bar mt16">
-        <div>
-          <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
-          <div><strong id="pd-total"></strong> · <span id="pd-pago"></span> · <span id="pd-saldo"></span></div>
-        </div>
-      </div>
-      <button class="btn btn-primary mt8" onclick="abrirModalPagamentoPedido()">💰 Registrar pagamento da cliente</button>
-      <div class="slabel" style="margin-top:16px">Pagamentos</div>
-      <div id="pd-lista-pagamentos"></div>
-    </div>
-
-
-    <button class="btn btn-primary mt16" onclick="salvarPedido()">💾 Salvar</button>
-    <span id="pd-btn-excluir" class="exp-actions" style="display:none;position:absolute;right:52px;top:18px;margin:0"><button class="danger" onclick="excluirPedido()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
-  </div>
-</div>
 
 
 <div class="modal-overlay" id="modal-plano">
@@ -1486,19 +1488,30 @@ let voltarDisparadoPorNos=false;
 let fechandoPorPopstate=false;
 
 // Estas telas abrem como PÁGINA (não como janela flutuante)
-const PAGINAS = {'modal-lote-detalhe':1,'modal-cliente-detalhe':1,'modal-compra':1};
-let paginaAberta = null;
+const PAGINAS = {'modal-lote-detalhe':1,'modal-cliente-detalhe':1,'modal-compra':1,'modal-venda':1,'modal-pedido':1};
+let paginaAberta = null, paginaPilha = [];
 const PAI_TELA = {consorcio:'consorcios', compras:'pedidos', contas:'pedidos', lancar:'lotes', lotes:'pedidos'};
 let pilhaVolta = [], navPop = false;
+// Fecha a página do topo e mostra a que estava por baixo (se houver)
 function fecharPaginaSemHistorico(){
   if(!paginaAberta) return;
-  const e=document.getElementById(paginaAberta); e.classList.remove('open','active'); paginaAberta=null;
+  document.getElementById(paginaAberta).classList.remove('open','active');
+  paginaAberta = paginaPilha.pop() || null;
+  if(paginaAberta){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(paginaAberta).classList.add('active');
+  }
+}
+function esconderTodasPaginas(){
+  [paginaAberta].concat(paginaPilha).forEach(id=>{ if(id) document.getElementById(id).classList.remove('open','active'); });
+  paginaAberta = null; paginaPilha = [];
 }
 function openModal(id){
   if(PAGINAS[id]){
     if(paginaAberta===id) return;
-    fecharPaginaSemHistorico();
     const el=document.getElementById(id);
+    paginaPilha = paginaPilha.filter(x=>x!==id);
+    if(paginaAberta) paginaPilha.push(paginaAberta);
     document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
     el.classList.add('open','active'); paginaAberta=id;
     history.pushState({pagina:id}, '', location.href);
@@ -1519,7 +1532,7 @@ function closeModal(id, opts){
     if(paginaAberta!==id) return;
     fecharPaginaSemHistorico();
     if(!fechandoPorPopstate){ voltarDisparadoPorNos=true; history.back(); }
-    go(telaAtual);
+    if(!paginaAberta) go(telaAtual);
     return;
   }
   const el=document.getElementById(id);
@@ -1540,7 +1553,7 @@ function closeModal(id, opts){
 window.addEventListener('popstate', ()=>{
   if(voltarDisparadoPorNos){ voltarDisparadoPorNos=false; return; }
   if(!modalStack.length){
-    if(paginaAberta){ fecharPaginaSemHistorico(); go(telaAtual); window.scrollTo(0,0); return; }
+    if(paginaAberta){ fecharPaginaSemHistorico(); if(!paginaAberta) go(telaAtual); window.scrollTo(0,0); return; }
     if(telaAtual==='pedidos' && marcaSel){ voltarMarcas(); return; }
     if(PAI_TELA[telaAtual]){ navPop=true; go(pilhaVolta.length ? pilhaVolta.pop() : PAI_TELA[telaAtual]); navPop=false; window.scrollTo(0,0); }
     return;
@@ -3458,7 +3471,7 @@ function escolherPedidoNovaVenda(marcaId, compraId){
 }
 
 function go(tela){
-  fecharPaginaSemHistorico();
+  esconderTodasPaginas();
   if(PAI_TELA[tela]){ if(telaAtual!==tela && !navPop){ pilhaVolta.push(telaAtual); history.pushState({tela:tela},''); } }
   else if(telaAtual!==tela){ pilhaVolta.length = 0; }
   telaAtual = tela;
