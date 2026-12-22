@@ -1636,7 +1636,7 @@ function initGoogle(){
   }
   document.getElementById('login-screen').style.display='flex';
 }
-function loginComGoogle(){
+function loginComGoogle(forcarConsentimento){
   document.getElementById('btn-google-login').style.display='none';
   document.getElementById('login-loading').style.display='block';
   const params = new URLSearchParams({
@@ -1646,6 +1646,7 @@ function loginComGoogle(){
     scope: SCOPES,
     include_granted_scopes: 'true'
   });
+  if(forcarConsentimento===true) params.set('prompt','consent');
   window.location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
 }
 function sair(){
@@ -1659,7 +1660,12 @@ function setSyncStatus(msg, isError){
   if(!el) return;
   el.textContent = msg;
   el.style.color = isError ? 'var(--danger)' : 'var(--text2)';
+  // Aviso curto na tela ao salvar e quando algo dá errado (o mesmo erro não repete a cada nova tentativa).
+  if(!isError && msg.indexOf('salvo às')===0) toast('☁️ '+msg);
+  else if(isError && msg!==ultimoErroAvisado){ toast(msg); }
+  ultimoErroAvisado = isError ? msg : '';
 }
+let ultimoErroAvisado = '';
 function mostrarApp(){
   document.getElementById('login-screen').style.display='none';
   document.getElementById('main-app').style.display='block';
@@ -1668,11 +1674,16 @@ function mostrarApp(){
   go('resumo');
 }
 
+async function erroDrive(res){
+  const err = new Error('Drive '+res.status+' '+await res.text());
+  err.status = res.status;
+  return err;
+}
 async function driveReq(method, url, body){
   const headers = {'Authorization':'Bearer '+accessToken};
   if(body) headers['Content-Type']='application/json';
   const res = await fetch(url, {method, headers, body: body ? JSON.stringify(body) : undefined});
-  if(!res.ok) throw new Error('Drive '+res.status+' '+await res.text());
+  if(!res.ok) throw await erroDrive(res);
   const ct = res.headers.get('content-type')||'';
   return ct.includes('json') ? res.json() : res.text();
 }
@@ -1716,6 +1727,7 @@ async function buscarOuCriarArquivo(nome, parentId, conteudoInicial){
   form.append('file', dados);
   const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
     {method:'POST', headers:{'Authorization':'Bearer '+accessToken}, body:form});
+  if(!res.ok) throw await erroDrive(res);
   const j = await res.json();
   return j.id;
 }
@@ -1723,12 +1735,15 @@ async function lerArquivo(fileId){
   const txt = await driveReq('GET', `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
   return typeof txt === 'string' ? JSON.parse(txt) : txt;
 }
+// Sem conferir a resposta, um login vencido (401) falhava em silêncio e o app
+// dizia "sincronizado" sem ter gravado nada.
 async function salvarArquivoDrive(fileId, dados){
-  await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
+  const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
     method:'PATCH',
     headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
     body: JSON.stringify(dados)
   });
+  if(!res.ok) throw await erroDrive(res);
 }
 async function salvarImagemDrive(nome, base64, parentId){
   const mimeType = base64.split(';')[0].split(':')[1] || 'image/jpeg';
@@ -1742,6 +1757,7 @@ async function salvarImagemDrive(nome, base64, parentId){
   form.append('file', blob);
   const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',
     {method:'POST', headers:{'Authorization':'Bearer '+accessToken}, body:form});
+  if(!res.ok) throw await erroDrive(res);
   return await res.json();
 }
 let pastaFotosIdCache = null;
@@ -1774,49 +1790,179 @@ async function processarFotosParaSalvar(){
 // garante que só uma gravação roda por vez.
 let salvarNoDriveEmAndamento=null;
 let salvarNoDrivePendente=false;
+const SYNCED_KEY='cvt_synced';
 
 function salvarNoDrive(){
   salvarNoDrivePendente=true;
   if(salvarNoDriveEmAndamento) return salvarNoDriveEmAndamento;
   salvarNoDriveEmAndamento=(async()=>{
+    let ok=false;
     while(salvarNoDrivePendente){
       salvarNoDrivePendente=false;
-      await salvarNoDriveUmaVez();
+      ok = await salvarNoDriveUmaVez();
     }
     salvarNoDriveEmAndamento=null;
+    return ok;
   })();
   return salvarNoDriveEmAndamento;
 }
 
+// Guarda a cópia do que o Drive já confirmou ter recebido. Na próxima abertura,
+// o que existe só no aparelho (venda lançada sem internet, por exemplo) é
+// reconhecido por não estar nessa cópia, e não é apagado pelo que veio do Drive.
+function marcarSincronizado(dados){
+  try{ localStorage.setItem(SYNCED_KEY, JSON.stringify({ email:(currentUser&&currentUser.email)||'', data:dados })); }catch(e){}
+}
+
 async function salvarNoDriveUmaVez(){
-  if(!accessToken || !dadosFileId) return;
-  setSyncStatus('sincronizando...');
+  if(!accessToken || !dadosFileId){
+    setSyncStatus('⚠️ salvo só neste aparelho');
+    return false;
+  }
+  setSyncStatus('salvando...');
   try{
     await processarFotosParaSalvar();
-    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoParaPersistir())); }catch(e){}
-    await salvarArquivoDrive(dadosFileId, estadoParaPersistir());
-    setSyncStatus('✓ sincronizado');
+    const dados = estadoParaPersistir();
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(dados)); }catch(e){}
+    await salvarArquivoDrive(dadosFileId, dados);
+    marcarSincronizado(dados);
+    // Se já há outra gravação na fila, o "salvo" final vem da última.
+    if(!salvarNoDrivePendente){
+      const agora = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+      setSyncStatus('✓ salvo às '+agora);
+    }
+    return true;
   }catch(e){
     console.error('Erro ao sincronizar com o Drive', e);
-    setSyncStatus('⚠️ não sincronizou — verifique a conexão', true);
+    // Login vencido: insistir com o mesmo token repetiria o erro para sempre.
+    if(e && e.status===401){ sessaoExpirada(); return false; }
+    setSyncStatus('⚠️ salvo só neste aparelho, tentando de novo...', true);
+    agendarNovaTentativaSalvar();
+    return false;
   }
 }
+
+let retrySalvarTimer=null;
+function agendarNovaTentativaSalvar(){
+  if(retrySalvarTimer) return;
+  retrySalvarTimer=setTimeout(()=>{ retrySalvarTimer=null; salvarNoDrive(); }, 15000);
+}
+
+// O login do Google dura cerca de 1 hora. Os dados continuam guardados no
+// aparelho; só o login vencido é descartado e a pessoa é levada a entrar de novo
+// (se a sessão do navegador ainda vale, o Google volta direto).
+let sessaoExpirando=false;
+function sessaoExpirada(){
+  if(sessaoExpirando) return;
+  sessaoExpirando=true;
+  if(retrySalvarTimer){ clearTimeout(retrySalvarTimer); retrySalvarTimer=null; }
+  localStorage.removeItem('cvt_access_token');
+  localStorage.removeItem('cvt_token_expiry');
+  accessToken=null;
+  setSyncStatus('⚠️ sessão expirada, reconectando...', true);
+  setTimeout(()=>loginComGoogle(), 1200);
+}
+
+// Na tela do Google a pessoa pode desmarcar o acesso ao Drive: o login vale, mas
+// toda chamada dá 403. Pede de novo, forçando a tela de permissões.
+function erroDePermissaoDrive(e){
+  if(!e || e.status!==403) return false;
+  const m=String(e.message||'');
+  return m.includes('insufficientPermissions') || m.includes('ACCESS_TOKEN_SCOPE_INSUFFICIENT') || m.includes('insufficient authentication scopes');
+}
+function erroPassageiroDrive(e){
+  if(!e) return false;
+  if(e.status===429 || e.status>=500) return true;
+  if(e.status===403 && !erroDePermissaoDrive(e)) return true;
+  return !e.status && e instanceof TypeError;
+}
+function mensagemErroDrive(e){
+  if(!navigator.onLine) return '⚠️ sem conexão — usando dados deste aparelho';
+  if(e && !e.status && e instanceof TypeError) return '⚠️ não consegui falar com o Google Drive — usando dados deste aparelho';
+  if(e && (e.status===429 || e.status===403)) return '⚠️ Google Drive ocupado agora — usando dados deste aparelho';
+  if(e && e.status>=500) return '⚠️ Google Drive instável agora — usando dados deste aparelho';
+  if(e && e.status) return '⚠️ erro do Google Drive ('+e.status+') — usando dados deste aparelho';
+  return '⚠️ erro ao carregar do Drive — usando dados deste aparelho';
+}
+function permissaoDriveFaltando(){
+  localStorage.removeItem('cvt_access_token');
+  localStorage.removeItem('cvt_token_expiry');
+  accessToken=null;
+  alert('O app precisa de permissão para salvar no seu Google Drive.\n\nNa próxima tela, deixe marcada a opção de acesso ao Google Drive.');
+  loginComGoogle(true);
+}
+
+// Junta o que o Drive tem com o que só existe neste aparelho, item a item (pelo id):
+//  - item só daqui, que nunca foi ao Drive  -> entra;
+//  - item alterado aqui, igual ao último que o Drive confirmou -> vale a versão daqui;
+//  - item apagado aqui, ainda igual ao último confirmado -> sai.
+// Se o Drive mudou o item por outro lado, o Drive vence.
+const COLECOES_DADOS=['lotes','clientes','vendas','pagamentos','pedidos','marcas','compras','contas','consorcios','consorcioPgtos','sorteios'];
+function mesclarNaoSincronizado(drive, local, sync){
+  let mudou=false;
+  const igual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  for(const c of COLECOES_DADOS){
+    const d=Array.isArray(drive[c])?drive[c]:[], l=Array.isArray(local[c])?local[c]:null, s=Array.isArray(sync[c])?sync[c]:[];
+    if(!l) continue;
+    if([...d,...l,...s].some(x=>!x||!x.id)) continue;
+    const mL=new Map(l.map(x=>[x.id,x])), mS=new Map(s.map(x=>[x.id,x])), mD=new Map(d.map(x=>[x.id,x]));
+    const out=[];
+    for(const x of d){
+      const loc=mL.get(x.id), syn=mS.get(x.id);
+      if(syn && !loc && igual(x,syn)){ mudou=true; continue; }
+      if(syn && loc && !igual(loc,syn) && igual(x,syn)){ out.push(loc); mudou=true; continue; }
+      out.push(x);
+    }
+    for(const x of l){ if(!mD.has(x.id) && !mS.has(x.id)){ out.push(x); mudou=true; } }
+    drive[c]=out;
+  }
+  return mudou;
+}
+function aplicarDadosDoDrive(drive){
+  let local=null, sync=null;
+  try{ local=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'); }catch(e){}
+  try{ sync=JSON.parse(localStorage.getItem(SYNCED_KEY)||'null'); }catch(e){}
+  const email=(currentUser&&currentUser.email)||'';
+  let mudou=false;
+  // Só junta se há uma cópia "já confirmada" da mesma conta; sem ela não há como
+  // saber o que foi apagado de propósito em outro aparelho.
+  if(local && sync && sync.data && sync.email===email) mudou=mesclarNaoSincronizado(drive, local, sync.data);
+  S=drive; normalizarEstado();
+  if(!mudou) marcarSincronizado(estadoParaPersistir());
+  return mudou;
+}
+
 async function iniciarDrive(){
   setSyncStatus('conectando...');
-  try{
-    rootFolderId = await buscarOuCriarPasta(ROOT_FOLDER_NAME, null);
-    dadosFileId = await buscarOuCriarArquivo('dados.json', rootFolderId, estadoPadrao());
-    S = await lerArquivo(dadosFileId);
-    normalizarEstado();
-    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }catch(e){}
-    mostrarApp();
-    setSyncStatus('✓ sincronizado');
-  }catch(e){
-    console.error('Drive init error:', e);
-    setSyncStatus('⚠️ sem conexão — usando dados salvos neste aparelho', true);
-    carregarCacheLocal();
-    mostrarApp();
+  const esperas=[0,2000,5000,10000];
+  let ok=false, ultimoErro=null, precisaSalvar=false;
+  for(let i=0;i<esperas.length;i++){
+    if(esperas[i]) await new Promise(r=>setTimeout(r,esperas[i]));
+    try{
+      rootFolderId = await buscarOuCriarPasta(ROOT_FOLDER_NAME, null);
+      dadosFileId = await buscarOuCriarArquivo('dados.json', rootFolderId, estadoPadrao());
+      const drive = await lerArquivo(dadosFileId);
+      precisaSalvar = aplicarDadosDoDrive(drive);
+      ok=true; break;
+    }catch(e){
+      ultimoErro=e;
+      console.error('Drive init error (tentativa '+(i+1)+'):', e);
+      if(e && e.status===401){ sessaoExpirada(); return; }
+      if(erroDePermissaoDrive(e)){ permissaoDriveFaltando(); return; }
+      if(!erroPassageiroDrive(e)) break;
+    }
   }
+  if(ok){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoParaPersistir())); }catch(e){}
+    mostrarApp();
+    setSyncStatus('✓ conectado');
+    if(precisaSalvar) salvarNoDrive();   // devolve ao Drive o que estava só neste aparelho
+    return;
+  }
+  dadosFileId = null;
+  setSyncStatus(mensagemErroDrive(ultimoErro), true);
+  carregarCacheLocal();
+  mostrarApp();
 }
 
 function lote(id){ return S.lotes.find(l=>l.id===id); }
