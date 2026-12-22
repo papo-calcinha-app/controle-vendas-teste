@@ -11,6 +11,9 @@ const NOME_PASTA = 'Pedidos recebidos (link)';
 const MAX_FOTOS = 30;
 const MAX_BYTES = 40 * 1024 * 1024;
 
+// Rode esta função UMA vez no editor (Executar) para o Google pedir a autorização do Drive.
+function autorizar() { pasta_(); }
+
 function pasta_() {
   const it = DriveApp.getFoldersByName(NOME_PASTA);
   return it.hasNext() ? it.next() : DriveApp.createFolder(NOME_PASTA);

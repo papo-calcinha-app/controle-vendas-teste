@@ -11,7 +11,13 @@ Precisa ser feito **logado na conta Google dela** (as fotos ficam no Drive dela)
    (ex.: `lingerie-2027-xyz`). Guarde essa senha: o app vai pedir.
 4. Toque em **Salvar** (ícone de disquete).
 
-## 2. Publicar
+## 2. Autorizar o Drive (uma vez)
+1. No editor, na lista ao lado de **Executar**, escolha a função **autorizar**.
+2. Clique em **Executar** (não em Depuração).
+3. Na janela que abrir: **Revisar permissões** → conta → **Avançado** → **Acessar (não seguro)** → **Permitir**.
+4. Confira no Drive: nasce a pasta **Pedidos recebidos (link)**.
+
+## 3. Publicar
 1. Toque em **Implantar → Nova implantação**.
 2. Em "Tipo", escolha **App da Web**.
 3. **Executar como:** *Eu* (a conta dela).
@@ -20,7 +26,7 @@ Precisa ser feito **logado na conta Google dela** (as fotos ficam no Drive dela)
    Se aparecer "app não verificado", toque em *Avançado → Acessar (não seguro)*: é o seu próprio programa.
 6. Copie o **URL do app da Web** (termina em `/exec`).
 
-## 3. Ligar no app
+## 4. Ligar no app
 1. No app, abra **Vendas** e toque em **Pedidos pelo link das clientes**.
 2. Cole o URL (ou só o código do meio dele) e a senha, e coloque o WhatsApp dela. **Salvar**.
 3. O app mostra o **Link para as clientes**. Toque em **Copiar link** e mande para as clientes.
