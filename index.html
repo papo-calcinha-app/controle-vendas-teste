@@ -6528,7 +6528,7 @@ function renderCaixaCard(){
   const el = document.getElementById('caixa-card'); if(!el) return;
   if(!caixaCfg()){ el.innerHTML = '<div class="cx-barra"><button class="cx-b" onclick="abrirCaixa()">📥 Receber pedidos pelo link</button></div>'; return; }
   const n = caixaLista ? caixaLista.length : 0;
-  el.innerHTML = '<div class="cx-barra"><button class="cx-b'+(n>0?' on':'')+'" onclick="abrirCaixa()">📥 '+(n>0 ? n+(n===1?' pedido novo':' pedidos novos') : 'Pedidos recebidos')+'</button><button class="cx-b" onclick="copiarLinkClientes()">🔗 Copiar link</button></div>'+(caixaErro && !n ? '<div class="caixa-lk" style="padding-top:0">'+escapeHtml(caixaErro)+'</div>' : '');
+  el.innerHTML = '<div class="cx-barra"><button class="cx-b'+(n>0?' on':'')+'" onclick="abrirCaixa()">📥 '+(n>0 ? n+(n===1?' pedido novo':' pedidos novos') : 'Pedidos recebidos')+'</button><button class="cx-b" onclick="copiarLinkClientes()">🔗 Link para clientes</button></div>'+(caixaErro && !n ? '<div class="caixa-lk" style="padding-top:0">'+escapeHtml(caixaErro)+'</div>' : '');
 }
 function abrirCaixa(){
   caixaEditando = !caixaCfg();
@@ -6617,7 +6617,7 @@ function desligarCaixa(){
 }
 function copiarLinkClientes(){
   const l = linkDasClientes();
-  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(()=>toast('Link copiado'), ()=>prompt('Copie o link:', l));
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(()=>toast('Link para as clientes copiado: é só mandar para ela'), ()=>prompt('Copie o link:', l));
   else prompt('Copie o link:', l);
 }
 // Busca as fotos de um pedido: pedido novo = 1 chamada só; pedido antigo = uma chamada por foto.
@@ -7177,7 +7177,7 @@ let vendasProdutos = [];   // botões ligados: 'lingerie' e/ou ids de marca. Nen
 let vendasFalta = false;   // botão "Falta receber" ligado
 let vendasEncAberto = false;   // o bloco recolhido "Encerrados" está aberto (lembra entre uma atualização e outra)
 let vendasLimite = 60;
-let vendasComTag = true, vendasComLote = true;   // só mostram o produto/lote em cada linha quando há mais de um (senão repetia em todas)
+let vendasComTag = true, vendasComLote = true;   // vendasComTag fica sempre ligado (o produto aparece em toda linha)   // só mostram o produto/lote em cada linha quando há mais de um (senão repetia em todas)
 function alternarVendasProduto(f){ vendasProdutos = vendasProdutos.includes(f) ? vendasProdutos.filter(x=>x!==f) : vendasProdutos.concat(f); vendasLimite = 60; renderListaVendas(); }
 function lembrarVendasEnc(el){ vendasEncAberto = el.open; }
 function alternarVendasFalta(){ vendasFalta = !vendasFalta; vendasLimite = 60; renderListaVendas(); }
@@ -7236,7 +7236,6 @@ function renderListaVendas(){
     fecha();
     return html;
   };
-  vendasComTag = ((itens.some(i=>i.tipo==='l')?1:0) + marcasUsadas.length) > 1;
   vendasComLote = new Set(itens.filter(i=>i.tipo==='l').map(i=>i.loteId)).size > 1;
   const mostrar = emAndamento.slice(0, vendasLimite);
   let html = mostrar.length ? porDia(mostrar) : '<div class="empty">Nada em andamento.</div>';
