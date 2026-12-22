@@ -3681,13 +3681,13 @@ function renderChipLote(){
   const abertos = S.lotes.filter(l=>l.status==='aberto');
   const l = lote(document.getElementById('lancar-lote-select').value);
   if(!l){ el.innerHTML=''; return; }
-  const troca = abertos.length>1;
+  const troca = true; // sempre responde ao toque, como o evento ativo do Reembolso
   el.innerHTML = seloHtml(l.nome, estoqueRestanteLote(l)+' em estoque', troca?'escolherLoteLancar()':'');
 }
 function escolherLoteLancar(){
   const atual = document.getElementById('lancar-lote-select').value;
   document.getElementById('nv-titulo').textContent = 'Qual lote?';
-  document.getElementById('nv-opcoes').innerHTML = S.lotes.filter(l=>l.status==='aberto').map(l=>'<button class="btn '+(l.id===atual?'btn-primary ':'')+'mt8" style="justify-content:space-between" onclick="trocarLoteLancar(\''+l.id+'\')"><span>'+escapeHtml(l.nome)+'</span><span style="font-size:12px;opacity:.75">'+estoqueRestanteLote(l)+' em estoque</span></button>').join('');
+  document.getElementById('nv-opcoes').innerHTML = S.lotes.filter(l=>l.status==='aberto').map(l=>'<button class="btn '+(l.id===atual?'btn-primary ':'')+'mt8" style="justify-content:space-between" onclick="trocarLoteLancar(\''+l.id+'\')"><span>'+escapeHtml(l.nome)+'</span><span style="font-size:12px;opacity:.75">'+estoqueRestanteLote(l)+' em estoque</span></button>').join('') + '<button class="btn mt8" onclick="closeModal(\'modal-nova-venda\');abrirNovoLote()">+ Novo lote</button>';
   openModal('modal-nova-venda');
 }
 function trocarLoteLancar(id){
