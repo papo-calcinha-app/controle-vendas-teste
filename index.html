@@ -294,6 +294,11 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .btn:not(.btn-sm){padding:13px;font-size:15px;border:.5px solid var(--border2)}
 .btn-primary{border-color:var(--primary)}
 .modal{padding:20px 16px 40px}
+/* Topo das quatro telas principais (Resumo, Produtos, Consórcio, Clientes): mesma faixa de 40px,
+   título centralizado nela (as outras têm botão "Novo" ao lado e o Resumo não). Cartões de lista: mesmo respiro. */
+.tela-topo{display:flex;align-items:center;min-height:40px;margin-bottom:16px}
+.info-card{border-radius:16px}
+#lista-clientes .cliente-row{padding:13px 15px;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -366,7 +371,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 <div class="app">
 
   <div id="screen-resumo" class="screen active">
-    <h2 class="screen-title">Resumo</h2>
+    <div class="tela-topo"><h2 class="screen-title" style="margin-bottom:0">Resumo</h2></div>
     <div class="slabel" style="margin-top:0">Atenção agora</div>
     <div id="rg-atencao"></div>
 
