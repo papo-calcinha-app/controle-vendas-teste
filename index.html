@@ -6346,7 +6346,10 @@ function resumoLoteDados(l){
   const devTxt = dev===null ? '' : dev<0 ? 'venceu há '+(-dev)+' dia(s)' : dev===0 ? 'hoje' : 'em '+dev+' dia(s)';
   const corDev = dev!==null && dev<=7 ? 'var(--warn)' : '';
   const custoInterno = repasseFornecedorLote(l.id,'uso_proprio') + repasseFornecedorLote(l.id,'presente');
-  return {enc, d, devTxt, corDev, custoInterno, repasse: enc ? d.pago : d.aPagar, lucroLiq: d.lucro - custoInterno};
+  return {enc, d, devTxt, corDev, custoInterno, repasse: enc ? d.pago : d.aPagar,
+    // encerrado: Vendido − o que de fato foi pago ao fornecedor (já com o bônus de pontualidade); aberto: sem bônus
+    lucroLiq: enc ? d.vendido - d.pago : d.lucro - custoInterno,
+    bonusEstimado: (!enc && l.bonusPontualidadePercentual>0) ? Math.round(d.aPagar*l.bonusPontualidadePercentual/100) : 0};
 }
 // Conta: Vendido − Repasse ao fornecedor = Lucro líquido (o repasse já inclui o uso próprio/presente)
 function resumoLoteNumeros(l, x, conta){
@@ -6354,7 +6357,8 @@ function resumoLoteNumeros(l, x, conta){
   return ln('', 'Vendido', formatMoney(x.d.vendido))
     + (conta && x.custoInterno>0 ? ln('', repasseFornecedorLote(l.id,'presente')>0 ? 'Uso próprio e presente' : 'Uso próprio', formatMoney(x.custoInterno)) : '')
     + ln('', 'Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')
-    + ln('', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)');
+    + ln('', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')
+    + (x.bonusEstimado>0 && l.dataDevolucao ? '<div style="font-size:11px;color:var(--text2);margin-top:2px">+ '+formatMoney(x.bonusEstimado)+' de bônus ('+l.bonusPontualidadePercentual+'%) se devolver até '+formatDate(l.dataDevolucao).slice(0,5)+'</div>' : '');
 }
 function cardLoteResumo(l){
   const x = resumoLoteDados(l);
