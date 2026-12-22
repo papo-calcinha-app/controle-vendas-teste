@@ -55,12 +55,10 @@ function doPost(e) {
       if (pid && cache.get(pid)) return resp_({ ok: true, repetido: true });
       const p = pasta_();
       const id = Utilities.formatDate(new Date(), 'GMT', 'yyyyMMdd-HHmmss') + '-' + Utilities.getUuid().slice(0, 6);
-      const ids = fotos.map(function (b64, i) {
-        const base = String(b64).replace(/^data:image\/\w+;base64,/, '');
-        const blob = Utilities.newBlob(Utilities.base64Decode(base), 'image/jpeg', id + '-' + (i + 1) + '.jpg');
-        return p.createFile(blob).getId();
-      });
-      const meta = { id: id, criadoEm: Date.now(), nome: nome, telefone: telefone, pecas: pecas, valorCents: valorCents, itens: itens, fotos: ids };
+      // Todas as fotos num arquivo só (1 gravação no Drive em vez de uma por foto: bem mais rápido).
+      const arq = p.createFile(id + '-fotos.txt', JSON.stringify(fotos.map(String)), MimeType.PLAIN_TEXT).getId();
+      const ids = fotos.map(function (x, i) { return arq + '#' + i; });
+      const meta = { id: id, criadoEm: Date.now(), nome: nome, telefone: telefone, pecas: pecas, valorCents: valorCents, itens: itens, fotosArq: arq, fotos: ids };
       p.createFile(id + '.json', JSON.stringify(meta), MimeType.PLAIN_TEXT);
       if (pid) cache.put(pid, id, 21600);
       return resp_({ ok: true, id: id });
@@ -89,6 +87,14 @@ function doGet(e) {
       }
       lista.sort(function (a, b) { return a.criadoEm - b.criadoEm; });
       return resp_({ ok: true, pedidos: lista });
+    }
+    if (acao === 'fotos') {   // todas as fotos de um pedido numa chamada só
+      const f = DriveApp.getFileById(String(q.id));
+      const pais = f.getParents();
+      let dentro = false;
+      while (pais.hasNext()) { if (pais.next().getId() === p.getId()) dentro = true; }
+      if (!dentro) return resp_({ ok: false, erro: 'foto' });
+      return resp_({ ok: true, fotos: JSON.parse(f.getBlob().getDataAsString()) });
     }
     if (acao === 'foto') {
       const f = DriveApp.getFileById(String(q.id));

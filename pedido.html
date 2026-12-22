@@ -275,11 +275,16 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     if(urlCaixa){
       btn.textContent = 'Enviando…';
       var lerFoto = function(f){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = no; r.readAsDataURL(f); }); };
-      Promise.all(arquivos.map(lerFoto)).then(function(fs){
+      // Para o envio, cada foto vai em 1280px (a leitura do preço já foi feita no tamanho maior): sobe mais rápido.
+      Promise.all(arquivos.map(function(f){ return redimensionar(f, 1280).then(lerFoto); })).then(function(fs){
         return fetch(urlCaixa, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ pedidoId:pedidoId, nome:nome, telefone:digitos, pecas:valores.length, valorCents:cents, itens:valores, fotos:fs }) });
       }).then(function(r){ return r.json(); }).then(function(j){
         if(!j || !j.ok) throw new Error('recusado');
-        concluir('Pronto! Ela já recebeu o seu pedido e as fotos. Para mudar algo, fale com ela pelo WhatsApp.');
+        concluir(numero
+          ? 'Pronto! Ela já recebeu o seu pedido e as fotos. Abrindo o WhatsApp para avisar ela: toque em enviar lá. Se não abrir, toque no botão abaixo.'
+          : 'Pronto! Ela já recebeu o seu pedido e as fotos. Para mudar algo, fale com ela pelo WhatsApp.');
+        // Já leva a cliente para a conversa com o resumo pronto (só falta tocar em enviar).
+        if(numero) setTimeout(function(){ location.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(texto + '\n(Fotos já enviadas pelo link)'); }, 900);
       }).catch(function(){
         btn.disabled = false; btn.textContent = 'Enviar pedido';
         erro.textContent = 'Não consegui enviar. Veja a internet e toque em enviar de novo.';

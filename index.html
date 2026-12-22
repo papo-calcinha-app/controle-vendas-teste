@@ -6473,7 +6473,7 @@ function escolherLoteVendas(id){ filtroVendasLotes = id ? [id] : []; vendasEscol
 // ─── PEDIDOS RECEBIDOS PELO LINK DAS CLIENTES ───────────────────
 // As clientes preenchem pedido.html; um recebedor (Apps Script no Google dela) guarda o pedido e as fotos.
 // Aqui o app lê essa caixa e, ao "Aceitar", abre o Lançar venda já preenchido.
-let caixaFotos = {}, caixaLista = null, caixaErro = '', caixaBusy = false, caixaUltima = 0, pedidoRecebidoAtual = null, caixaEditando = false;
+let caixaFalhou = {}, caixaFotos = {}, caixaLista = null, caixaErro = '', caixaBusy = false, caixaUltima = 0, pedidoRecebidoAtual = null, caixaEditando = false;
 function caixaCfg(){ const c = S.caixaEntrada; return c && c.codigo && c.senha ? c : null; }
 function dataIsoLocal(ms){ const d=new Date(ms||Date.now()); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function caixaUrl(){ const c = caixaCfg(); if(!c) return ''; return /^https?:/.test(c.codigo) ? c.codigo : 'https://script.google.com/macros/s/'+c.codigo+'/exec'; }
@@ -6495,6 +6495,7 @@ async function caixaAtualizar(forcar){
   caixaBusy = false;
   renderCaixaCard();
   if(document.getElementById('modal-caixa').classList.contains('open')) renderCaixaModal();
+  caixaPreCarregar();
 }
 function renderCaixaCard(){
   const el = document.getElementById('caixa-card'); if(!el) return;
@@ -6540,7 +6541,9 @@ function renderCaixaModal(){
     const fs_ = caixaFotos[p.id];
     const blocoFotos = fs_ && fs_.length
       ? '<div class="cx-thumbs">'+fs_.map((d,i)=>'<img src="'+d+'" alt="Etiqueta '+(i+1)+'" onclick="zoomFotoCaixa(\''+p.id+'\','+i+')">').join('')+'</div>'
-      : '<div class="cx-acoes"><button class="btn btn-ghost" id="cx-vf-'+p.id+'" onclick="verFotosRecebido(\''+p.id+'\')">Ver as '+p.fotos.length+' foto(s)</button></div>';
+      : (caixaFalhou[p.id]
+          ? '<div class="cx-acoes"><button class="btn btn-ghost" id="cx-vf-'+p.id+'" onclick="verFotosRecebido(\''+p.id+'\')">Carregar as '+p.fotos.length+' foto(s)</button></div>'
+          : '<div class="cx-info">Carregando as '+p.fotos.length+' foto(s)…</div>');
     return `<div class="cx-item">
       <div class="cx-nome">${escapeHtml(p.nome)}${rep ? '<span class="cx-rep">parece repetido</span>' : ''}</div>
       <div class="cx-info">${escapeHtml(formatarTelefone(p.telefone))} · ${formatDate(dataIsoLocal(p.criadoEm))} · ${p.pecas} peça(s) · <b>${formatMoney(p.valorCents)}</b></div>
@@ -6581,17 +6584,32 @@ function copiarLinkClientes(){
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(()=>toast('Link copiado'), ()=>prompt('Copie o link:', l));
   else prompt('Copie o link:', l);
 }
+// Busca as fotos de um pedido: pedido novo = 1 chamada só; pedido antigo = uma chamada por foto.
+async function caixaBuscarFotos(p){
+  if(caixaFotos[p.id]) return caixaFotos[p.id];
+  let out;
+  if(p.fotosArq) out = (await caixaChamar({acao:'fotos', id:p.fotosArq})).fotos;
+  else { out = []; for(let i=0;i<p.fotos.length;i++) out.push((await caixaChamar({acao:'foto', id:p.fotos[i]})).data); }
+  caixaFotos[p.id] = out;
+  return out;
+}
+// Depois de listar, já carrega as fotos de cada pedido em segundo plano (a caixa abre com tudo pronto).
+let caixaPreCarregando = false;
+async function caixaPreCarregar(){
+  if(caixaPreCarregando) return; caixaPreCarregando = true;
+  try{
+    for(const p of (caixaLista||[])){
+      if(caixaFotos[p.id] || caixaFalhou[p.id]) continue;
+      try{ await caixaBuscarFotos(p); }catch(e){ caixaFalhou[p.id] = true; }
+      if(document.getElementById('modal-caixa').classList.contains('open')) renderCaixaModal();
+    }
+  } finally { caixaPreCarregando = false; }
+}
 async function verFotosRecebido(id){
   const p = (caixaLista||[]).find(x=>x.id===id); if(!p) return;
+  delete caixaFalhou[id];
   const b = document.getElementById('cx-vf-'+id); if(b){ b.disabled = true; b.textContent = 'Carregando…'; }
-  try{
-    const out = [];
-    for(let i=0;i<p.fotos.length;i++){
-      out.push((await caixaChamar({acao:'foto', id:p.fotos[i]})).data);
-      if(b) b.textContent = 'Carregando '+(i+1)+' de '+p.fotos.length+'…';
-    }
-    caixaFotos[id] = out;
-  }catch(e){ toast('Não consegui carregar as fotos. Tente de novo.'); }
+  try{ await caixaBuscarFotos(p); }catch(e){ caixaFalhou[id] = true; toast('Não consegui carregar as fotos. Tente de novo.'); }
   renderCaixaModal();
 }
 function zoomFotoCaixa(id,i){
@@ -6605,10 +6623,8 @@ async function aceitarRecebido(id){
   caixaBusy = true; toast('Buscando as fotos…');
   const fotos = [];
   try{
-    for(let i=0;i<p.fotos.length;i++){
-      const data = caixaFotos[id] ? caixaFotos[id][i] : (await caixaChamar({acao:'foto', id:p.fotos[i]})).data;
-      fotos.push({ name:'etiqueta-'+(i+1)+'.jpg', type:'image/jpeg', data, driveId:null, driveLink:null });
-    }
+    const dados = await caixaBuscarFotos(p);
+    dados.forEach((data,i)=>fotos.push({ name:'etiqueta-'+(i+1)+'.jpg', type:'image/jpeg', data, driveId:null, driveLink:null }));
   }catch(e){ caixaBusy = false; toast('Não consegui buscar as fotos. Tente de novo.'); return; }
   caixaBusy = false;
   // cliente: acha pelo telefone; se não existe, cadastra
