@@ -112,12 +112,12 @@ input:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0
 
   <div class="erro" id="erro" role="alert"></div>
   <button class="btn" type="button" id="enviar">Enviar pedido</button>
-  <div class="aviso" id="aviso-fim">Ao enviar, o WhatsApp abre com o seu pedido pronto. <b>Escolha a conversa e toque em enviar</b> para chegar até ela. Depois de enviado, não dá para alterar por aqui: é só avisar pelo WhatsApp.</div>
+  <div class="aviso" id="aviso-fim">Ao enviar, o WhatsApp abre com o seu pedido pronto. <b>Escolha a conversa e toque em enviar</b> para chegar até mim. Depois de enviado, não dá para alterar por aqui: é só avisar pelo WhatsApp.</div>
 </div>
 
 <div id="feito" class="ok" hidden>
   <b>Pedido enviado ✓</b>
-  <div id="feito-txt">Se o WhatsApp abriu, confirme o envio lá. Para mudar algo no pedido, fale com ela pelo WhatsApp.</div>
+  <div id="feito-txt">Se o WhatsApp abriu, confirme o envio lá. Para mudar algo no pedido, fale comigo pelo WhatsApp.</div>
 </div>
 <div id="pix-box" class="ok" hidden style="text-align:center">
   <b>Vai pagar à vista? Pague por Pix</b>
@@ -127,7 +127,7 @@ input:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0
   <div id="pix-para" style="font-size:12px;margin-top:8px;opacity:.8"></div>
 </div>
 <div id="feito-acoes" hidden>
-  <button class="btn sec" type="button" id="reabrir">Falar com ela no WhatsApp</button>
+  <button class="btn sec" type="button" id="reabrir">Falar comigo no WhatsApp</button>
 </div>
 
 </main>
@@ -2635,7 +2635,7 @@ var qrcode = function() {
     var valores = pecas.map(function(p){ return p.cents||0; });
     var cents = valores.reduce(function(s,c){ return s+c; },0);
     var arquivos = pecas.map(function(p){ return p.file; });
-    if(!numero && !urlCaixa){ erro.textContent = 'Este link está incompleto. Peça um link novo para ela.'; return; }
+    if(!numero && !urlCaixa){ erro.textContent = 'Este link está incompleto. Peça um link novo para quem te enviou.'; return; }
     if(!nome){ erro.textContent = 'Escreva o seu nome.'; $('nome').focus(); return; }
     if(digitos.length<10){ erro.textContent = 'Escreva o seu WhatsApp com DDD.'; $('tel').focus(); return; }
     if(!pecas.length){ erro.textContent = 'Tire a foto da etiqueta de cada peça.'; return; }
@@ -2659,10 +2659,10 @@ var qrcode = function() {
         lembrarCliente(nome, tel);
         var comPix = !!(pixCfg && cents>0);
         var msgFim = comPix
-          ? 'Pronto! Ela já recebeu o seu pedido e as fotos. Vou abrir o WhatsApp: toque em enviar lá para confirmar o pedido. Depois volte aqui para pagar por Pix, se for à vista.'
+          ? 'Pronto, recebi o seu pedido e as fotos! Vou abrir o WhatsApp: toque em enviar lá para me confirmar o pedido. Depois volte aqui para pagar por Pix, se for à vista.'
           : numero
-          ? 'Pronto! Ela já recebeu o seu pedido e as fotos. Abrindo o WhatsApp: toque em enviar lá para confirmar o pedido. Se não abrir, toque no botão abaixo.'
-          : 'Pronto! Ela já recebeu o seu pedido e as fotos. Para mudar algo, fale com ela pelo WhatsApp.';
+          ? 'Pronto, recebi o seu pedido e as fotos! Abrindo o WhatsApp: toque em enviar lá para me confirmar o pedido. Se não abrir, toque no botão abaixo.'
+          : 'Pronto, recebi o seu pedido e as fotos! Para mudar algo, fale comigo pelo WhatsApp.';
         concluir(msgFim);
         if(comPix) mostrarPix(cents);
         // Guarda a tela final: se a cliente voltar do WhatsApp e a página recarregar, ela vê de novo o Pix.
@@ -2679,7 +2679,7 @@ var qrcode = function() {
     // Usa o "compartilhar" do celular, que deixa anexar tudo de uma vez.
     if(navigator.canShare && navigator.canShare({files: arquivos})){
       navigator.share({files: arquivos, text: texto}).then(function(){
-        concluir('Se você escolheu o WhatsApp dela e tocou em enviar, está tudo certo. Para mudar algo no pedido, fale com ela pelo WhatsApp.');
+        concluir('Se você escolheu o meu WhatsApp e tocou em enviar, está tudo certo. Para mudar algo no pedido, fale comigo pelo WhatsApp.');
       }).catch(function(e){
         btn.disabled = false;
         if(e && e.name==='AbortError') return; // desistiu: continua no formulário
@@ -2694,7 +2694,7 @@ var qrcode = function() {
 
   $('reabrir').addEventListener('click', function(){ if(numero) abrirWhats(ultimoTexto || 'Oi! Fiz um pedido pelo link.'); });
 
-  if(urlCaixa) $('aviso-fim').textContent = 'Ao enviar, o seu pedido e as fotos chegam direto até ela. Depois de enviado, não dá para alterar por aqui: é só avisar pelo WhatsApp.';
+  if(urlCaixa) $('aviso-fim').textContent = 'Ao enviar, o seu pedido e as fotos chegam direto até mim. Depois de enviado, não dá para alterar por aqui: é só me avisar pelo WhatsApp.';
   if(!numero && !urlCaixa) $('erro').textContent = 'Este link está incompleto.';
   // Voltou do WhatsApp e a página recarregou: mostra de novo o "pedido enviado" e o Pix.
   try{
