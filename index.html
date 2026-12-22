@@ -6641,7 +6641,10 @@ async function aceitarRecebido(id){
   const mais = document.querySelector('#lancar-form details.mais'); if(mais) mais.open = true;
   pedidoRecebidoAtual = id;
   window.scrollTo(0,0);
-  toast('Confira o lote e toque em lançar');
+  // Com um lote só aberto, lança direto (um toque a menos). Com mais de um, deixa escolher o lote na tela.
+  const abertos = S.lotes.filter(l=>l.status==='aberto');
+  if(abertos.length===1){ document.getElementById('lancar-lote-select').value = abertos[0].id; addVenda(); }
+  else toast('Confira o lote e toque em lançar');
 }
 function concluirRecebido(){
   const id = pedidoRecebidoAtual; pedidoRecebidoAtual = null;
