@@ -6353,7 +6353,7 @@ function cardCompraResumo(c){
   const aEntregar = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="abrirResumoCompra('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)} · Pedido de ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
-      ${rsLnH('Vendido', formatMoney(d.vendido))}${rsLnH(enc?'Pago à marca':'A pagar à marca', formatMoney(enc?d.pago:d.aPagar), 'var(--wine,#8e2a54)')}${d.mostrarLucro?rsLnH(enc?'Meu lucro':'Lucro previsto', formatMoney(d.lucro), d.lucro<0?'var(--danger)':'var(--ok)'):''}
+      ${rsLnH('Vendido', formatMoney(d.vendido))}${rsLnH(enc?'Pago ao fornecedor':'A pagar ao fornecedor', formatMoney(enc?d.pago:d.aPagar), 'var(--wine,#8e2a54)')}${d.mostrarLucro?rsLnH(enc?'Meu lucro':'Lucro previsto', formatMoney(d.lucro), d.lucro<0?'var(--danger)':'var(--ok)'):''}
       <div class="rs-sep"></div>
       <div class="rs-tres"><div><small>A receber</small><b${d.aReceber>0?' style="color:'+(enc?'var(--danger)':'var(--warn)')+'"':''}>${formatMoney(d.aReceber)}</b></div><div><small>Produtos vendidos</small><b>${itensDaCompra(c.id).reduce((s,p)=>s+(p.quantidade||1),0)}</b></div><div><small>A entregar</small><b>${aEntregar}</b></div></div>
     </div>`;
@@ -6370,11 +6370,11 @@ function abrirResumoCompra(id){
   document.getElementById('rl-titulo').textContent = m.nome+' · Pedido de '+formatDate(c.data).slice(0,5);
   document.getElementById('rl-corpo').innerHTML =
     rsBoxH('Dados do pedido',
-      rsInfoH('Marca', escapeHtml(m.nome)) + rsInfoH('Data do pedido', formatDate(c.data)) + (c.valorTotalCents>0 ? rsInfoH('Valor do pedido', formatMoney(c.valorTotalCents)) : ''))
+      rsInfoH('Fornecedor', escapeHtml(m.nome)) + rsInfoH('Data do pedido', formatDate(c.data)) + (c.valorTotalCents>0 ? rsInfoH('Valor do pedido', formatMoney(c.valorTotalCents)) : ''))
     + rsBoxH('Números do pedido',
       rsLnH('Produtos vendidos', String(ps.reduce((s,p)=>s+(p.quantidade||1),0))) + rsLnH('A entregar', String(aEntregar))
       + '<div class="rs-sep"></div>'
-      + rsLnH('Vendido', formatMoney(d.vendido)) + rsLnH(enc?'Pago à marca':'A pagar à marca', formatMoney(enc?d.pago:d.aPagar), 'var(--wine,#8e2a54)')
+      + rsLnH('Vendido', formatMoney(d.vendido)) + rsLnH(enc?'Pago ao fornecedor':'A pagar ao fornecedor', formatMoney(enc?d.pago:d.aPagar), 'var(--wine,#8e2a54)')
       + (d.mostrarLucro ? rsLnH(enc?'Meu lucro':'Lucro previsto', formatMoney(d.lucro), d.lucro<0?'var(--danger)':'var(--ok)') : ''), true)
     + rsBoxH('Recebimento',
       rsLnH('Já recebi', formatMoney(d.recebido), 'var(--ok)') + rsLnH('Falta receber', formatMoney(d.aReceber), d.aReceber>0?(enc?'var(--danger)':'var(--warn)'):'')
