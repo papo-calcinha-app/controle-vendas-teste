@@ -959,9 +959,8 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <div class="slabel">Duração (meses)</div>
         <input type="number" id="pc-duracao" class="field-input" min="1" max="60">
       </div>
-      <div>
-        <div class="slabel">Sua margem %</div>
-        <input type="number" id="pc-margem" class="field-input" min="0" max="100" step="0.1" placeholder="Ex: 50" oninput="atualizarCustoPremioInfo()">
+      <div style="display:none">
+        <input type="number" id="pc-margem">
       </div>
     </div>
     <div id="pc-custo-info" style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.4"></div>
@@ -1117,7 +1116,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <input type="number" inputmode="decimal" id="prod-bonus" class="field-input" min="0" max="100" step="0.1" placeholder="5">
       <div style="font-size:12px;color:var(--text2);margin-top:4px">Já vêm preenchidos nos novos lotes. Os lotes que já existem não mudam.</div>
     </div>
-    <div id="prod-margem-wrap">
+    <div id="prod-margem-wrap" style="display:none">
       <div class="slabel mt8">Sua margem padrão % (opcional)</div>
       <input type="number" inputmode="decimal" id="prod-margem" class="field-input" placeholder="Ex.: 30">
       <div style="font-size:12px;color:var(--text2);margin-top:4px">Já vem preenchida nos novos pedidos desse produto.</div>
@@ -2363,7 +2362,6 @@ function abrirNovoProduto(){
 }
 function aoMudarTipoProduto(){
   const t = document.getElementById('prod-tipo').value;
-  document.getElementById('prod-margem-wrap').style.display = (t==='marca' || !t) ? 'block' : 'none';
   document.getElementById('prod-regras-wrap').style.display = t==='lingerie' ? 'block' : 'none';
   if(t==='lingerie'){ document.getElementById('prod-comissao').value = S.produtosFixos.lingerie.comissaoPercentual; document.getElementById('prod-bonus').value = S.produtosFixos.lingerie.bonusPontualidadePercentual||''; }
   const nome = document.getElementById('prod-nome');
@@ -2380,7 +2378,6 @@ function abrirEditarProduto(id){
   const m = fixo ? S.produtosFixos[fixo] : marca(id); if(!m) return;
   produtoEditId = id;
   document.getElementById('prod-tipo-wrap').style.display = 'none';
-  document.getElementById('prod-margem-wrap').style.display = fixo ? 'none' : 'block';
   document.getElementById('prod-regras-wrap').style.display = fixo==='lingerie' ? 'block' : 'none';
   if(fixo==='lingerie'){ document.getElementById('prod-comissao').value = m.comissaoPercentual; document.getElementById('prod-bonus').value = m.bonusPontualidadePercentual||''; }
   document.getElementById('prod-titulo').textContent = 'Editar produto';
@@ -2601,8 +2598,9 @@ function renderConsorcios(){
 function atualizarCustoPremioInfo(){
   const premio = getCents('pc-premio');
   const margem = parseFloat(document.getElementById('pc-margem').value);
-  document.getElementById('pc-custo-info').textContent = premio>0
-    ? 'Custo estimado de cada prêmio para você: ' + formatMoney(Math.round(premio*(100-(isNaN(margem)?0:margem))/100)) + (isNaN(margem)?' (sem margem informada)':'')
+  // só aparece em consórcio antigo que já tinha margem; os novos não usam porcentagem
+  document.getElementById('pc-custo-info').textContent = (premio>0 && !isNaN(margem) && margem>0)
+    ? 'Custo estimado de cada prêmio para você: ' + formatMoney(Math.round(premio*(100-margem)/100))
     : '';
 }
 function aoMudarMarcaConsorcio(){
@@ -2612,7 +2610,7 @@ function aoMudarMarcaConsorcio(){
   document.getElementById('pc-nome').value = 'Consórcio ' + m.nome;
   const epulari = m.nome.toLowerCase().includes('epulari');
   document.getElementById('pc-sorteios').value = epulari ? 2 : 1;
-  document.getElementById('pc-margem').value = epulari ? 50 : (m.margemPercentual!=null ? m.margemPercentual : '');
+  document.getElementById('pc-margem').value = '';   // sem porcentagem: o custo é o valor do pedido que ela informa
   atualizarCustoPremioInfo();
 }
 function preencherSelectMarcaConsorcio(marcaId){
@@ -2797,7 +2795,7 @@ function renderConsorcioDetalhe(){
         <div style="padding:2px 12px 12px;border-top:1px solid var(--border)">
           <div style="font-size:12px;color:var(--text2);margin:8px 0 0">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?' · entregue em '+formatDate(s.dataEntrega):''}</div>
           <input type="text" class="field-input mt8" placeholder="O que foi pedido/entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
-          <input type="text" class="field-input mt8" inputmode="numeric" placeholder="Valor do pedido dela (R$)" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarPedidoSorteio('${s.id}', this)">
+          <input type="text" class="field-input mt8" inputmode="numeric" placeholder="${c.margemPercentual>0?'Valor do pedido dela (R$)':'Valor do pedido à marca (R$)'}" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarPedidoSorteio('${s.id}', this)">
           <div style="font-size:11px;color:var(--text2);margin-top:4px">custo para você ${formatMoney(custoSorteio(c,s))}${s.pedidoCents>0?'':' (estimado pelo prêmio)'}</div>
           <div style="display:flex;gap:8px;margin-top:8px">
             <button class="btn btn-sm btn-ghost" style="flex:1" onclick="compartilharSorteio('${s.id}')">📲 WhatsApp</button>
@@ -3468,7 +3466,7 @@ function atualizarResumoCompra(){
   const cfin = compraEditId ? compra(compraEditId) : null;
   const rec = sel.reduce((s,p)=>s+valorPagoPedido(p),0), aRec = sel.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
   const pagoCt = cs.filter(c=>c.pago).reduce((s,c)=>s+c.valorCents,0);
-  const dd = { vendido:venda, recebido:rec, aReceber:aRec, aPagar: cs.length ? cs.filter(c=>!c.pago).reduce((s,c)=>s+c.valorCents,0) : total, pago:pagoCt, lucro:venda-total };
+  const dd = { vendido:venda, recebido:rec, aReceber:aRec, aPagar: cs.length ? cs.filter(c=>!c.pago).reduce((s,c)=>s+c.valorCents,0) : total, pago:pagoCt, lucro:venda-total, mostrarLucro: total>0 };
   el.innerHTML = (sel.length ? '<div class="info-card" style="font-size:14px;color:var(--text)">'+linhasProduto(dd, !!(cfin && cfin.status==='finalizado'))+'</div>' : '<div style="font-size:12px;color:var(--text2)">Lance as vendas das clientes dentro deste pedido</div>')
     + (diverge ? '<div style="font-size:12px;color:var(--warn);margin-top:6px">⚠️ As parcelas somam '+formatMoney(somaContas)+', diferente do valor do pedido. Toque em "Definir como pago" para refazer.</div>' : '');
   el.style.whiteSpace = 'normal';
@@ -3771,7 +3769,7 @@ function renderTela(tela){
 function linhaCard(t,v,cor){ return `<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b${cor?' style="color:'+cor+'"':''}>${v}</b></div>`; }
 function linhasProduto(d, encerrado, lote, qtdProdutos){
   const rotPagar = lote ? 'Repasse ao fornecedor' : 'A pagar';
-  const lucroTxt = (rot)=> lote ? linhaCard(rot, formatMoney(d.lucro), 'var(--ok)') : '';
+  const lucroTxt = (rot)=> (lote || d.mostrarLucro) ? linhaCard(rot, formatMoney(d.lucro), d.lucro<0 ? 'var(--danger)' : 'var(--ok)') : '';
   return linhaCard('Vendido', formatMoney(d.vendido)) + (qtdProdutos!=null ? linhaCard('Produtos vendidos', String(qtdProdutos)) : '') + (lote ? linhaCard('Peças vendidas', String(vendasDoLote(lote.id).filter(v=>v.tipo==='venda').reduce((s,v)=>s+v.quantidadePecas,0))) : '') + linhaCard('Recebido', formatMoney(d.recebido)) + linhaCard('A receber', formatMoney(d.aReceber), d.aReceber>0 ? (encerrado ? 'var(--danger)' : 'var(--warn)') : '')
     + (encerrado ? linhaCard(lote?'Repasse ao fornecedor':'Pago', formatMoney(d.pago)) + lucroTxt('Meu lucro')
                  : linhaCard(rotPagar, formatMoney(d.aPagar)) + lucroTxt('Meu lucro previsto'));
@@ -3797,7 +3795,8 @@ function dadosCompra(c){
     aReceber: ps.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0),
     aPagar: S.contas.filter(x=>!x.pago && x.compraId===c.id).reduce((s,x)=>s+x.valorCents,0),
     pago: S.contas.filter(x=>x.pago && x.compraId===c.id).reduce((s,x)=>s+x.valorCents,0),
-    lucro: ps.reduce((s,p)=>s+lucroPedido(p),0)
+    lucro: c.valorTotalCents>0 ? ps.reduce((s,p)=>s+p.valorVendaCents,0)-c.valorTotalCents : ps.reduce((s,p)=>s+lucroPedido(p),0),
+    mostrarLucro: c.valorTotalCents>0
   };
 }
 function cardConsorcio(c){
