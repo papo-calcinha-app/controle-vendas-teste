@@ -462,6 +462,11 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <button type="button" class="tipo-btn" id="tipo-btn-presente" onclick="setTipoVenda('presente')"><svg class="icon" style="width:18px;height:18px"><use href="#i-gift"/></svg><span>Presente</span></button>
       </div>
 
+      <div style="position:relative;margin-top:8px">
+        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
+        <input type="date" id="lancar-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
+      </div>
+
       <div id="campo-cliente">
         <div class="slabel">Cliente</div>
         <div style="display:flex;gap:8px">
@@ -484,12 +489,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         </div>
       </div>
 
-      <details class="mais"><summary><span>Data, foto, link e observação</span><small>opcional ▾</small></summary>
-      <div style="position:relative;margin-top:12px">
-        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
-        <input type="date" id="lancar-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
-      </div>
-
+      <details class="mais"><summary><span>Foto, link e observação</span><small>opcional ▾</small></summary>
       <input type="text" id="lancar-obs" class="field-input mt16" placeholder="Observações (opcional) — ex: sutiã rendado preto">
 
       <div class="slabel">Foto da etiqueta</div>
@@ -3435,6 +3435,7 @@ function escolherPedidoNovaVenda(marcaId, compraId){
 }
 
 function go(tela){
+  if(tela!=='lotes') escolhendoLote = false;
   esconderTodasPaginas();
   if(PAI_TELA[tela]){ if(telaAtual!==tela && !navPop){ pilhaVolta.push(telaAtual); history.pushState({tela:tela},''); } }
   else if(telaAtual!==tela){ pilhaVolta.length = 0; }
@@ -3682,19 +3683,10 @@ function renderChipLote(){
   const l = lote(document.getElementById('lancar-lote-select').value);
   if(!l){ el.innerHTML=''; return; }
   const troca = true; // sempre responde ao toque, como o evento ativo do Reembolso
-  el.innerHTML = seloHtml(l.nome, estoqueRestanteLote(l)+' em estoque', troca?'escolherLoteLancar()':'');
+  el.innerHTML = seloHtml(l.nome, estoqueRestanteLote(l)+' em estoque', troca?'abrirListaLotes()':'');
 }
-function escolherLoteLancar(){
-  const atual = document.getElementById('lancar-lote-select').value;
-  document.getElementById('nv-titulo').textContent = 'Qual lote?';
-  document.getElementById('nv-opcoes').innerHTML = S.lotes.filter(l=>l.status==='aberto').map(l=>'<button class="btn '+(l.id===atual?'btn-primary ':'')+'mt8" style="justify-content:space-between" onclick="trocarLoteLancar(\''+l.id+'\')"><span>'+escapeHtml(l.nome)+'</span><span style="font-size:12px;opacity:.75">'+estoqueRestanteLote(l)+' em estoque</span></button>').join('') + '<button class="btn mt8" onclick="closeModal(\'modal-nova-venda\');abrirNovoLote()">+ Novo lote</button>';
-  openModal('modal-nova-venda');
-}
-function trocarLoteLancar(id){
-  document.getElementById('lancar-lote-select').value = id;
-  closeModal('modal-nova-venda');
-  renderChipLote();
-}
+let escolhendoLote = false;
+function abrirListaLotes(){ go('lotes'); escolhendoLote = true; window.scrollTo(0,0); }
 function renderLancar(){
   const abertos = S.lotes.filter(l=>l.status==='aberto');
   const sel = document.getElementById('lancar-lote-select');
@@ -4018,6 +4010,7 @@ function renderVendasDoLote(){
   document.getElementById('ld-vendas').innerHTML = lista.length ? lista.map(v=>vendaCardHtml(v,'lote')).join('') : '<div class="empty-sm">'+(todas.length?'Nenhuma venda neste filtro.':'Nenhuma venda neste lote ainda.')+'</div>';
 }
 function abrirDetalheLote(id){
+  if(escolhendoLote){ escolhendoLote = false; document.getElementById('lancar-lote-select').value = id; history.back(); return; }
   loteDetalheId = id;
   const l = lote(id);
   const vendidas = pecasPorTipo(id,'venda');
