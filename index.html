@@ -6271,9 +6271,9 @@ function resumoLoteDados(l){
 function resumoLoteNumeros(l, x, conta){
   const ln = (op,t,v,cor)=>'<div class="rs-ln"><span>'+(op?'<i class="rs-op">'+op+'</i>':'')+t+'</span><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
   return ln('', 'Vendido', formatMoney(x.d.vendido))
+    + (conta && x.custoInterno>0 ? ln('', repasseFornecedorLote(l.id,'presente')>0 ? 'Uso próprio e presente' : 'Uso próprio', formatMoney(x.custoInterno)) : '')
     + ln('', 'Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')
-    + ln('', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')
-    + (conta && x.custoInterno>0 ? '<div class="rs-nota" style="margin-left:0">já descontado o que você pagou pelo uso próprio e presente</div>' : '');
+    + ln('', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)');
 }
 function cardLoteResumo(l){
   const x = resumoLoteDados(l);
@@ -6301,7 +6301,7 @@ function abrirResumoLote(id){
       + (l.dataDevolucao?info('Devolução prevista', formatDate(l.dataDevolucao)+(x.devTxt&&!x.enc?' · '+x.devTxt:'')):'')
       + info('Total de peças', String(l.quantidadeTotalPecas)) + info('Comissão', l.comissaoPercentual+'%') + '</div>'
     + '<div class="slabel mt16">Números do lote</div><div class="rs-box">'+resumoLoteNumeros(l,x,true)+'<div class="rs-sep"></div>'
-      + ln('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + ln('Uso próprio', pecasPorTipo(id,'uso_proprio')+(repasseFornecedorLote(id,'uso_proprio')>0?' · custo '+formatMoney(repasseFornecedorLote(id,'uso_proprio')):'')) + ln('Presente', pecasPorTipo(id,'presente')+(repasseFornecedorLote(id,'presente')>0?' · custo '+formatMoney(repasseFornecedorLote(id,'presente')):'')) + ln('Ainda em estoque', String(estoqueRestanteLote(l))) + '</div>'
+      + ln('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + ln('Uso próprio', String(pecasPorTipo(id,'uso_proprio'))) + ln('Presente', String(pecasPorTipo(id,'presente'))) + ln('Ainda em estoque', String(estoqueRestanteLote(l))) + '</div>'
     + '<div class="slabel mt16">Recebimento</div><div class="rs-box">'
       + ln('Já recebi', formatMoney(d.recebido), 'var(--ok)') + ln('Falta receber', formatMoney(d.aReceber), d.aReceber>0?(x.enc?'var(--danger)':'var(--warn)'):'')
       + '<div class="rl-barra"><i style="width:'+pct+'%"></i></div></div>'
