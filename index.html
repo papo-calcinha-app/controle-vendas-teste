@@ -395,7 +395,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div id="rs-lingerie"></div>
     <div id="rs-marcas"></div>
 
-    <div class="slabel" style="margin-top:22px">Consórcios · em andamento</div>
+    <div class="slabel" id="rs-cons-titulo" style="margin-top:22px">Consórcios · em andamento</div>
     <div id="rs-consorcios"></div>
 
     <details class="mt16" id="rs-enc-det"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados <span id="rs-enc-n"></span></summary><div id="rs-encerrados"></div></details>
@@ -412,7 +412,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 
   <div id="screen-consorcios" class="screen">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
-      <h2 class="screen-title" style="margin-bottom:0">Consórcios</h2>
+      <h2 class="screen-title" style="margin-bottom:0" id="consorcios-titulo">Consórcios</h2>
       <button class="btn btn-primary" onclick="abrirNovoConsorcio()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
     <div id="lista-consorcios"></div>
@@ -479,7 +479,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <button type="button" class="tipo-btn" onclick="abrirOutroProduto()">Outro produto</button>
     </div>
     <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
-      Nenhum lote aberto. Cadastre um lote em <b>Produtos › Morena Lingerie</b> antes de lançar vendas.
+      Nenhum lote aberto. Cadastre um lote em <b>Produtos</b> antes de lançar vendas.
     </div>
     <div id="lancar-form">
       <div class="slabel">Lote</div>
@@ -1104,11 +1104,24 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-produto')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="prod-titulo">Novo produto</div>
-    <div class="slabel">Nome</div>
+    <div id="prod-tipo-wrap" style="display:none">
+      <div class="slabel">Tipo</div>
+      <select id="prod-tipo" class="field-select" onchange="aoMudarTipoProduto()"></select>
+    </div>
+    <div class="slabel mt8">Nome</div>
     <input type="text" id="prod-nome" class="field-input" placeholder="Ex.: Boticário">
-    <div class="slabel mt8">Sua margem padrão % (opcional)</div>
-    <input type="number" inputmode="decimal" id="prod-margem" class="field-input" placeholder="Ex.: 30">
-    <div style="font-size:12px;color:var(--text2);margin-top:4px">Já vem preenchida nos novos pedidos desse produto.</div>
+    <div id="prod-regras-wrap" style="display:none">
+      <div class="slabel mt8">Comissão % (fica com ela por venda)</div>
+      <input type="number" inputmode="decimal" id="prod-comissao" class="field-input" min="0" max="100" step="0.1" placeholder="30">
+      <div class="slabel mt8">Bônus % (se devolver no prazo, opcional)</div>
+      <input type="number" inputmode="decimal" id="prod-bonus" class="field-input" min="0" max="100" step="0.1" placeholder="5">
+      <div style="font-size:12px;color:var(--text2);margin-top:4px">Já vêm preenchidos nos novos lotes. Os lotes que já existem não mudam.</div>
+    </div>
+    <div id="prod-margem-wrap">
+      <div class="slabel mt8">Sua margem padrão % (opcional)</div>
+      <input type="number" inputmode="decimal" id="prod-margem" class="field-input" placeholder="Ex.: 30">
+      <div style="font-size:12px;color:var(--text2);margin-top:4px">Já vem preenchida nos novos pedidos desse produto.</div>
+    </div>
     <button class="btn btn-primary mt16" onclick="salvarProduto()">💾 Salvar</button>
     <span id="prod-btn-excluir" style="display:none"></span>
   </div>
@@ -1178,6 +1191,9 @@ function precarregarLibs(){
 }
 precarregarLibs();
 const STORAGE_KEY='cvt_state';
+function nomeLingerie(){ return (S.produtosFixos && S.produtosFixos.lingerie && S.produtosFixos.lingerie.nome) || 'Morena Lingerie'; }
+function nomeConsorcio(){ return (S.produtosFixos && S.produtosFixos.consorcio && S.produtosFixos.consorcio.nome) || 'Consórcios'; }
+const PRODUTO_FIXO = { '__ling':'lingerie', '__cons':'consorcio' };
 const THEME_KEY='cvt_tema';
 let S=null;
 let telaAtual='resumo';
@@ -1565,6 +1581,12 @@ window.addEventListener('popstate', ()=>{
 const MARCAS_PADRAO = ['Boticário','Natura','Tata Martelo','Hapukk','Epulari'];
 function estadoPadrao(){ return { versao:1, lotes:[], clientes:[], vendas:[], pagamentos:[], pedidos:[], marcas:[], compras:[], contas:[], consorcios:[], consorcioPgtos:[], sorteios:[] }; }
 function normalizarEstado(){
+  // Morena Lingerie (lotes) e Consórcios são produtos como as marcas: têm nome editável e podem ser excluídos (ocultos) quando vazios.
+  if(!S.produtosFixos || typeof S.produtosFixos!=='object') S.produtosFixos = {};
+  if(!S.produtosFixos.lingerie) S.produtosFixos.lingerie = { nome:'Morena Lingerie', oculto:false };
+  if(typeof S.produtosFixos.lingerie.comissaoPercentual!=='number') S.produtosFixos.lingerie.comissaoPercentual = 30;
+  if(typeof S.produtosFixos.lingerie.bonusPontualidadePercentual!=='number') S.produtosFixos.lingerie.bonusPontualidadePercentual = 5;
+  if(!S.produtosFixos.consorcio) S.produtosFixos.consorcio = { nome:'Consórcios', oculto:false };
   if(!Array.isArray(S.lotes)) S.lotes=[];
   if(!Array.isArray(S.clientes)) S.clientes=[];
   if(!Array.isArray(S.vendas)) S.vendas=[];
@@ -2150,12 +2172,14 @@ function renderPedidos(){
     };
     const lista = S.marcas.map(info).sort((a,b)=>(b.falta+b.entregar)-(a.falta+a.entregar) || a.x.nome.localeCompare(b.x.nome,'pt-BR'));
     const lotesAb = S.lotes.filter(l=>l.status==='aberto');
-    const cardLing = `<div class="lote-card" onclick="go('lotes')">
-      <div class="vc-top"><span class="vc-nome">Morena Lingerie</span>${lotesAb.length?`<span class="badge badge-parcial">${lotesAb.length===1?'1 lote aberto':lotesAb.length+' lotes abertos'}</span>`:'<span style="color:var(--text2)">›</span>'}</div>
+    const cardLing = S.produtosFixos.lingerie.oculto ? '' : `<div class="lote-card" onclick="go('lotes')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(nomeLingerie())}</span>${lotesAb.length?`<span class="badge badge-parcial">${lotesAb.length===1?'1 lote aberto':lotesAb.length+' lotes abertos'}</span>`:'<span style="color:var(--text2)">›</span>'}</div>
+      ${acoesCard('produto', '__ling', {principal:''})}
     </div>`;
     const consAtivos = S.consorcios.filter(c=>!c.encerrado).length;
-    const cardCons = `<div class="lote-card" onclick="go('consorcios')">
-      <div class="vc-top"><span class="vc-nome">Consórcios</span>${consAtivos?`<span class="badge badge-parcial">${consAtivos===1?'1 em andamento':consAtivos+' em andamento'}</span>`:'<span style="color:var(--text2)">›</span>'}</div>
+    const cardCons = S.produtosFixos.consorcio.oculto ? '' : `<div class="lote-card" onclick="go('consorcios')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(nomeConsorcio())}</span>${consAtivos?`<span class="badge badge-parcial">${consAtivos===1?'1 em andamento':consAtivos+' em andamento'}</span>`:'<span style="color:var(--text2)">›</span>'}</div>
+      ${acoesCard('produto', '__cons', {principal:''})}
     </div>`;
     document.getElementById('marcas-cards').innerHTML = cardLing + cardCons + lista.map(i=>{
       const ab = S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado' && !c.consorcioId).length;
@@ -2328,14 +2352,40 @@ function abrirNovoProduto(){
   document.getElementById('prod-nome').value = '';
   document.getElementById('prod-margem').value = '';
   document.getElementById('prod-btn-excluir').style.display = 'none';
+  // Só pergunta o tipo se há um produto de lotes ou de consórcio excluído que dá para criar de novo.
+  const opcoes = ['<option value="marca">Marca (você cria pedidos dentro)</option>'];
+  if(S.produtosFixos.lingerie.oculto) opcoes.push('<option value="lingerie">Lingerie (você cria lotes dentro)</option>');
+  if(S.produtosFixos.consorcio.oculto) opcoes.push('<option value="consorcio">Consórcio</option>');
+  document.getElementById('prod-tipo').innerHTML = opcoes.join('');
+  document.getElementById('prod-tipo-wrap').style.display = opcoes.length>1 ? 'block' : 'none';
+  aoMudarTipoProduto();
   openModal('modal-produto');
 }
+function aoMudarTipoProduto(){
+  const t = document.getElementById('prod-tipo').value;
+  document.getElementById('prod-margem-wrap').style.display = (t==='marca' || !t) ? 'block' : 'none';
+  document.getElementById('prod-regras-wrap').style.display = t==='lingerie' ? 'block' : 'none';
+  if(t==='lingerie'){ document.getElementById('prod-comissao').value = S.produtosFixos.lingerie.comissaoPercentual; document.getElementById('prod-bonus').value = S.produtosFixos.lingerie.bonusPontualidadePercentual||''; }
+  const nome = document.getElementById('prod-nome');
+  if(t==='lingerie' && !nome.value) nome.value = S.produtosFixos.lingerie.nome;
+  if(t==='consorcio' && !nome.value) nome.value = S.produtosFixos.consorcio.nome;
+}
+function nomeProdutoEmUso(nome, ignorarMarcaId, ignorarFixo){
+  const n = nome.toLowerCase();
+  if(S.marcas.some(m=>m.id!==ignorarMarcaId && m.nome.toLowerCase()===n)) return true;
+  return Object.keys(S.produtosFixos).some(k=>k!==ignorarFixo && !S.produtosFixos[k].oculto && S.produtosFixos[k].nome.toLowerCase()===n);
+}
 function abrirEditarProduto(id){
-  const m = marca(id); if(!m) return;
+  const fixo = PRODUTO_FIXO[id];
+  const m = fixo ? S.produtosFixos[fixo] : marca(id); if(!m) return;
   produtoEditId = id;
+  document.getElementById('prod-tipo-wrap').style.display = 'none';
+  document.getElementById('prod-margem-wrap').style.display = fixo ? 'none' : 'block';
+  document.getElementById('prod-regras-wrap').style.display = fixo==='lingerie' ? 'block' : 'none';
+  if(fixo==='lingerie'){ document.getElementById('prod-comissao').value = m.comissaoPercentual; document.getElementById('prod-bonus').value = m.bonusPontualidadePercentual||''; }
   document.getElementById('prod-titulo').textContent = 'Editar produto';
   document.getElementById('prod-nome').value = m.nome;
-  document.getElementById('prod-margem').value = m.margemPercentual!=null ? m.margemPercentual : '';
+  document.getElementById('prod-margem').value = (!fixo && m.margemPercentual!=null) ? m.margemPercentual : '';
   document.getElementById('prod-btn-excluir').style.display = 'block';
   openModal('modal-produto');
 }
@@ -2343,9 +2393,22 @@ function salvarProduto(){
   const nome = document.getElementById('prod-nome').value.trim();
   if(!nome){ toast('Informe o nome do produto'); return; }
   const margem = parseFloat(document.getElementById('prod-margem').value);
-  const igual = S.marcas.find(m=>m.nome.toLowerCase()===nome.toLowerCase() && m.id!==produtoEditId);
-  if(igual){ toast('Já existe um produto com esse nome'); return; }
-  if(produtoEditId){
+  const fixoEdit = PRODUTO_FIXO[produtoEditId];
+  const tipoNovo = produtoEditId ? 'marca' : (document.getElementById('prod-tipo').value || 'marca');
+  if(nomeProdutoEmUso(nome, fixoEdit ? null : produtoEditId, fixoEdit || (tipoNovo!=='marca' ? tipoNovo : null))){ toast('Já existe um produto com esse nome'); return; }
+  const regrasLing = ()=>{
+    const c = parseFloat(document.getElementById('prod-comissao').value), b = parseFloat(document.getElementById('prod-bonus').value);
+    return { c: isNaN(c) ? 30 : Math.min(100,Math.max(0,c)), b: isNaN(b) ? 0 : Math.min(100,Math.max(0,b)) };
+  };
+  if(fixoEdit){
+    S.produtosFixos[fixoEdit].nome = nome;
+    if(fixoEdit==='lingerie'){ const r=regrasLing(); S.produtosFixos.lingerie.comissaoPercentual=r.c; S.produtosFixos.lingerie.bonusPontualidadePercentual=r.b; }
+    toast('Produto atualizado');
+  } else if(!produtoEditId && tipoNovo!=='marca'){
+    S.produtosFixos[tipoNovo].nome = nome; S.produtosFixos[tipoNovo].oculto = false;
+    if(tipoNovo==='lingerie'){ const r=regrasLing(); S.produtosFixos.lingerie.comissaoPercentual=r.c; S.produtosFixos.lingerie.bonusPontualidadePercentual=r.b; }
+    toast('Produto criado');
+  } else if(produtoEditId){
     const m = marca(produtoEditId);
     m.nome = nome; m.margemPercentual = isNaN(margem) ? null : margem;
     toast('Produto atualizado');
@@ -2359,6 +2422,15 @@ function salvarProduto(){
 }
 function excluirProduto(id0){
   const id = (typeof id0==='string' && id0) ? id0 : produtoEditId;
+  const fixo = PRODUTO_FIXO[id];
+  if(fixo){
+    const temDentro = fixo==='lingerie' ? S.lotes.length : S.consorcios.length;
+    if(temDentro){ toast('Esse produto já tem '+(fixo==='lingerie'?'lotes':'consórcios')+' e não pode ser excluído'); return; }
+    if(!confirm('Excluir este produto?')) return;
+    S.produtosFixos[fixo].oculto = true;
+    salvar(); closeModal('modal-produto', {silent:true}); renderTelaAtual(); toast('Produto excluído');
+    return;
+  }
   const usado = S.pedidos.some(p=>p.marcaId===id) || S.compras.some(c=>c.marcaId===id) || S.consorcios.some(c=>c.marcaId===id) || S.contas.some(c=>c.marcaId===id);
   if(usado){ toast('Esse produto já tem pedidos ou contas e não pode ser excluído'); return; }
   if(!confirm('Excluir este produto?')) return;
@@ -2521,6 +2593,7 @@ function caixaConsorcio(c){
 }
 
 function renderConsorcios(){
+  document.getElementById('consorcios-titulo').textContent = nomeConsorcio();
   const lista = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('lista-consorcios').innerHTML = lista.length ? lista.map(cardConsorcio).join('') : '<div class="empty">Nenhum consórcio ainda. Toque em Novo para criar o primeiro.</div>';
 }
@@ -3787,7 +3860,7 @@ function cardLote(l, curto){
   const dev = !enc && l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
   const devTxt = dev===null ? '' : dev<0 ? `Devolução venceu há ${-dev} dia(s)` : dev===0 ? 'Devolução hoje' : `Devolução em ${dev} dia(s)`;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="${curto?`abrirDetalheLote('${l.id}')`:`go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)`}">
-      <div class="vc-top"><span class="vc-nome">${curto?'':'Morena Lingerie · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">${estoqueRestanteLote(l)} em estoque</span>`}</div>
+      <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(nomeLingerie())+' · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">${estoqueRestanteLote(l)} em estoque</span>`}</div>
       ${linhasProduto(d, enc, l)}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
       ${acoesCard('lote', l.id, {enc})}
@@ -3812,7 +3885,7 @@ function renderResumo(){
   const linha = (t,v,cor)=>`<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b${cor?' style="color:'+cor+'"':''}>${v}</b></div>`;
   // Lingerie
   const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
-  document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(cardLote).join('') : '<div class="vc-info" style="margin-bottom:8px">Morena Lingerie: nenhum lote aberto. Crie um em Produtos › Morena Lingerie.</div>';
+  document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(cardLote).join('') : '<div class="vc-info" style="margin-bottom:8px">'+escapeHtml(nomeLingerie())+': nenhum lote aberto. Crie um em Produtos.</div>';
 
   // Marcas
   document.getElementById('rs-ano').textContent = resumoAno;
@@ -3823,6 +3896,8 @@ function renderResumo(){
   // Consórcios
   const ativos = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
   const cardCons = cardConsorcio;
+  document.getElementById('rs-cons-titulo').textContent = nomeConsorcio()+' · em andamento';
+  document.getElementById('rs-cons-titulo').style.display = document.getElementById('rs-consorcios').style.display = S.produtosFixos.consorcio.oculto ? 'none' : '';
   document.getElementById('rs-consorcios').innerHTML = ativos.length ? ativos.map(cardCons).join('') : '<div class="empty-sm">Nenhum consórcio em andamento.</div>';
 
   // Encerrados
@@ -4007,7 +4082,7 @@ function vendaCardHtml(v, ctx){
   const l = lote(v.loteId);
   const cli = v.clienteId ? cliente(v.clienteId) : null;
   const status = statusPagamentoVenda(v);
-  const label = ctx==='cliente' ? 'Morena Lingerie'+(l?' · '+escapeHtml(l.nome):'') : v.tipo==='venda' ? (cli?escapeHtml(cli.nome):'Cliente removido')+(ctx==='vendas'?' · Lingerie':'') : (v.tipo==='uso_proprio' ? 'Uso próprio' : 'Presente'+(v.beneficiario?': '+escapeHtml(v.beneficiario):''));
+  const label = ctx==='cliente' ? escapeHtml(nomeLingerie())+(l?' · '+escapeHtml(l.nome):'') : v.tipo==='venda' ? (cli?escapeHtml(cli.nome):'Cliente removido')+(ctx==='vendas'?' · '+escapeHtml(nomeLingerie()):'') : (v.tipo==='uso_proprio' ? 'Uso próprio' : 'Presente'+(v.beneficiario?': '+escapeHtml(v.beneficiario):''));
   const marcadores = ((v.fotos&&v.fotos.length)?' 📎':'') + (v.linkProduto?' 🔗':'');
   const pend = v.tipo==='venda' && saldoVenda(v)>0;
   const dir = pend ? `<button class="tag-btn-solo" onclick="event.stopPropagation();abrirRecebiVenda('${v.id}')">Recebi</button>`
@@ -4224,12 +4299,12 @@ function aoMudarDevolucaoLote(){
 const LOTE_PADRAO = { fornecedor:'Morena Lingerie', comissaoPercentual:30, bonusPontualidadePercentual:5 };
 function preencherFormLote(l){
   nomeLoteSugerido = ''; document.getElementById('lote-nome').value = l ? l.nome : '';
-  document.getElementById('lote-fornecedor').value = l ? (l.fornecedor||'') : LOTE_PADRAO.fornecedor;
+  document.getElementById('lote-fornecedor').value = l ? (l.fornecedor||'') : nomeLingerie();
   document.getElementById('lote-data-recebimento').value = l ? l.dataRecebimento : hojeISO();
   document.getElementById('lote-data-devolucao').value = l ? (l.dataDevolucao||'') : '';
   document.getElementById('lote-quantidade').value = l ? l.quantidadeTotalPecas : '';
-  document.getElementById('lote-comissao').value = l ? l.comissaoPercentual : LOTE_PADRAO.comissaoPercentual;
-  document.getElementById('lote-bonus').value = l ? (l.bonusPontualidadePercentual||'') : LOTE_PADRAO.bonusPontualidadePercentual;
+  document.getElementById('lote-comissao').value = l ? l.comissaoPercentual : S.produtosFixos.lingerie.comissaoPercentual;
+  document.getElementById('lote-bonus').value = l ? (l.bonusPontualidadePercentual||'') : S.produtosFixos.lingerie.bonusPontualidadePercentual;
   document.getElementById('lote-obs').value = l ? (l.observacoes||'') : '';
   loteEditId = l ? l.id : null;
 }
@@ -4286,7 +4361,7 @@ function abrirDetalheLote(id){
   const lucro = lucroLote(id);
   const custoInterno = repasseFornecedorLote(id,'uso_proprio') + repasseFornecedorLote(id,'presente');
 
-  document.getElementById('ld-titulo').textContent = 'Morena Lingerie · '+l.nome;
+  document.getElementById('ld-titulo').textContent = nomeLingerie()+' · '+l.nome;
   const enc = l.status==='fechado';
   document.getElementById('ld-info').outerHTML = '<div id="ld-info" class="vc-info" style="margin:0 0 10px">'+(l.dataDevolucao?'Devolução '+formatDate(l.dataDevolucao)+' · ':'')+l.quantidadeTotalPecas+' peças · comissão '+l.comissaoPercentual+'%</div>';
   document.getElementById('ld-valor-fornecedor').innerHTML = '';
@@ -4462,7 +4537,7 @@ function renderListaVendas(){
   document.getElementById('vendas-filtros').innerHTML = itens.length
     ? '<div class="sub-tabs" style="flex-wrap:wrap">'
         + chip(vendasProduto==='tudo','setVendasProduto','tudo','Tudo '+nProd('tudo'))
-        + chip(vendasProduto==='lingerie','setVendasProduto','lingerie','Lingerie '+nProd('lingerie'))
+        + chip(vendasProduto==='lingerie','setVendasProduto','lingerie',escapeHtml(nomeLingerie())+' '+nProd('lingerie'))
         + marcasUsadas.map(m=>chip(vendasProduto===m.id,'setVendasProduto',m.id,escapeHtml(m.nome)+' '+nProd(m.id))).join('')
         + '</div><div class="sub-tabs">'
         + chip(vendasStatus==='todas','setVendasStatus','todas','Todas')
