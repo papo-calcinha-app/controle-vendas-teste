@@ -817,12 +817,11 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div class="slabel" style="margin-top:16px">Receber por Pix</div>
     <div class="info-card" style="font-size:13px">
       Aparece como "Cobrar por Pix" na venda. Fica salvo na conta conectada.
-      <div class="slabel" style="margin-top:10px">Chave Pix</div>
-      <input type="text" id="cfg-pix-chave" class="field-input" placeholder="e-mail, telefone, CPF ou chave aleatória" autocapitalize="off">
-      <div class="slabel" style="margin-top:10px">Nome de quem recebe</div>
-      <input type="text" id="cfg-pix-nome" class="field-input" placeholder="Nome completo">
-      <div class="slabel" style="margin-top:10px">Cidade</div>
-      <input type="text" id="cfg-pix-cidade" class="field-input" placeholder="Ex.: São Paulo">
+      <input type="text" id="cfg-pix-chave" class="field-input mt8" placeholder="Chave Pix (e-mail, telefone, CPF...)" autocapitalize="off">
+      <div style="display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:8px">
+        <input type="text" id="cfg-pix-nome" class="field-input" placeholder="Nome de quem recebe">
+        <input type="text" id="cfg-pix-cidade" class="field-input" placeholder="Cidade">
+      </div>
       <button class="btn btn-sm btn-primary mt8" onclick="salvarPixConfig()">Salvar Pix</button>
     </div>
     <div class="slabel" style="margin-top:16px">Armazenamento</div>
