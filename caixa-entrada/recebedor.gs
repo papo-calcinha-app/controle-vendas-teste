@@ -45,6 +45,10 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
+      // Reenvio do mesmo pedido (a cliente tocou de novo após falha de internet): não grava duas vezes.
+      const pid = /^[\w-]{8,40}$/.test(String(d.pedidoId || '')) ? 'pid:' + d.pedidoId : '';
+      const cache = CacheService.getScriptCache();
+      if (pid && cache.get(pid)) return resp_({ ok: true, repetido: true });
       const p = pasta_();
       const id = Utilities.formatDate(new Date(), 'GMT', 'yyyyMMdd-HHmmss') + '-' + Utilities.getUuid().slice(0, 6);
       const ids = fotos.map(function (b64, i) {
@@ -54,6 +58,7 @@ function doPost(e) {
       });
       const meta = { id: id, criadoEm: Date.now(), nome: nome, telefone: telefone, pecas: pecas, valorCents: valorCents, fotos: ids };
       p.createFile(id + '.json', JSON.stringify(meta), MimeType.PLAIN_TEXT);
+      if (pid) cache.put(pid, id, 21600);
       return resp_({ ok: true, id: id });
     } finally {
       lock.releaseLock();

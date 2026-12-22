@@ -91,6 +91,8 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   var numero = (params.get('w')||'').replace(/\D/g,'');
   // Caixa de entrada: o código do recebedor vem no link (?s=...). Sem ele, o envio é só pelo WhatsApp.
   var codigo = (params.get('s')||'').trim();
+  // Identificador deste pedido: se a cliente tocar em enviar de novo (queda de internet), o recebedor reconhece como o mesmo.
+  var pedidoId = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
   var urlCaixa = /^[A-Za-z0-9_-]{20,}$/.test(codigo) ? 'https://script.google.com/macros/s/' + codigo + '/exec' : '';
   if(!urlCaixa && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && params.get('u')) urlCaixa = params.get('u'); // só para testes locais
 
@@ -212,7 +214,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
       btn.textContent = 'Enviando…';
       var lerFoto = function(f){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = no; r.readAsDataURL(f); }); };
       Promise.all(arquivos.map(lerFoto)).then(function(fs){
-        return fetch(urlCaixa, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ nome:nome, telefone:digitos, pecas:pecas, valorCents:cents, fotos:fs }) });
+        return fetch(urlCaixa, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ pedidoId:pedidoId, nome:nome, telefone:digitos, pecas:pecas, valorCents:cents, fotos:fs }) });
       }).then(function(r){ return r.json(); }).then(function(j){
         if(!j || !j.ok) throw new Error('recusado');
         concluir('Pronto! Ela já recebeu o seu pedido e as fotos. Para mudar algo, fale com ela pelo WhatsApp.');

@@ -331,6 +331,11 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .cx-nome{font-weight:600;font-size:15px}
 .cx-info{font-size:13px;color:var(--text2);margin-top:2px;line-height:1.4}
 .cx-acoes{display:flex;gap:8px;margin-top:10px}
+.cx-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.cx-thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}
+.cx-rep{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;background:rgba(200,140,0,.16);color:#9a6b00;margin-left:6px}
+.cx-zoom{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:12px}
+.cx-zoom img{max-width:100%;max-height:100%;object-fit:contain}
 .cx-acoes .btn{padding:10px}
 </style>
 </head>
@@ -4147,7 +4152,7 @@ function escolherLoteVendas(id){ filtroVendasLotes = id ? [id] : []; vendasEscol
 // ─── PEDIDOS RECEBIDOS PELO LINK DAS CLIENTES ───────────────────
 // As clientes preenchem pedido.html; um recebedor (Apps Script no Google dela) guarda o pedido e as fotos.
 // Aqui o app lê essa caixa e, ao "Aceitar", abre o Lançar venda já preenchido.
-let caixaLista = null, caixaErro = '', caixaBusy = false, caixaUltima = 0, pedidoRecebidoAtual = null, caixaEditando = false;
+let caixaFotos = {}, caixaLista = null, caixaErro = '', caixaBusy = false, caixaUltima = 0, pedidoRecebidoAtual = null, caixaEditando = false;
 function caixaCfg(){ const c = S.caixaEntrada; return c && c.codigo && c.senha ? c : null; }
 function caixaUrl(){ const c = caixaCfg(); if(!c) return ''; return /^https?:/.test(c.codigo) ? c.codigo : 'https://script.google.com/macros/s/'+c.codigo+'/exec'; }
 async function caixaChamar(p){
@@ -4208,10 +4213,17 @@ function renderCaixaModal(){
   const lista = caixaLista || [];
   const itens = lista.map(p=>{
     const cli = S.clientes.find(x=>chaveTelefone(x.telefone)===chaveTelefone(p.telefone));
+    // mesmo telefone, valor e peças em até 1 hora: provavelmente a cliente enviou duas vezes
+    const rep = lista.some(o=>o.id!==p.id && chaveTelefone(o.telefone)===chaveTelefone(p.telefone) && o.valorCents===p.valorCents && o.pecas===p.pecas && Math.abs(o.criadoEm-p.criadoEm)<3600000);
+    const fs_ = caixaFotos[p.id];
+    const blocoFotos = fs_ && fs_.length
+      ? '<div class="cx-thumbs">'+fs_.map((d,i)=>'<img src="'+d+'" alt="Etiqueta '+(i+1)+'" onclick="zoomFotoCaixa(\''+p.id+'\','+i+')">').join('')+'</div>'
+      : '<div class="cx-acoes"><button class="btn btn-ghost" id="cx-vf-'+p.id+'" onclick="verFotosRecebido(\''+p.id+'\')">Ver as '+p.fotos.length+' foto(s)</button></div>';
     return `<div class="cx-item">
-      <div class="cx-nome">${escapeHtml(p.nome)}</div>
+      <div class="cx-nome">${escapeHtml(p.nome)}${rep ? '<span class="cx-rep">parece repetido</span>' : ''}</div>
       <div class="cx-info">${escapeHtml(formatarTelefone(p.telefone))} · ${p.pecas} peça(s) · <b>${formatMoney(p.valorCents)}</b></div>
       <div class="cx-info">${cli ? 'Já é cliente: '+escapeHtml(cli.nome) : 'Cliente nova (será cadastrada)'} · ${p.fotos.length} foto(s)</div>
+      ${blocoFotos}
       <div class="cx-acoes">
         <button class="btn btn-primary" onclick="aceitarRecebido('${p.id}')">Aceitar</button>
         <button class="btn btn-ghost" style="flex:0 0 auto;width:auto" onclick="descartarRecebido('${p.id}')">Descartar</button>
@@ -4246,6 +4258,24 @@ function copiarLinkClientes(){
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(()=>toast('Link copiado'), ()=>prompt('Copie o link:', l));
   else prompt('Copie o link:', l);
 }
+async function verFotosRecebido(id){
+  const p = (caixaLista||[]).find(x=>x.id===id); if(!p) return;
+  const b = document.getElementById('cx-vf-'+id); if(b){ b.disabled = true; b.textContent = 'Carregando…'; }
+  try{
+    const out = [];
+    for(let i=0;i<p.fotos.length;i++){
+      out.push((await caixaChamar({acao:'foto', id:p.fotos[i]})).data);
+      if(b) b.textContent = 'Carregando '+(i+1)+' de '+p.fotos.length+'…';
+    }
+    caixaFotos[id] = out;
+  }catch(e){ toast('Não consegui carregar as fotos. Tente de novo.'); }
+  renderCaixaModal();
+}
+function zoomFotoCaixa(id,i){
+  const d = (caixaFotos[id]||[])[i]; if(!d) return;
+  const el = document.createElement('div'); el.className = 'cx-zoom'; el.onclick = ()=>el.remove();
+  el.innerHTML = '<img alt="">'; el.firstChild.src = d; document.body.appendChild(el);
+}
 async function aceitarRecebido(id){
   const p = (caixaLista||[]).find(x=>x.id===id); if(!p || caixaBusy) return;
   if(!S.lotes.some(l=>l.status==='aberto')){ toast('Cadastre um lote aberto em Produtos antes de aceitar'); return; }
@@ -4253,8 +4283,8 @@ async function aceitarRecebido(id){
   const fotos = [];
   try{
     for(let i=0;i<p.fotos.length;i++){
-      const j = await caixaChamar({acao:'foto', id:p.fotos[i]});
-      fotos.push({ name:'etiqueta-'+(i+1)+'.jpg', type:'image/jpeg', data:j.data, driveId:null, driveLink:null });
+      const data = caixaFotos[id] ? caixaFotos[id][i] : (await caixaChamar({acao:'foto', id:p.fotos[i]})).data;
+      fotos.push({ name:'etiqueta-'+(i+1)+'.jpg', type:'image/jpeg', data, driveId:null, driveLink:null });
     }
   }catch(e){ caixaBusy = false; toast('Não consegui buscar as fotos. Tente de novo.'); return; }
   caixaBusy = false;
@@ -4276,7 +4306,7 @@ async function aceitarRecebido(id){
 function concluirRecebido(){
   const id = pedidoRecebidoAtual; pedidoRecebidoAtual = null;
   if(!id) return;
-  caixaLista = (caixaLista||[]).filter(x=>x.id!==id);
+  caixaLista = (caixaLista||[]).filter(x=>x.id!==id); delete caixaFotos[id];
   caixaChamar({acao:'aceitar', id}).catch(()=>{ toast('Lançado, mas não consegui avisar a caixa. Descarte o pedido lá.'); });
   go('vendas');
 }
