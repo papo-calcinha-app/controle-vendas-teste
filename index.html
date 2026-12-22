@@ -4511,10 +4511,10 @@ function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
 // ─── VENDAS: tudo que ela vendeu (lingerie e produtos de marca), por dia ───
 let vendasProdutos = [];   // botões ligados: 'lingerie' e/ou ids de marca. Nenhum ligado = mostra tudo
 let vendasFalta = false;   // botão "Falta receber" ligado
-let vendasEnc = false;     // botão "Encerrados" ligado: inclui vendas de lote/pedido já encerrado que estão quitadas
+let vendasEncAberto = false;   // o bloco recolhido "Encerrados" está aberto (lembra entre uma atualização e outra)
 let vendasLimite = 60;
 function alternarVendasProduto(f){ vendasProdutos = vendasProdutos.includes(f) ? vendasProdutos.filter(x=>x!==f) : vendasProdutos.concat(f); vendasLimite = 60; renderListaVendas(); }
-function alternarVendasEnc(){ vendasEnc = !vendasEnc; vendasLimite = 60; renderListaVendas(); }
+function lembrarVendasEnc(el){ vendasEncAberto = el.open; }
 function alternarVendasFalta(){ vendasFalta = !vendasFalta; vendasLimite = 60; renderListaVendas(); }
 function maisVendas(){ vendasLimite += 60; renderListaVendas(); }
 function rotuloDia(iso){
@@ -4531,9 +4531,6 @@ function renderListaVendas(){
   const itens = [];
   S.vendas.forEach(v=>itens.push({tipo:'l', data:v.data||'', cri:v.criadoEm||0, cliId:v.clienteId, extra:v.beneficiario||'', valor:v.tipo==='venda'?v.valorTotalCents:0, falta:v.tipo==='venda'&&saldoVenda(v)>0, marcaId:null, enc:(lote(v.loteId)||{}).status==='fechado', html:()=>vendaCardHtml(v,'vendas')}));
   S.pedidos.forEach(p=>itens.push({tipo:'p', data:p.data||'', cri:p.criadoEm||0, cliId:p.clienteId, extra:'', valor:p.valorVendaCents||0, falta:saldoPedido(p)>0, marcaId:p.marcaId, enc:!!(p.compraId && (compra(p.compraId)||{}).status==='finalizado'), html:()=>pedidoCardHtml(p,false,'vendas')}));
-  // Encerrado e já quitado sai da lista (some a confusão); se ainda falta receber, continua aparecendo.
-  const escondido = i => i.enc && !i.falta && !vendasEnc;
-  const nEncQuitados = itens.filter(i=>i.enc && !i.falta).length;
   const marcasUsadas = S.marcas.filter(m=>itens.some(i=>i.marcaId===m.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   vendasProdutos = vendasProdutos.filter(f=> f==='lingerie' || marcasUsadas.some(m=>m.id===f));
   const doProduto = i => !vendasProdutos.length || vendasProdutos.some(f=> f==='lingerie' ? i.tipo==='l' : i.marcaId===f);
@@ -4550,26 +4547,38 @@ function renderListaVendas(){
         + (itens.some(i=>i.tipo==='l') ? chip(vendasProdutos.includes('lingerie'),'alternarVendasProduto','lingerie',escapeHtml(nomeLingerie())+' '+nProd('lingerie')) : '')
         + marcasUsadas.map(m=>chip(vendasProdutos.includes(m.id),'alternarVendasProduto',m.id,escapeHtml(m.nome)+' '+nProd(m.id))).join('')
         + chip(vendasFalta,'alternarVendasFalta','','Falta receber')
-        + (nEncQuitados ? chip(vendasEnc,'alternarVendasEnc','','Encerrados '+nEncQuitados) : '')
         + '</div>'
     : '';
-  const lista = itens.filter(i=>doProduto(i) && (!vendasFalta || i.falta) && !escondido(i) && daBusca(i))
-    .sort((a,b)=> a.data<b.data ? 1 : a.data>b.data ? -1 : b.cri-a.cri);
+  const ordem = (x,y)=> x.data<y.data ? 1 : x.data>y.data ? -1 : y.cri-x.cri;
+  const filtrados = itens.filter(i=>doProduto(i) && (!vendasFalta || i.falta) && daBusca(i));
+  // Lote/pedido encerrado fica num bloco recolhido no fim da lista (mesmo padrão do Resumo).
+  // Com "Falta receber" ligado, mostra tudo junto, inclusive os encerrados.
+  const emAndamento = filtrados.filter(i=>vendasFalta || !i.enc).sort(ordem);
+  const encerrados = vendasFalta ? [] : filtrados.filter(i=>i.enc).sort(ordem);
   const alvo = document.getElementById('vendas-lista');
-  if(!lista.length){
+  if(!emAndamento.length && !encerrados.length){
     alvo.innerHTML = '<div class="empty">'+(itens.length ? (q.trim() ? 'Nenhuma venda de “'+escapeHtml(q.trim())+'”.' : 'Nenhuma venda neste filtro.') : 'Nenhuma venda lançada ainda. Toque em Nova venda.')+'</div>';
     return;
   }
-  const mostrar = lista.slice(0, vendasLimite);
-  let html = '', dia = null, grupo = [];
-  const fecha = ()=>{
-    if(dia===null) return;
-    const tot = grupo.reduce((s,i)=>s+i.valor,0);
-    html += '<div class="slabel dia-venda"><span>'+rotuloDia(dia)+'</span>'+(tot>0?'<span>'+formatMoney(tot)+'</span>':'')+'</div>'+grupo.map(i=>i.html()).join('');
+  const porDia = arr => {
+    let html = '', dia = null, grupo = [];
+    const fecha = ()=>{
+      if(dia===null) return;
+      const tot = grupo.reduce((s,i)=>s+i.valor,0);
+      html += '<div class="slabel dia-venda"><span>'+rotuloDia(dia)+'</span>'+(tot>0?'<span>'+formatMoney(tot)+'</span>':'')+'</div>'+grupo.map(i=>i.html()).join('');
+    };
+    arr.forEach(i=>{ if(i.data!==dia){ fecha(); dia = i.data; grupo = []; } grupo.push(i); });
+    fecha();
+    return html;
   };
-  mostrar.forEach(i=>{ if(i.data!==dia){ fecha(); dia = i.data; grupo = []; } grupo.push(i); });
-  fecha();
-  if(lista.length>mostrar.length) html += '<button class="btn mt8" onclick="maisVendas()">Mostrar mais ('+(lista.length-mostrar.length)+')</button>';
+  const mostrar = emAndamento.slice(0, vendasLimite);
+  let html = mostrar.length ? porDia(mostrar) : '<div class="empty">Nada em andamento.</div>';
+  if(emAndamento.length>mostrar.length) html += '<button class="btn mt8" onclick="maisVendas()">Mostrar mais ('+(emAndamento.length-mostrar.length)+')</button>';
+  if(encerrados.length){
+    const mEnc = encerrados.slice(0, vendasLimite);
+    html += '<details class="mt16" id="vendas-enc"'+(vendasEncAberto?' open':'')+' ontoggle="lembrarVendasEnc(this)"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+encerrados.length+')</summary>'+porDia(mEnc)
+      + (encerrados.length>mEnc.length ? '<button class="btn mt8" onclick="maisVendas()">Mostrar mais ('+(encerrados.length-mEnc.length)+')</button>' : '')+'</details>';
+  }
   alvo.innerHTML = html;
 }
 
