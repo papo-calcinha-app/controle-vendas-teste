@@ -639,6 +639,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <div class="slabel" style="margin-top:16px">Pagamentos</div>
       <div id="vd-lista-pagamentos"></div>
       <button class="btn mt8" onclick="salvarEdicaoVenda()">💾 Salvar alterações</button>
+      <button class="btn mt8" onclick="duplicarVenda()">📄 Duplicar (mais uma igual, hoje)</button>
   </div>
 
   <div class="screen" id="modal-pedido">
@@ -4083,10 +4084,24 @@ function abrirDetalheVenda(id){
     : '';
   openModal('modal-venda');
 }
+// Mais uma venda igual (mesma cliente, lote, peças e valor), com a data de hoje,
+// sem os pagamentos nem as fotos da original. Abre a cópia para ajustar o que mudou.
+function duplicarVenda(){
+  const o = S.vendas.find(x=>x.id===vendaDetalheId);
+  if(!o) return;
+  const copia = {...o, id:uid(), data:hojeISO(), criadoEm:Date.now(), fotos:[], observacoes:''};
+  S.vendas.push(copia);
+  salvar();
+  toast('Venda duplicada');
+  renderTelaAtual();
+  abrirDetalheVenda(copia.id);
+}
 function salvarEdicaoVenda(){
   const v = S.vendas.find(x=>x.id===vendaDetalheId);
   v.quantidadePecas = parseInt(document.getElementById('vd-qtd').value||'0',10);
-  v.data = document.getElementById('vd-data').value;
+  const dataNova = document.getElementById('vd-data').value;
+  if(!dataNova){ toast('Escolha a data da venda'); return; }   // data vazia quebrava a lista
+  v.data = dataNova;
   v.observacoes = document.getElementById('vd-obs').value.trim();
   v.valorTotalCents = parseInt(document.getElementById('vd-valor').dataset.cents||'0',10);
   salvar();
