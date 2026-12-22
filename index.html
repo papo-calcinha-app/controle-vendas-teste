@@ -130,6 +130,7 @@ details.mais[open]>summary{margin-bottom:4px}
 .ciclo::before,.cliente-row::before,.lote-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--faixa,var(--border2))}
 .cliente-row,.lote-card{position:relative;overflow:hidden}
 .cliente-row{padding-left:18px}
+.btn-zap{flex:none;width:38px;height:38px;border-radius:50%;border:none;background:rgba(46,125,50,.14);color:#2e7d32;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #lista-clientes .cliente-row{padding-left:19px}
 .lote-card{padding-left:19px}
 .ico-mini{background:none;border:none;color:var(--text2);padding:6px;margin:-6px -6px -6px 0;display:flex;cursor:pointer;border-radius:8px}
@@ -7362,12 +7363,38 @@ function confirmarFechamentoLote(){
   renderTelaAtual();
 }
 
+function comprasCliente(id){
+  const vs = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).map(v=>v.data||'');
+  const ps = S.pedidos.filter(p=>p.clienteId===id).map(p=>p.data||'');
+  const todas = vs.concat(ps);
+  return { n: todas.length, ultima: todas.filter(Boolean).sort().pop() || '' };
+}
+function telefoneWhats(c){
+  const d = soDigitosTel(c.telefone||'');
+  if(d.length<10) return '';
+  return d.length<=11 ? '55'+d : d;
+}
+function chamarWhatsCliente(id){
+  const c = cliente(id); if(!c) return;
+  const tel = telefoneWhats(c); if(!tel) return;
+  const saldo = saldoClienteTotal(id);
+  const primeiro = String(c.nome||'').trim().split(/\s+/)[0];
+  const texto = saldo>0
+    ? 'Oi, '+primeiro+'! Passando para lembrar do pagamento de '+formatMoney(saldo)+'. Pode me avisar quando fizer? Obrigada!'
+    : 'Oi, '+primeiro+'!';
+  window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(texto), '_blank');
+}
 function clienteCardHtml(c){
   const saldo = saldoClienteTotal(c.id);
-  const sub = c.telefone ? escapeHtml(formatarTelefone(c.telefone)||c.telefone) : '<span style="color:var(--warn)">sem telefone</span>';
+  const k = comprasCliente(c.id);
+  const compras = k.n ? k.n+(k.n===1?' compra':' compras')+(k.ultima?' · última em '+formatDate(k.ultima).slice(0,5):'') : 'Ainda sem compras';
+  const semTel = '<span style="color:var(--warn)"> · sem telefone</span>';
+  const zap = telefoneWhats(c)
+    ? `<button type="button" class="btn-zap" aria-label="Chamar no WhatsApp" title="Chamar no WhatsApp" onclick="event.stopPropagation();chamarWhatsCliente('${c.id}')"><svg class="icon" style="width:20px;height:20px"><use href="#i-chat"/></svg></button>`
+    : '';
   return `<div class="cliente-row" style="--faixa:${saldo>0?'var(--warn)':'var(--ok)'}" onclick="abrirDetalheCliente('${c.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.nome)}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${sub}</div></div>
-    ${saldo>0?`<span class="badge badge-pendente" style="flex-shrink:0">Deve ${formatMoney(saldo)}</span>`:''}
+    <div style="min-width:0;flex:1"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.nome)}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${compras}${telefoneWhats(c)?'':semTel}</div>${saldo>0?`<div style="font-size:12px;font-weight:600;color:var(--warn);margin-top:2px">Deve ${formatMoney(saldo)}</div>`:''}</div>
+    ${zap}
   </div>`;
 }
 function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
@@ -7459,8 +7486,13 @@ function renderClientes(){
   };
   if(!n[filtroClientes]) filtroClientes = 'todas';
   const chip = (id,rotulo)=>`<button class="${filtroClientes===id?'active':''}" onclick="setFiltroClientes('${id}')">${rotulo} ${n[id]}</button>`;
+  const devedoras = S.clientes.filter(dev);
+  const totalDevido = devedoras.reduce((s,c)=>s+saldoClienteTotal(c.id),0);
+  const faixa = devedoras.length
+    ? `<div style="background:var(--warn-bg,rgba(186,117,23,.12));border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:10px"><div style="font-size:12px;color:var(--warn)">A receber de ${devedoras.length} ${devedoras.length===1?'cliente':'clientes'}</div><div style="font-size:22px;font-weight:700;color:var(--warn)">${formatMoney(totalDevido)}</div></div>`
+    : '';
   document.getElementById('aviso-clientes').innerHTML = S.clientes.length
-    ? `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todos')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.semtel?chip('semtel','Sem fone'):''}</div>`
+    ? faixa + `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todos')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.semtel?chip('semtel','Sem fone'):''}</div>`
     : '';
   const campoBusca = document.getElementById('busca-clientes');
   campoBusca.style.display = S.clientes.length ? 'block' : 'none';
