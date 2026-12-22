@@ -681,10 +681,16 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <button class="btn btn-primary mt8" onclick="lancarVendaNoPedido()">＋ Lançar venda neste pedido</button>
       </div>
   
-      <div class="slabel">Valor total</div>
-      <input type="text" id="cp-total" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);aoDigitarTotalCompra()">
-      <div class="slabel">Data</div>
-      <input type="date" id="cp-data" class="field-input">
+      <div style="display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:12px">
+        <div>
+          <div class="slabel">Valor total</div>
+          <input type="text" id="cp-total" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);aoDigitarTotalCompra()">
+        </div>
+        <div>
+          <div class="slabel">Data</div>
+          <input type="date" id="cp-data" class="field-input">
+        </div>
+      </div>
       <div id="cp-resumo" style="margin-top:8px"></div>
       <input type="text" id="cp-obs" class="field-input mt8" placeholder="Observações (opcional)">
   
@@ -904,8 +910,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div class="slabel" style="margin-top:12px">Valor a pagar ao fornecedor</div>
     <input type="text" id="fl-valor-pagar" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
     <div class="alert a-warn mt8" id="fl-aviso-receber" style="display:none"></div>
-    <div class="slabel" style="margin-top:12px">Observações (opcional)</div>
-    <textarea id="fl-obs" class="field-input" rows="2"></textarea>
+    <textarea id="fl-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
     <button class="btn btn-primary mt16" onclick="confirmarFechamentoLote()">✅ Confirmar fechamento</button>
   </div>
 </div>
@@ -923,8 +928,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <div class="slabel" style="margin-top:12px">Telefone (opcional)</div>
       <input type="tel" id="cliente-telefone" class="field-input" name="tel" autocomplete="tel" inputmode="numeric" maxlength="15" placeholder="(11) 91234-5678" oninput="mascaraTelefone(this)" style="font-size:18px;letter-spacing:.5px">
       <div style="font-size:11px;color:var(--text2);margin-top:4px">Só números: DDD + número (ex.: 11 91234-5678)</div>
-      <div class="slabel" style="margin-top:12px">Observações (opcional)</div>
-      <textarea id="cliente-obs" class="field-input" rows="2"></textarea>
+      <textarea id="cliente-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
       <button type="submit" class="btn btn-primary mt16">💾 Salvar</button>
     </form>
   </div>
@@ -1218,16 +1222,22 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div class="slabel mt8">Nome</div>
     <input type="text" id="prod-nome" class="field-input" placeholder="Ex.: Boticário">
     <div id="prod-regras-wrap" style="display:none">
-      <div class="slabel mt8">Comissão % (fica com ela por venda)</div>
-      <input type="number" inputmode="decimal" id="prod-comissao" class="field-input" min="0" max="100" step="0.1" placeholder="30">
-      <div class="slabel mt8">Bônus % (se devolver no prazo, opcional)</div>
-      <input type="number" inputmode="decimal" id="prod-bonus" class="field-input" min="0" max="100" step="0.1" placeholder="5">
-      <div style="font-size:12px;color:var(--text2);margin-top:4px">Já vêm preenchidos nos novos lotes. Os lotes que já existem não mudam.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+        <div>
+          <div class="slabel">Comissão %</div>
+          <input type="number" inputmode="decimal" id="prod-comissao" class="field-input" min="0" max="100" step="0.1" placeholder="30">
+        </div>
+        <div>
+          <div class="slabel">Bônus %</div>
+          <input type="number" inputmode="decimal" id="prod-bonus" class="field-input" min="0" max="100" step="0.1" placeholder="5">
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4">Comissão: % que fica com ela por venda. Bônus (opcional): desconto se devolver no prazo. Já vêm preenchidos nos novos lotes; os lotes que já existem não mudam.</div>
     </div>
     <div id="prod-margem-wrap" style="display:none">
-      <div class="slabel mt8">Sua margem padrão % (opcional)</div>
-      <input type="number" inputmode="decimal" id="prod-margem" class="field-input" placeholder="Ex.: 30">
-      <div style="font-size:12px;color:var(--text2);margin-top:4px">Já vem preenchida nos novos pedidos desse produto.</div>
+      <div class="slabel" style="margin-top:12px">Margem padrão %</div>
+      <input type="number" inputmode="decimal" id="prod-margem" class="field-input" placeholder="30">
+      <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4">Opcional. Já vem preenchida nos novos pedidos e consórcios desse fornecedor.</div>
     </div>
     <button class="btn btn-primary mt16" onclick="salvarProduto()">💾 Salvar</button>
     <span id="prod-btn-excluir" style="display:none"></span>
