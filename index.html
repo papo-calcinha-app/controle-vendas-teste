@@ -3468,10 +3468,11 @@ function renderTela(tela){
 
 // Linhas iguais em TODO cartão de produto (lingerie ou marca): mesmas palavras, mesmo significado
 function linhaCard(t,v,cor){ return `<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b${cor?' style="color:'+cor+'"':''}>${v}</b></div>`; }
-function linhasProduto(d, encerrado){
-  return linhaCard('Vendido', formatMoney(d.vendido)) + linhaCard('Recebido', formatMoney(d.recebido)) + linhaCard('A receber', formatMoney(d.aReceber), d.aReceber>0 ? (encerrado ? 'var(--danger)' : 'var(--warn)') : '')
-    + (encerrado ? linhaCard('Pago', formatMoney(d.pago)) + linhaCard('Meu lucro', formatMoney(d.lucro), 'var(--ok)')
-                 : linhaCard('A pagar', formatMoney(d.aPagar)) + linhaCard('Meu lucro previsto', formatMoney(d.lucro), 'var(--ok)'));
+function linhasProduto(d, encerrado, lote){
+  const rotPagar = lote ? 'Repasse ao fornecedor' : 'A pagar';
+  return linhaCard('Vendido', formatMoney(d.vendido)) + (lote ? linhaCard('Peças vendidas', String(vendasDoLote(lote.id).filter(v=>v.tipo==='venda').reduce((s,v)=>s+v.quantidadePecas,0))) : '') + linhaCard('Recebido', formatMoney(d.recebido)) + linhaCard('A receber', formatMoney(d.aReceber), d.aReceber>0 ? (encerrado ? 'var(--danger)' : 'var(--warn)') : '')
+    + (encerrado ? linhaCard(lote?'Repasse ao fornecedor':'Pago', formatMoney(d.pago)) + linhaCard('Meu lucro', formatMoney(d.lucro), 'var(--ok)')
+                 : linhaCard(rotPagar, formatMoney(d.aPagar)) + linhaCard('Meu lucro previsto', formatMoney(d.lucro), 'var(--ok)'));
 }
 function gradeProduto(d, enc, extra){
   const c = (t,v,cor)=>'<div><small>'+t+'</small><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
@@ -3553,8 +3554,8 @@ function cardLote(l, curto){
   const dev = !enc && l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
   const devTxt = dev===null ? '' : dev<0 ? `Devolução venceu há ${-dev} dia(s)` : dev===0 ? 'Devolução hoje' : `Devolução em ${dev} dia(s)`;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="${curto?`abrirDetalheLote('${l.id}')`:`go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)`}">
-      <div class="vc-top"><span class="vc-nome">${curto?'':'Morena Lingerie · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span>`}</div>
-      ${linhasProduto(d, enc)}
+      <div class="vc-top"><span class="vc-nome">${curto?'':'Morena Lingerie · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">${estoqueRestanteLote(l)} em estoque</span>`}</div>
+      ${linhasProduto(d, enc, l)}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
       ${acoesCard('lote', l.id, {enc})}
     </div>`;
