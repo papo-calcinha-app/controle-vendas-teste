@@ -1025,8 +1025,10 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div class="slabel" style="margin-top:12px">Quem foi sorteada</div>
     <select id="sm-part" class="field-select"></select>
 
-    <div class="slabel" style="margin-top:12px">Valor do pedido dela</div>
+    <div class="slabel" style="margin-top:12px">Valor do pedido dela (catálogo)</div>
     <input type="text" id="sm-pedido" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
+    <div class="slabel" style="margin-top:8px">Valor do meu pedido à marca</div>
+    <input type="text" id="sm-custo" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
     <input type="text" id="sm-desc" class="field-input mt8" placeholder="O que ela pediu? (opcional)">
 
     <div class="slabel" style="margin-top:12px">Já recebeu o prêmio?</div>
@@ -2564,7 +2566,8 @@ function custoPremioCents(c){ return Math.round(c.premioCents * (100 - (c.margem
 // Custo real de um prêmio já sorteado: se ela informou o valor do pedido da
 // sorteada, vale esse valor × (100 - margem)%; senão, o prêmio cheio.
 function custoSorteio(c, s){
-  return s.pedidoCents>0 ? Math.round(s.pedidoCents * (100 - (c.margemPercentual||0)) / 100) : custoPremioCents(c);
+  if(s.custoMarcaCents>0) return s.custoMarcaCents;   // valor que ela pagou à marca
+  return (s.pedidoCents>0 && c.margemPercentual>0) ? Math.round(s.pedidoCents * (100 - c.margemPercentual) / 100) : custoPremioCents(c);
 }
 // Para lançar meses que já passaram: usa o vencimento como data do pagamento.
 function dataRetro(c, mes){ const v = vencimentoMes(c, mes); return v < hojeISO() ? v : hojeISO(); }
@@ -2795,8 +2798,12 @@ function renderConsorcioDetalhe(){
         <div style="padding:2px 12px 12px;border-top:1px solid var(--border)">
           <div style="font-size:12px;color:var(--text2);margin:8px 0 0">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?' · entregue em '+formatDate(s.dataEntrega):''}</div>
           <input type="text" class="field-input mt8" placeholder="O que foi pedido/entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
-          <input type="text" class="field-input mt8" inputmode="numeric" placeholder="${c.margemPercentual>0?'Valor do pedido dela (R$)':'Valor do pedido à marca (R$)'}" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarPedidoSorteio('${s.id}', this)">
-          <div style="font-size:11px;color:var(--text2);margin-top:4px">custo para você ${formatMoney(custoSorteio(c,s))}${s.pedidoCents>0?'':' (estimado pelo prêmio)'}</div>
+          <div class="slabel" style="margin-top:10px">Valor do pedido dela (catálogo)</div>
+          <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','pedidoCents', this)">
+          <div class="slabel" style="margin-top:8px">Valor do meu pedido à marca</div>
+          <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" value="${s.custoMarcaCents?formatMoney(s.custoMarcaCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','custoMarcaCents', this)">
+          <div style="font-size:11px;color:var(--text2);margin-top:4px">custo para você ${formatMoney(custoSorteio(c,s))}${s.custoMarcaCents>0||(s.pedidoCents>0&&c.margemPercentual>0)?'':' (estimado pelo prêmio)'}</div>
+          ${s.pedidoCents>c.premioCents ? '<div style="font-size:12px;color:var(--warn);margin-top:4px;font-weight:600">Passou '+formatMoney(s.pedidoCents-c.premioCents)+' do prêmio de '+formatMoney(c.premioCents)+' (você absorve)</div>' : ''}
           <div style="display:flex;gap:8px;margin-top:8px">
             <button class="btn btn-sm btn-ghost" style="flex:1" onclick="compartilharSorteio('${s.id}')">📲 WhatsApp</button>
             <button class="btn btn-sm btn-danger btn-ghost" style="flex:1" onclick="excluirSorteio('${s.id}')">Desfazer</button>
@@ -2896,8 +2903,8 @@ function removerParticipanteConfirmar(){
   renderConsorcioDetalhe();
   renderTelaAtual();
 }
-function salvarPedidoSorteio(sorteioId, el){
-  S.sorteios.find(x=>x.id===sorteioId).pedidoCents = parseInt(el.dataset.cents||'0',10);
+function salvarValorSorteio(sorteioId, campo, el){
+  S.sorteios.find(x=>x.id===sorteioId)[campo] = parseInt(el.dataset.cents||'0',10);
   salvar();
   renderConsorcioDetalhe();
   renderTelaAtual();
@@ -2916,7 +2923,7 @@ function abrirSorteioManual(){
   document.getElementById('sm-entrega-area').style.display = 'none';
   document.getElementById('sm-data-entrega').value = hojeISO();
   document.getElementById('sm-desc').value = '';
-  setDinheiro('sm-pedido', 0);
+  setDinheiro('sm-pedido', 0); setDinheiro('sm-custo', 0);
   openModal('modal-sorteio-manual');
 }
 function aoMudarMesSorteioManual(){
@@ -2939,7 +2946,7 @@ function salvarSorteioManual(){
     data: document.getElementById('sm-data').value || dataRetro(c, mes),
     entregue, dataEntrega: entregue ? (document.getElementById('sm-data-entrega').value || hojeISO()) : null,
     entregaDescricao: document.getElementById('sm-desc').value.trim(),
-    pedidoCents: getCents('sm-pedido'),
+    pedidoCents: getCents('sm-pedido'), custoMarcaCents: getCents('sm-custo'),
     criadoEm: Date.now()
   });
   salvar();
