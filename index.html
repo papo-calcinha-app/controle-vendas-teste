@@ -265,18 +265,23 @@ label.btn{display:flex}
 .event-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;background:var(--bg2);border-radius:20px;font-size:12.5px;color:var(--text2);max-width:100%}
 .event-chip b{color:var(--text);font-weight:600}
 /* ===== PADRÃO ÚNICO DE MEDIDAS (as do Lançar do Reembolso) — vale para TODAS as telas, páginas e janelas ===== */
-.screen-title,.modal-title{font-size:19px!important;font-weight:700;letter-spacing:-.2px;line-height:1.25;margin-bottom:16px}
+.screen-title,.modal-title{font-size:19px!important;font-weight:700;letter-spacing:-.2px;line-height:1.25;margin:0 0 16px}
 #cs-titulo{margin-bottom:0}
-.slabel{font-size:11px!important;margin:20px 0 8px!important}
+.slabel{font-size:11px!important;font-weight:700;margin:20px 0 8px!important}
 .screen-title+.slabel,.modal-title+.slabel,.screen-title+div>.slabel:first-child{margin-top:0!important}
 .field-input,.field-select,textarea.field-input{height:auto;padding:11px 13px;font-size:15px}
-.field-input.valor-grande{margin-top:0;height:auto;padding:14px!important;font-size:28px!important}
+.field-input.valor-grande{margin-top:0;height:auto;padding:14px!important;font-size:28px!important;font-weight:700;text-align:center;font-family:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums}
 details.mais>summary{margin-top:20px;padding:11px 13px}
 .tipo-grid{margin:8px 0 4px;gap:8px}
-.tipo-btn{flex-direction:row;justify-content:center;gap:5px;padding:11px 4px;font-size:13.5px;white-space:nowrap}
+.tipo-btn{flex-direction:row;justify-content:center;gap:6px;padding:11px 8px;font-size:14px;white-space:nowrap}
 .tipo-btn .icon{width:16px;height:16px}
-.drop{padding:18px 16px}
-.btn:not(.btn-sm){padding:13px;font-size:15px}
+.drop{padding:10px 12px;margin-top:0}
+.drop .di{font-size:28px;margin-bottom:0}
+.drop .di svg{width:22px;height:22px;margin:0 auto;color:var(--primary);display:block}
+.drop p{font-size:13px;color:var(--text2);margin:2px 0 0;line-height:1.4}
+#lancar-qtd::placeholder{font-size:17px;font-weight:600}
+.btn:not(.btn-sm){padding:13px;font-size:15px;border:.5px solid var(--border2)}
+.btn-primary{border-color:var(--primary)}
 .modal{padding:20px 16px 40px}
 </style>
 </head>
@@ -300,6 +305,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h4l1.5 2H18.5A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 17l4.5-4.5 3 3 3.2-3.2L19 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
 <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-1.6A1.5 1.5 0 0 1 9.8 4.6h4.4a1.5 1.5 0 0 1 1.3.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 12.5h5M9.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="6" y="6" width="2" height="2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="16" y="6" width="2" height="2" fill="currentColor"/><rect x="3" y="13" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="6" y="16" width="2" height="2" fill="currentColor"/><rect x="14" y="14" width="3" height="3" fill="currentColor"/><rect x="19" y="14" width="2" height="2" fill="currentColor"/><rect x="14" y="19" width="2" height="2" fill="currentColor"/><rect x="18" y="18" width="3" height="3" fill="currentColor"/></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l.9-3.6L15.6 5.7a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L7.6 19.1 4 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.8 7.5l2.7 2.7" stroke="currentColor" stroke-width="1.6"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.3 10.5v6M13.7 10.5v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
@@ -443,8 +449,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   </div>
 
   <div id="screen-lancar" class="screen">
-    <h2 class="screen-title">Lançar venda</h2>
-    <div class="tipo-grid" style="grid-template-columns:1fr 1fr;margin-bottom:4px">
+    <div class="tipo-grid" style="grid-template-columns:1fr 1fr;margin:0 0 4px">
       <button type="button" class="tipo-btn sel" >Lingerie</button>
       <button type="button" class="tipo-btn" onclick="abrirOutroProduto()">Outro produto</button>
     </div>
@@ -452,7 +457,8 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       Nenhum lote aberto. Cadastre um lote em <b>Produtos › Morena Lingerie</b> antes de lançar vendas.
     </div>
     <div id="lancar-form">
-      <div id="lancar-lote-chip" style="margin-top:8px"></div>
+      <div class="slabel">Lote</div>
+      <div id="lancar-lote-chip"></div>
       <select id="lancar-lote-select" style="display:none"></select>
 
       <div class="slabel">Tipo</div>
@@ -462,29 +468,25 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <button type="button" class="tipo-btn" id="tipo-btn-presente" onclick="setTipoVenda('presente')"><svg class="icon" style="width:18px;height:18px"><use href="#i-gift"/></svg><span>Presente</span></button>
       </div>
 
-      <div style="position:relative;margin-top:8px">
+      <div style="position:relative;margin-top:12px">
         <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
         <input type="date" id="lancar-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
       </div>
 
-      <div id="campo-cliente">
-        <div class="slabel">Cliente</div>
+      <div id="campo-cliente" style="margin-top:12px">
         <div style="display:flex;gap:8px">
           <select id="lancar-cliente-select" class="field-select" data-busca="lancar" style="flex:1"></select>
         </div>
       </div>
-      <div id="campo-beneficiario" style="display:none">
-        <div class="slabel">Presente para (opcional)</div>
-        <input type="text" id="lancar-beneficiario" class="field-input" placeholder="Ex: irmã, mãe...">
+      <div id="campo-beneficiario" style="display:none;margin-top:12px">
+        <input type="text" id="lancar-beneficiario" class="field-input" placeholder="Presente para (opcional) — ex: irmã, mãe">
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
         <div>
-          <div class="slabel">Peças</div>
-          <input type="number" id="lancar-qtd" class="field-input valor-grande" min="1" inputmode="numeric" placeholder="1">
+          <input type="number" id="lancar-qtd" class="field-input valor-grande" min="1" inputmode="numeric" placeholder="Peças">
         </div>
         <div>
-          <div class="slabel">Valor de etiqueta</div>
           <input type="text" id="lancar-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
         </div>
       </div>
@@ -492,21 +494,22 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <details class="mais"><summary><span>Foto, link e observação</span><small>opcional ▾</small></summary>
       <input type="text" id="lancar-obs" class="field-input mt16" placeholder="Observações (opcional) — ex: sutiã rendado preto">
 
-      <div class="slabel">Foto da etiqueta</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="slabel" style="margin:16px 0 8px">Foto da etiqueta</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
         <div class="drop" onclick="document.getElementById('lancar-foto-camera').click()">
-          <div class="di">📷</div>Tirar foto
+          <div class="di"><svg class="icon"><use href="#i-camera"/></svg></div>
+          <p>Câmera</p>
         </div>
         <div class="drop" onclick="document.getElementById('lancar-foto-galeria').click()">
-          <div class="di">📁</div>Da galeria
+          <div class="di"><svg class="icon"><use href="#i-file"/></svg></div>
+          <p>Galeria</p>
         </div>
       </div>
       <input type="file" id="lancar-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="attachFotoLancar(event)">
       <input type="file" id="lancar-foto-galeria" accept="image/*" style="display:none" onchange="attachFotoLancar(event)">
       <div id="lancar-fotos-list"></div>
 
-      <div class="slabel">Link do produto</div>
-      <div id="lancar-link-input-row" style="display:flex;gap:8px">
+      <div id="lancar-link-input-row" style="display:flex;gap:8px;margin-top:8px">
         <button type="button" onclick="iniciarQR('lancar')" id="lancar-qr-area" title="Escanear QR code da etiqueta" class="qr-btn">
           <svg class="icon"><use href="#i-qr"/></svg>
         </button>
