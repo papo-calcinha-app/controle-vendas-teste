@@ -112,14 +112,6 @@ details.mais[open]>summary{margin-bottom:4px}
 .total-bar{background:var(--bg2);border-radius:var(--radius);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .lote-card,.cliente-card,.venda-card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius);padding:13px 15px;margin-bottom:10px;cursor:pointer}
 .ciclo{position:relative;overflow:hidden;background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius);padding:12px 14px 12px 17px;margin-bottom:10px;cursor:pointer}
-.rs-duas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
-.rs-duas small{display:block;font-size:11px;color:var(--text2)}
-.rs-duas b{font-size:16px;font-variant-numeric:tabular-nums}
-.rl-prog{margin:0 0 12px}
-.rl-prog-t{display:flex;justify-content:space-between;font-size:13px;color:var(--text2);margin-bottom:6px}
-.rl-prog-t b{color:var(--text)}
-.rl-barra{height:8px;border-radius:4px;background:var(--bg3,#e8dde0);overflow:hidden}
-.rl-barra i{display:block;height:100%;background:var(--ok);border-radius:4px}
 .ciclo::before,.cliente-row::before,.lote-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--faixa,var(--border2))}
 .cliente-row,.lote-card{position:relative;overflow:hidden}
 .cliente-row{padding-left:18px}
@@ -627,11 +619,6 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <input type="search" id="busca-clientes" class="field-input busca-campo" placeholder="Buscar por nome ou telefone" autocomplete="off" oninput="renderClientes()" style="display:none">
     <div id="aviso-clientes"></div>
     <div id="lista-clientes"></div>
-  </div>
-
-  <div class="screen" id="modal-resumo-lote">
-      <h2 class="screen-title" id="rl-titulo"></h2>
-      <div id="rl-corpo"></div>
   </div>
 
   <div class="screen" id="modal-lote-detalhe">
@@ -3889,7 +3876,7 @@ let voltarDisparadoPorNos=false;
 let fechandoPorPopstate=false;
 
 // Estas telas abrem como PÁGINA (não como janela flutuante)
-const PAGINAS = {'modal-resumo-lote':1,'modal-lote-detalhe':1,'modal-cliente-detalhe':1,'modal-compra':1,'modal-venda':1,'modal-pedido':1};
+const PAGINAS = {'modal-lote-detalhe':1,'modal-cliente-detalhe':1,'modal-compra':1,'modal-venda':1,'modal-pedido':1};
 let paginaAberta = null, paginaPilha = [];
 const PAI_TELA = {consorcios:'pedidos', consorcio:'consorcios', compras:'pedidos', contas:'pedidos', lancar:'lotes', lotes:'pedidos'};
 let pilhaVolta = [], navPop = false;
@@ -6250,43 +6237,6 @@ function acaoCliente(id, a){
 }
 // Cartões de ciclo: o mesmo desenho para aberto e encerrado
 const faixaRe = (aReceber, enc)=> aReceber>0 ? (enc?'var(--danger)':'var(--warn)') : (enc?'var(--border2)':'var(--ok)');
-// Resumo: card curto do lote. Tocar abre o resumo completo do lote (sem sair do Resumo).
-function cardLoteResumo(l){
-  const enc = l.status==='fechado';
-  const d = dadosLingerie([l]);
-  const dev = !enc && l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
-  const devTxt = dev===null ? '' : dev<0 ? 'Devolução venceu há '+(-dev)+' dia(s)' : dev===0 ? 'Devolução hoje' : 'Devolução em '+dev+' dia(s)';
-  return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="abrirResumoLote('${l.id}')">
-      <div class="vc-top"><span class="vc-nome">${escapeHtml(nomeLingerie())} · ${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">${estoqueRestanteLote(l)} em estoque</span>`}</div>
-      <div class="rs-duas"><div><small>A receber</small><b${d.aReceber>0?' style="color:'+(enc?'var(--danger)':'var(--warn)')+'"':''}>${formatMoney(d.aReceber)}</b></div><div><small>${enc?'Meu lucro':'Lucro previsto'}</small><b style="color:${d.lucro<0?'var(--danger)':'var(--ok)'}">${formatMoney(d.lucro)}</b></div></div>
-      ${devTxt?'<div class="vc-info" style="margin-top:6px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
-    </div>`;
-}
-function abrirResumoLote(id){
-  const l = lote(id); if(!l) return;
-  const enc = l.status==='fechado';
-  const d = dadosLingerie([l]);
-  const vs = vendasDoLote(id).filter(v=>v.tipo==='venda');
-  const falta = vs.filter(v=>saldoVenda(v)>0).sort((a,b)=>(a.data||'')<(b.data||'')?-1:1);
-  const pagas = vs.filter(v=>saldoVenda(v)<=0).sort((a,b)=>(a.data||'')<(b.data||'')?1:-1);
-  const pct = d.vendido>0 ? Math.min(100,Math.round(d.recebido*100/d.vendido)) : 0;
-  const dev = !enc && l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
-  const devTxt = dev===null ? '' : (dev<0 ? 'Devolução venceu há '+(-dev)+' dia(s)' : dev===0 ? 'Devolução hoje' : 'Devolução em '+dev+' dia(s)')+' ('+formatDate(l.dataDevolucao)+')';
-  document.getElementById('rl-titulo').textContent = nomeLingerie()+' · '+l.nome;
-  let html = (devTxt?'<div class="vc-info" style="margin:0 0 10px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':'')
-    + '<div class="rl-prog"><div class="rl-prog-t"><span>Recebido <b>'+formatMoney(d.recebido)+'</b></span><span>de '+formatMoney(d.vendido)+'</span></div><div class="rl-barra"><i style="width:'+pct+'%"></i></div></div>'
-    + gradeProduto(d, enc, '<div><small>Vendidas / em estoque</small><b>'+vs.reduce((s,v)=>s+v.quantidadePecas,0)+' / '+estoqueRestanteLote(l)+'</b></div>')
-    + '<div class="slabel mt16">Falta receber ('+falta.length+')</div>'
-    + (falta.length ? falta.map(v=>vendaCardHtml(v,'lote')).join('') : '<div class="empty-sm">Nada a receber neste lote.</div>')
-    + (pagas.length ? '<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Pagas ('+pagas.length+')</summary>'+pagas.map(v=>vendaCardHtml(v,'lote')).join('')+'</details>' : '')
-    + '<button class="btn btn-ghost mt16" onclick="abrirLoteEmProdutos(\''+id+'\')">Abrir o lote em Produtos (editar, lançar, encerrar)</button>';
-  document.getElementById('rl-corpo').innerHTML = html;
-  openModal('modal-resumo-lote');
-}
-function abrirLoteEmProdutos(id){
-  closeModal('modal-resumo-lote');
-  go('lotes'); setTimeout(function(){ abrirDetalheLote(id); }, 60);
-}
 function cardLote(l, curto){
   const enc = l.status==='fechado';
   const d = dadosLingerie([l]);
@@ -6318,7 +6268,7 @@ function renderResumo(){
   const linha = (t,v,cor)=>`<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b${cor?' style="color:'+cor+'"':''}>${v}</b></div>`;
   // Lingerie
   const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
-  document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(cardLoteResumo).join('') : '<div class="vc-info" style="margin-bottom:8px">'+escapeHtml(nomeLingerie())+': nenhum lote aberto. Crie um em Produtos.</div>';
+  document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(cardLote).join('') : '<div class="vc-info" style="margin-bottom:8px">'+escapeHtml(nomeLingerie())+': nenhum lote aberto. Crie um em Produtos.</div>';
 
   // Marcas
   document.getElementById('rs-ano').textContent = resumoAno;
@@ -6344,7 +6294,7 @@ function renderResumo(){
       const anoDe = d => (d||'').slice(0,4) || String(new Date().getFullYear());
       const itens = [
         ...pedEnc.map(c=>({ano:anoDe(c.data), t:c.data||'', html:cardCompra(c), lucro:dadosCompra(c).lucro})),
-        ...lotesEnc.map(l=>({ano:anoDe((l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento), t:(l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento||'', html:cardLoteResumo(l), lucro:lucroLote(l.id)})),
+        ...lotesEnc.map(l=>({ano:anoDe((l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento), t:(l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento||'', html:cardLote(l), lucro:lucroLote(l.id)})),
         ...consEnc.map(c=>({ano:anoDe(addMesesISO(c.inicio, c.duracaoMeses||0)), t:addMesesISO(c.inicio, c.duracaoMeses||0)||'', html:cardCons(c), lucro:caixaConsorcio(c).resultado}))
       ];
       const anos = [...new Set(itens.map(i=>i.ano))].sort().reverse();
