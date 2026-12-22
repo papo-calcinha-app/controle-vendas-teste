@@ -6271,9 +6271,9 @@ function resumoLoteDados(l){
 function resumoLoteNumeros(l, x, conta){
   const ln = (op,t,v,cor)=>'<div class="rs-ln"><span>'+(op?'<i class="rs-op">'+op+'</i>':'')+t+'</span><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
   return ln('', 'Vendido', formatMoney(x.d.vendido))
-    + ln(conta?'−':'', 'Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')
-    + (conta && x.custoInterno>0 ? '<div class="rs-nota">inclui '+formatMoney(x.custoInterno)+' de uso próprio e presente</div>' : '')
-    + '<div class="'+(conta?'rs-tot':'')+'">'+ln(conta?'=':'', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')+'</div>';
+    + ln('', 'Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')
+    + ln('', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')
+    + (conta && x.custoInterno>0 ? '<div class="rs-nota" style="margin-left:0">já descontado o que você pagou pelo uso próprio e presente</div>' : '');
 }
 function cardLoteResumo(l){
   const x = resumoLoteDados(l);
@@ -6296,18 +6296,19 @@ function abrirResumoLote(id){
   const info = (t,v)=>'<div class="rs-ln rs-fino"><span>'+t+'</span><span>'+v+'</span></div>';
   document.getElementById('rl-titulo').textContent = nomeLingerie()+' · '+l.nome;
   document.getElementById('rl-corpo').innerHTML =
-    '<div class="slabel">Números do lote</div><div class="rs-box">'+resumoLoteNumeros(l,x,true)+'<div class="rs-sep"></div>'
-      + ln('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + ln('Uso próprio', String(pecasPorTipo(id,'uso_proprio'))) + ln('Presente', String(pecasPorTipo(id,'presente'))) + ln('Ainda em estoque', String(estoqueRestanteLote(l))) + '</div>'
+    '<div class="slabel">Dados do lote</div><div class="rs-box">'
+      + info('Fornecedor', escapeHtml(l.fornecedor||nomeLingerie())) + (l.dataRecebimento?info('Recebido em', formatDate(l.dataRecebimento)):'')
+      + (l.dataDevolucao?info('Devolução prevista', formatDate(l.dataDevolucao)+(x.devTxt&&!x.enc?' · '+x.devTxt:'')):'')
+      + info('Total de peças', String(l.quantidadeTotalPecas)) + info('Comissão', l.comissaoPercentual+'%') + '</div>'
+    + '<div class="slabel mt16">Números do lote</div><div class="rs-box">'+resumoLoteNumeros(l,x,true)+'<div class="rs-sep"></div>'
+      + ln('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + ln('Uso próprio', pecasPorTipo(id,'uso_proprio')+(repasseFornecedorLote(id,'uso_proprio')>0?' · custo '+formatMoney(repasseFornecedorLote(id,'uso_proprio')):'')) + ln('Presente', pecasPorTipo(id,'presente')+(repasseFornecedorLote(id,'presente')>0?' · custo '+formatMoney(repasseFornecedorLote(id,'presente')):'')) + ln('Ainda em estoque', String(estoqueRestanteLote(l))) + '</div>'
     + '<div class="slabel mt16">Recebimento</div><div class="rs-box">'
       + ln('Já recebi', formatMoney(d.recebido), 'var(--ok)') + ln('Falta receber', formatMoney(d.aReceber), d.aReceber>0?(x.enc?'var(--danger)':'var(--warn)'):'')
       + '<div class="rl-barra"><i style="width:'+pct+'%"></i></div></div>'
     + '<div class="slabel mt16">Quem falta pagar ('+falta.length+')</div>'
     + (falta.length ? falta.map(v=>vendaCardHtml(v,'lote')).join('') : '<div class="empty-sm">Nada a receber neste lote.</div>')
     + (pagas.length ? '<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Pagas ('+pagas.length+')</summary>'+pagas.map(v=>vendaCardHtml(v,'lote')).join('')+'</details>' : '')
-    + '<div class="slabel mt16">Dados do lote</div><div class="rs-box">'
-      + info('Fornecedor', escapeHtml(l.fornecedor||nomeLingerie())) + (l.dataRecebimento?info('Recebido em', formatDate(l.dataRecebimento)):'')
-      + (l.dataDevolucao?info('Devolução prevista', formatDate(l.dataDevolucao)+(x.devTxt&&!x.enc?' · '+x.devTxt:'')):'')
-      + info('Total de peças', String(l.quantidadeTotalPecas)) + info('Comissão', l.comissaoPercentual+'%') + '</div>';
+;
   openModal('modal-resumo-lote');
 }
 function cardLote(l, curto){
