@@ -186,6 +186,7 @@ details>summary::-webkit-details-marker{display:none}
 .exp-actions button{width:30px;height:30px;border-radius:8px;border:.5px solid var(--border2);background:transparent;color:var(--text2);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .exp-actions button .icon{width:14px;height:14px}
 .exp-actions button.danger{color:var(--danger)}
+.exp-actions button.zap{color:#2e7d32;background:rgba(46,125,50,.14)!important}
 .exp-actions button.tag-btn{width:auto;padding:0 11px;gap:5px;font-size:12px;font-family:inherit}
 .exp-actions .spacer{flex:1}
 .modal-close{float:right;background:none;border:none;font-size:24px;line-height:1;cursor:pointer;color:var(--text2);padding:0 4px;margin:-2px -4px 0 8px}
@@ -659,7 +660,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   </div>
 
   <div class="screen" id="modal-cliente-detalhe">
-      <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button onclick="editarClienteAtual()" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirClienteAtual()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
+      <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button id="cd-btn-zap" class="zap" onclick="chamarWhatsCliente(clienteDetalheId)" title="Chamar no WhatsApp" aria-label="WhatsApp" style="display:none"><svg class="icon" style="width:18px;height:18px"><use href="#i-whats"/></svg></button><button onclick="editarClienteAtual()" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirClienteAtual()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <div id="cd-cabecalho">
         <h2 class="screen-title" id="cd-titulo" style="margin-bottom:2px"></h2>
         <div id="cd-tel-linha" class="vc-info" style="margin:0 0 4px;font-size:13px"></div>
@@ -7819,9 +7820,7 @@ function abrirDetalheCliente(id){
   document.getElementById('cd-titulo').textContent = c.nome;
   document.getElementById('cd-tel-linha').innerHTML = c.telefone && c.telefone.trim() ? escapeHtml(formatarTelefone(c.telefone)||c.telefone) : '<span style="color:var(--warn)">sem telefone</span>';
   cancelarEdicaoFicha();
-  document.getElementById('cd-telefone-area').innerHTML = c.telefone
-    ? `<a class="btn btn-ghost mt8" href="https://wa.me/55${c.telefone.replace(/\D/g,'')}" target="_blank"><svg class="icon" style="width:18px;height:18px"><use href="#i-whats"/></svg> WhatsApp</a>`
-    : '';
+  document.getElementById('cd-btn-zap').style.display = telefoneWhats(c) ? 'flex' : 'none';
   const vendas = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
   const pedidosCli = S.pedidos.filter(p=>p.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('cd-lista-vendas').innerHTML = (vendas.length||pedidosCli.length)
