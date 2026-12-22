@@ -659,7 +659,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <h2 class="screen-title" id="cd-titulo"></h2>
       <div id="cd-telefone-area"></div>
       <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
-      <button class="btn btn-primary mt8" id="cd-btn-recebi" onclick="recebiDaFicha()" style="display:none">💰 Recebi um pagamento</button>
+      <button class="btn btn-primary mt8" id="cd-btn-recebi" onclick="recebiDaFicha()" style="display:none">💰 Registrar pagamento</button>
       <div class="slabel">Histórico de compras</div>
       <div id="cd-lista-vendas"></div>
       <div id="cd-consorcios"></div>
@@ -724,20 +724,16 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <div class="slabel" style="margin-top:16px">Fotos</div>
       <div id="vd-fotos-list"></div>
       <div id="vd-link-area"></div>
-      <div id="vd-resumo-pagamento" class="total-bar mt16">
-        <div>
+      <div id="vd-resumo-pagamento" class="total-bar mt16" style="gap:10px">
+        <div style="min-width:0">
           <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
           <div><strong id="vd-total"></strong> · <span id="vd-pago"></span> · <span id="vd-saldo"></span></div>
         </div>
+        <button class="btn btn-sm btn-primary" id="vd-btn-pagamento" onclick="abrirModalPagamento()" style="width:auto;flex:none">Registrar pagamento</button>
       </div>
-      <button class="btn btn-primary mt8" id="vd-btn-pagamento" onclick="abrirModalPagamento()">💰 Registrar pagamento</button>
-      <button class="btn btn-ghost mt8" id="vd-btn-pix" onclick="abrirPix()">Cobrar por Pix</button>
       <div class="slabel" style="margin-top:16px">Pagamentos</div>
       <div id="vd-lista-pagamentos"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        <button class="btn" onclick="salvarEdicaoVenda()">💾 Salvar</button>
-        <button class="btn" onclick="duplicarVenda()">📄 Duplicar</button>
-      </div>
+      <button class="btn btn-primary mt16" onclick="salvarEdicaoVenda()">💾 Salvar</button>
   </div>
 
   <div class="screen" id="modal-pedido">
@@ -4549,8 +4545,8 @@ function pedidoCardHtml(p, semAcoes, ctx){
   const botoes = [];
   if(!semAcoes){
     // Entregar (esporádico) vem antes; receber fica SEMPRE por último, alinhado à direita em todos os cartões.
-    if(p.status!=='entregue' && (p.compraId||p.brinde)) botoes.push(ctx==='vendas' ? `<button class="tag-btn btn-sim" aria-label="Entreguei" title="Entreguei" onclick="marcarPedidoEntregue('${p.id}')">📦</button>` : `<button class="tag-btn" onclick="marcarPedidoEntregue('${p.id}')">📦 Entreguei</button>`);
-    if(saldo>0) botoes.push(ctx==='vendas' ? `<button class="tag-btn btn-sim r" aria-label="Recebi" title="Recebi" onclick="abrirRecebiPedido('${p.id}')">R$</button>` : `<button class="tag-btn" onclick="abrirRecebiPedido('${p.id}')">Recebi</button>`);
+    if(p.status!=='entregue' && (p.compraId||p.brinde)) botoes.push(`<button class="tag-btn btn-sim" aria-label="Marcar como entregue" title="Marcar como entregue" onclick="marcarPedidoEntregue('${p.id}')">📦</button>`);
+    if(saldo>0) botoes.push(`<button class="tag-btn btn-sim r" aria-label="Registrar pagamento" title="Registrar pagamento" onclick="abrirRecebiPedido('${p.id}')">R$</button>`);
   }
   // Na aba Vendas, se só há entrega (já pago), reserva o lugar do R$ para a caixa não mudar de coluna.
   if(!semAcoes && ctx==='vendas' && saldo<=0) botoes.push('<span class="rs-pago" aria-label="Pago" title="Pago">R$</span>');
@@ -6667,7 +6663,7 @@ function vendaCardHtml(v, ctx){
   const label = ctx==='cliente' ? escapeHtml(nomeLingerie())+(l?' · '+escapeHtml(l.nome):'') : v.tipo==='venda' ? (ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):'Cliente removido')+'</span>'+(vendasComTag?'<span class="vtag">'+escapeHtml(nomeCurtoLingerie())+'</span>':'')+'</span>' : (cli?escapeHtml(cli.nome):'Cliente removido')) : (v.tipo==='uso_proprio' ? 'Uso próprio' : 'Presente'+(v.beneficiario?': '+escapeHtml(v.beneficiario):''));
   const marcadores = ((v.fotos&&v.fotos.length)?' 📎':'') + (v.linkProduto?' 🔗':'');
   const pend = v.tipo==='venda' && saldoVenda(v)>0;
-  const dir = (ctx==='vendas' && v.tipo==='venda' && !pend) ? '<span class="rs-pago" aria-label="Pago" title="Pago">R$</span>' : pend ? (ctx==='vendas' ? `<button class="tag-btn-solo btn-sim r" aria-label="Recebi" title="Recebi" onclick="event.stopPropagation();abrirRecebiVenda('${v.id}')">R$</button>` : `<button class="tag-btn-solo" onclick="event.stopPropagation();abrirRecebiVenda('${v.id}')">Recebi</button>`)
+  const dir = (ctx==='vendas' && v.tipo==='venda' && !pend) ? '<span class="rs-pago" aria-label="Pago" title="Pago">R$</span>' : pend ? `<button class="tag-btn-solo btn-sim r" aria-label="Registrar pagamento" title="Registrar pagamento" onclick="event.stopPropagation();abrirRecebiVenda('${v.id}')">R$</button>`
     : status==='pago' ? '<span class="badge badge-pago">Pago</span>' : v.tipo!=='venda' ? '<span class="badge badge-interno">Interno</span>' : '';
   const faixaV = v.tipo!=='venda' ? 'var(--border2)' : pend ? 'var(--warn)' : 'var(--ok)';
   return `<div class="cliente-row" style="--faixa:${faixaV}" onclick="abrirDetalheVenda('${v.id}')">
@@ -6971,8 +6967,6 @@ function abrirDetalheVenda(id){
   document.getElementById('vd-link-area').innerHTML = v.linkProduto
     ? `<a class="btn btn-ghost mt8" href="${escapeHtml(v.linkProduto)}" target="_blank">🔗 Ver produto no site do fornecedor</a>`
     : '';
-  document.getElementById('vd-btn-pagamento').style.display = v.tipo==='venda' ? 'block':'none';
-  document.getElementById('vd-btn-pix').style.display = (v.tipo==='venda' && saldoVenda(v)>0) ? 'block':'none';
   document.getElementById('vd-resumo-pagamento').style.display = v.tipo==='venda' ? 'flex':'none';
   const pago = valorPagoVenda(v.id);
   document.getElementById('vd-total').textContent = formatMoney(v.valorTotalCents);
