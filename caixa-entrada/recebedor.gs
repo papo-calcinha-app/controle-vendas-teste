@@ -23,6 +23,8 @@ function sub_(nome) {
   const it = p.getFoldersByName(nome);
   return it.hasNext() ? it.next() : p.createFolder(nome);
 }
+// A lista de pedidos fica guardada por alguns minutos para o app abrir rápido (ler o Drive arquivo por arquivo é lento).
+function limparLista_() { try { CacheService.getScriptCache().remove('lista'); } catch (x) {} }
 function resp_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -61,6 +63,7 @@ function doPost(e) {
       const meta = { id: id, criadoEm: Date.now(), nome: nome, telefone: telefone, pecas: pecas, valorCents: valorCents, itens: itens, fotosArq: arq, fotos: ids };
       p.createFile(id + '.json', JSON.stringify(meta), MimeType.PLAIN_TEXT);
       if (pid) cache.put(pid, id, 21600);
+      limparLista_();
       return resp_({ ok: true, id: id });
     } finally {
       lock.releaseLock();
@@ -78,6 +81,8 @@ function doGet(e) {
     const acao = q.acao || 'listar';
     const p = pasta_();
     if (acao === 'listar') {
+      const guardada = CacheService.getScriptCache().get('lista');
+      if (guardada) return ContentService.createTextOutput(guardada).setMimeType(ContentService.MimeType.JSON);
       const lista = [];
       const it = p.getFiles();
       while (it.hasNext()) {
@@ -86,7 +91,9 @@ function doGet(e) {
         try { lista.push(JSON.parse(f.getBlob().getDataAsString())); } catch (x) {}
       }
       lista.sort(function (a, b) { return a.criadoEm - b.criadoEm; });
-      return resp_({ ok: true, pedidos: lista });
+      const saida = JSON.stringify({ ok: true, pedidos: lista });
+      if (saida.length < 90000) CacheService.getScriptCache().put('lista', saida, 600);
+      return ContentService.createTextOutput(saida).setMimeType(ContentService.MimeType.JSON);
     }
     if (acao === 'fotos') {   // todas as fotos de um pedido numa chamada só
       const f = DriveApp.getFileById(String(q.id));
@@ -114,6 +121,7 @@ function doGet(e) {
         const f = it.next();
         if (f.getName().indexOf(id) === 0) f.moveTo(destino);
       }
+      limparLista_();
       return resp_({ ok: true });
     }
     return resp_({ ok: false, erro: 'acao' });
