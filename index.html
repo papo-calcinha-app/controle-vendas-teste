@@ -6284,13 +6284,18 @@ function abrirResumoLote(id){
   const falta = vs.filter(v=>saldoVenda(v)>0).sort((a,b)=>(a.data||'')<(b.data||'')?-1:1);
   const pagas = vs.filter(v=>saldoVenda(v)<=0).sort((a,b)=>(a.data||'')<(b.data||'')?1:-1);
   const pct = d.vendido>0 ? Math.min(100,Math.round(d.recebido*100/d.vendido)) : 0;
+  const custoInterno = repasseFornecedorLote(id,'uso_proprio') + repasseFornecedorLote(id,'presente');
   const tr = (t,v,cor)=>'<div><small>'+t+'</small><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
   const ln = (t,v,cor)=>'<div class="rs-ln"><span>'+t+'</span><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
   document.getElementById('rl-titulo').textContent = nomeLingerie()+' · '+l.nome;
   document.getElementById('rl-corpo').innerHTML =
-    '<div class="slabel">Resumo do lote</div><div class="rs-box">'+resumoLoteNumeros(l,x)+'<div class="rs-sep"></div><div class="rs-tres">'
-      + tr('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + tr('Em estoque', String(estoqueRestanteLote(l)))
-      + (x.enc ? '<div></div>' : tr('Devolução', x.devTxt||'—', x.corDev)) + '</div></div>'
+    '<div class="slabel">Dados do lote</div><div class="rs-box">'
+      + ln('Fornecedor', escapeHtml(l.fornecedor||nomeLingerie())) + (l.dataRecebimento?ln('Recebido em', formatDate(l.dataRecebimento)):'')
+      + (l.dataDevolucao?ln('Devolução prevista', formatDate(l.dataDevolucao)+(x.devTxt&&!x.enc?' ('+x.devTxt+')':'')):'')
+      + ln('Total de peças', String(l.quantidadeTotalPecas)) + ln('Comissão', l.comissaoPercentual+'%') + '</div>'
+    + '<div class="slabel mt16">Números do lote</div><div class="rs-box">'+resumoLoteNumeros(l,x)+'<div class="rs-sep"></div>'
+      + ln('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + ln('Uso próprio', String(pecasPorTipo(id,'uso_proprio'))) + ln('Presente', String(pecasPorTipo(id,'presente'))) + ln('Ainda em estoque', String(estoqueRestanteLote(l)))
+      + (custoInterno>0 ? '<div class="rs-sep"></div>'+ln('Repasse do uso próprio/presente', formatMoney(custoInterno)) + ln('Lucro líquido', formatMoney(d.lucro-custoInterno), d.lucro-custoInterno<0?'var(--danger)':'var(--ok)') : '') + '</div>'
     + '<div class="slabel mt16">Recebimento</div><div class="rs-box">'
       + ln('Já recebi', formatMoney(d.recebido), 'var(--ok)') + ln('Falta receber', formatMoney(d.aReceber), d.aReceber>0?(x.enc?'var(--danger)':'var(--warn)'):'')
       + '<div class="rl-barra"><i style="width:'+pct+'%"></i></div></div>'
