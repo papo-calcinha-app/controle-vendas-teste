@@ -299,6 +299,15 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .tela-topo{display:flex;align-items:center;min-height:40px;margin-bottom:16px}
 .info-card{border-radius:16px}
 #lista-clientes .cliente-row{padding:13px 15px;margin-bottom:10px}
+/* Busca de cliente: mesmo campo e mesma lista na aba Clientes e nos formulários. */
+.busca-campo{margin:0 0 12px}
+.busca-lista{max-height:190px;overflow-y:auto;margin-top:4px;border:.5px solid var(--border2);border-radius:12px;background:var(--bg)}
+.busca-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;font-size:14px;cursor:pointer;border-bottom:.5px solid var(--border)}
+.busca-item:last-child{border-bottom:none}
+.busca-item small{font-size:12px;color:var(--text2);white-space:nowrap}
+.busca-item:active{background:var(--bg2)}
+.busca-add{color:var(--primary);font-weight:600;justify-content:flex-start}
+.busca-vazio{padding:11px 13px;font-size:13px;color:var(--text2)}
 </style>
 </head>
 <body>
@@ -555,6 +564,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <h2 class="screen-title" style="margin-bottom:0">Clientes</h2>
       <button class="btn btn-primary" onclick="abrirNovoCliente(false)" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Nova</button>
     </div>
+    <input type="search" id="busca-clientes" class="field-input busca-campo" placeholder="Buscar por nome ou telefone" autocomplete="off" oninput="renderClientes()" style="display:none">
     <div id="aviso-clientes"></div>
     <div id="lista-clientes"></div>
   </div>
@@ -4414,31 +4424,42 @@ function renderClientes(){
   document.getElementById('aviso-clientes').innerHTML = S.clientes.length
     ? `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todas')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.semtel?chip('semtel','Sem fone'):''}</div>`
     : '';
-  const ok = c => filtroClientes==='devem' ? dev(c) : filtroClientes==='emdia' ? !dev(c) : filtroClientes==='semtel' ? semTelefone(c) : true;
+  const campoBusca = document.getElementById('busca-clientes');
+  campoBusca.style.display = S.clientes.length ? 'block' : 'none';
+  const q = campoBusca.value;
+  const ok = c => (filtroClientes==='devem' ? dev(c) : filtroClientes==='emdia' ? !dev(c) : filtroClientes==='semtel' ? semTelefone(c) : true) && clienteCombinaBusca(c,q);
   const lista = S.clientes.filter(ok).sort((x,y)=>x.nome.localeCompare(y.nome,'pt-BR'));
-  document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">'+(S.clientes.length?'Nenhuma cliente neste filtro.':'Nenhuma cliente cadastrada')+'</div>';
+  document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">'+(S.clientes.length?(q.trim()?'Nenhuma cliente com “'+escapeHtml(q.trim())+'”.':'Nenhuma cliente neste filtro.'):'Nenhuma cliente cadastrada')+'</div>';
 }
 // Campo de busca de cliente: transforma um <select data-busca> em caixa de
 // digitação com lista filtrada e a sugestão "Adicionar <nome digitado>".
 function normBusca(s){ return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); }
+// Regra única de busca de cliente (aba Clientes e campos de escolher cliente nos formulários):
+// vale pedaço do nome, sem acento e sem diferenciar maiúscula, ou pedaço do telefone (só números).
+function clienteCombinaBusca(c, texto){
+  const q = normBusca(texto);
+  if(!q) return true;
+  if(normBusca(c.nome).includes(q)) return true;
+  const dig = q.replace(/\D/g,'');
+  return dig.length>=2 && soDigitosTel(c.telefone).includes(dig);
+}
 function iniciarBuscaCliente(sel){
   const ctx = sel.dataset.busca;
   const wrap = document.createElement('div');
   wrap.style.cssText = 'flex:1;min-width:0';
-  wrap.innerHTML = '<input type="text" class="field-input" placeholder="Digite o nome da cliente" autocomplete="off" autocapitalize="words"><div class="busca-lista" style="display:none;max-height:190px;overflow-y:auto;margin-top:4px;border:1px solid var(--border);border-radius:10px;background:var(--bg)"></div>';
+  wrap.innerHTML = '<input type="text" class="field-input" placeholder="Digite o nome da cliente" autocomplete="off" autocapitalize="words"><div class="busca-lista" style="display:none"></div>';
   sel.style.display = 'none';
   sel.parentNode.insertBefore(wrap, sel);
   const inp = wrap.children[0], lista = wrap.children[1];
-  const opcoes = ()=>[...sel.options].filter(o=>o.value).map(o=>({id:o.value, nome:o.textContent}));
+  const opcoes = ()=>[...sel.options].filter(o=>o.value).map(o=>({id:o.value, nome:o.textContent, tel:(cliente(o.value)||{}).telefone||''}));
   const esconder = ()=>{ lista.style.display='none'; };
   function mostrar(){
     const q = normBusca(inp.value), todas = opcoes();
-    const achadas = todas.filter(o=>!q || normBusca(o.nome).includes(q));
+    const achadas = todas.filter(o=>clienteCombinaBusca({nome:o.nome, telefone:o.tel}, inp.value));
     const exata = todas.some(o=>normBusca(o.nome)===q);
-    const estilo = 'padding:11px 12px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--border)';
-    let h = achadas.map(o=>`<div data-id="${o.id}" style="${estilo}">${escapeHtml(o.nome)}</div>`).join('');
-    if(q && !exata) h += `<div data-add="1" style="${estilo};color:var(--primary);font-weight:600">＋ Adicionar “${escapeHtml(inp.value.trim())}” como nova cliente</div>`;
-    if(!h) h = '<div style="padding:11px 12px;font-size:13px;color:var(--text2)">Nenhuma cliente ainda. Digite o nome para cadastrar.</div>';
+    let h = achadas.map(o=>`<div class="busca-item" data-id="${o.id}"><span>${escapeHtml(o.nome)}</span>${o.tel?'<small>'+escapeHtml(formatarTelefone(o.tel))+'</small>':''}</div>`).join('');
+    if(q && !exata) h += `<div class="busca-item busca-add" data-add="1">＋ Adicionar “${escapeHtml(inp.value.trim())}” como nova cliente</div>`;
+    if(!h) h = '<div class="busca-vazio">Nenhuma cliente ainda. Digite o nome para cadastrar.</div>';
     lista.innerHTML = h;
     lista.style.display = 'block';
   }
