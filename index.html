@@ -769,6 +769,17 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <div id="config-conta-info">Conectada</div>
       <button class="btn btn-sm btn-ghost mt8" onclick="sair()">🚪 Sair da conta</button>
     </div>
+    <div class="slabel" style="margin-top:16px">Receber por Pix</div>
+    <div class="info-card" style="font-size:13px">
+      Aparece como "Cobrar por Pix" na venda. Fica salvo na conta conectada.
+      <div class="slabel" style="margin-top:10px">Chave Pix</div>
+      <input type="text" id="cfg-pix-chave" class="field-input" placeholder="e-mail, telefone, CPF ou chave aleatória" autocapitalize="off">
+      <div class="slabel" style="margin-top:10px">Nome de quem recebe</div>
+      <input type="text" id="cfg-pix-nome" class="field-input" placeholder="Nome completo">
+      <div class="slabel" style="margin-top:10px">Cidade</div>
+      <input type="text" id="cfg-pix-cidade" class="field-input" placeholder="Ex.: São Paulo">
+      <button class="btn btn-sm btn-primary mt8" onclick="salvarPixConfig()">Salvar Pix</button>
+    </div>
     <div class="slabel" style="margin-top:16px">Armazenamento</div>
     <div class="info-card" style="font-size:13px">
       Os dados ficam salvos no Google Drive da conta conectada — sincronizam automaticamente entre qualquer aparelho que fizer login com essa mesma conta. Também é mantida uma cópia local para uso offline.
@@ -6117,6 +6128,7 @@ function renderTela(tela){
   if(tela==='consorcio') renderConsorcioDetalhe();
   if(tela==='lotes') renderLotes();
   if(tela==='clientes') renderClientes();
+  if(tela==='config') preencherPixConfig();
   if(tela==='vendas'){ renderCaixaCard(); caixaAtualizar(false); renderListaVendas(); }
 }
 
@@ -6800,6 +6812,18 @@ function renderPix(){
     <button class="btn btn-primary mt16" onclick="copiarPix()">Copiar código Pix</button>
     <div class="aviso-peq" style="font-size:12px;color:var(--text2);margin-top:10px;text-align:center">Para ${escapeHtml(c.nome||'')} · <a href="#" onclick="pixEditando=true;renderPix();return false">Ajustes</a></div>`;
   const svg = el.querySelector('svg'); if(svg){ svg.style.width='220px'; svg.style.height='220px'; }
+}
+function preencherPixConfig(){
+  const c = S.pix || {};
+  const set = (id,v)=>{ const e=document.getElementById(id); if(e) e.value = v||''; };
+  set('cfg-pix-chave', c.chave); set('cfg-pix-nome', c.nome); set('cfg-pix-cidade', c.cidade);
+}
+function salvarPixConfig(){
+  const chave = document.getElementById('cfg-pix-chave').value.trim(), nome = document.getElementById('cfg-pix-nome').value.trim(), cidade = document.getElementById('cfg-pix-cidade').value.trim();
+  if(!chave){ toast('Escreva a chave Pix'); return; }
+  if(!nome){ toast('Escreva o nome de quem recebe'); return; }
+  S.pix = { chave: /@/.test(chave) ? chave.toLowerCase() : chave, nome, cidade };
+  salvar(); toast('Pix salvo');
 }
 function salvarPix(){
   const chave = document.getElementById('pix-chave').value.trim(), nome = document.getElementById('pix-nome').value.trim(), cidade = document.getElementById('pix-cidade').value.trim();
