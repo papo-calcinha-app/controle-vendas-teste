@@ -4576,7 +4576,7 @@ function renderListaVendas(){
   if(emAndamento.length>mostrar.length) html += '<button class="btn mt8" onclick="maisVendas()">Mostrar mais ('+(emAndamento.length-mostrar.length)+')</button>';
   if(encerrados.length){
     const mEnc = encerrados.slice(0, vendasLimite);
-    html += '<details class="mt16" id="vendas-enc"'+(vendasEncAberto?' open':'')+' ontoggle="lembrarVendasEnc(this)"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+encerrados.length+')</summary>'+porDia(mEnc)
+    html += '<details class="mt16" id="vendas-enc"'+(vendasEncAberto?' open':'')+' ontoggle="lembrarVendasEnc(this)"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+encerrados.length+')'+(encerrados.some(i=>i.falta) ? ' <span style="color:var(--danger)">· '+encerrados.filter(i=>i.falta).length+' devendo</span>' : '')+'</summary>'+porDia(mEnc)
       + (encerrados.length>mEnc.length ? '<button class="btn mt8" onclick="maisVendas()">Mostrar mais ('+(encerrados.length-mEnc.length)+')</button>' : '')+'</details>';
   }
   alvo.innerHTML = html;
