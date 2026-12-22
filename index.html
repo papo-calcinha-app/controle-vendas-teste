@@ -4529,6 +4529,21 @@ function saldoClienteTotal(clienteId){
   return S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===clienteId).reduce((s,v)=>s+Math.max(0,saldoVenda(v)),0)
     + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
 }
+// Consórcio conta como uma compra: total = mensalidade × meses; pago = mensalidades pagas; falta = o resto.
+// Quem desistiu só conta o que já pagou (não deve mais nada).
+function consorcioDaCliente(clienteId){
+  const r = { n:0, total:0, pago:0, falta:0 };
+  S.consorcios.forEach(cons=>{
+    cons.participantes.filter(p=>p.clienteId===clienteId).forEach(p=>{
+      const pg = resumoParticipante(cons, p.id).total;
+      const total = p.desistiu ? pg : Math.max(pg, cons.mensalidadeCents*cons.duracaoMeses);
+      r.n++; r.total += total; r.pago += pg; r.falta += Math.max(0, total-pg);
+    });
+  });
+  return r;
+}
+// Tudo que a cliente deve: compras em aberto + mensalidades de consórcio que faltam.
+function saldoGeralCliente(clienteId){ return saldoClienteTotal(clienteId) + consorcioDaCliente(clienteId).falta; }
 // Quanto foi pago a mais (acima do valor) nas compras da cliente.
 function pagoAMaisCliente(clienteId){
   return S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===clienteId).reduce((s,v)=>s+Math.max(0,-saldoVenda(v)),0)
@@ -7437,7 +7452,7 @@ function setMelhoresPor(x){ melhoresPor = x; renderClientes(); }
 function alternarMelhoresAno(){ melhoresAno = !melhoresAno; renderClientes(); }
 function clienteMelhorHtml(c, pos, t){
   const medalha = pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'';
-  const saldo = saldoClienteTotal(c.id);
+  const saldo = saldoGeralCliente(c.id);
   return `<div class="cliente-row" style="--faixa:${saldo>0?'var(--warn)':'var(--ok)'}" onclick="abrirDetalheCliente('${c.id}')">
     <div style="width:26px;text-align:center;flex:none;font-size:${medalha?18:13}px;color:var(--text2)">${medalha||pos+'º'}</div>
     <div style="min-width:0;flex:1"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.nome)}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${t.n} ${t.n===1?'compra':'compras'}${t.ultima?' · última em '+formatDate(t.ultima).slice(0,5):''}</div></div>
@@ -7466,7 +7481,7 @@ function chamarWhatsCliente(id){
   window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(texto), '_blank');
 }
 function clienteCardHtml(c){
-  const saldo = saldoClienteTotal(c.id);
+  const saldo = saldoGeralCliente(c.id);
   const k = comprasCliente(c.id);
   const compras = k.n ? k.n+(k.n===1?' compra':' compras')+(k.ultima?' · última em '+formatDate(k.ultima).slice(0,5):'') : 'Ainda sem compras';
   const zap = telefoneWhats(c)
@@ -7557,7 +7572,7 @@ function renderListaVendas(){
 let filtroClientes = 'todas';
 function setFiltroClientes(f){ filtroClientes = f; renderClientes(); }
 function renderClientes(){
-  const dev = c => saldoClienteTotal(c.id) > 0;
+  const dev = c => saldoGeralCliente(c.id) > 0;
   const n = {
     todas: S.clientes.length,
     devem: S.clientes.filter(dev).length,
@@ -7568,7 +7583,7 @@ function renderClientes(){
   if(!n[filtroClientes]) filtroClientes = 'todas';
   const chip = (id,rotulo)=>`<button class="${filtroClientes===id?'active':''}" onclick="setFiltroClientes('${id}')">${rotulo} ${n[id]}</button>`;
   const devedoras = S.clientes.filter(dev);
-  const totalDevido = devedoras.reduce((s,c)=>s+saldoClienteTotal(c.id),0);
+  const totalDevido = devedoras.reduce((s,c)=>s+saldoGeralCliente(c.id),0);
   const faixa = devedoras.length
     ? `<div style="background:var(--warn-bg,rgba(186,117,23,.12));border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:10px"><div style="font-size:12px;color:var(--warn)">A receber de ${devedoras.length} ${devedoras.length===1?'cliente':'clientes'}</div><div style="font-size:22px;font-weight:700;color:var(--warn)">${formatMoney(totalDevido)}</div></div>`
     : '';
@@ -7813,10 +7828,11 @@ function abrirDetalheCliente(id){
   document.getElementById('cd-lista-vendas').innerHTML = (vendas.length||pedidosCli.length)
     ? vendas.map(v=>vendaCardHtml(v,'cliente')).join('') + pedidosCli.map(p=>pedidoCardHtml(p,false,'cliente').replace('onclick="abrirEditarPedido','onclick="closeModal(\'modal-cliente-detalhe\',{silent:true});abrirEditarPedido')).join('')
     : '<div class="empty-sm">Nenhuma compra registrada</div>';
-  document.getElementById('cd-saldo').textContent = formatMoney(saldoClienteTotal(id));
-  const tc = totalComprasCliente(id), saldoC = saldoClienteTotal(id);
+  document.getElementById('cd-saldo').textContent = formatMoney(saldoGeralCliente(id));
+  const tc0 = totalComprasCliente(id), kc = consorcioDaCliente(id), saldoC = saldoClienteTotal(id);
+  const tc = { n: tc0.n + kc.n, total: tc0.total + kc.total };
   document.getElementById('cd-totais').innerHTML = tc.n
-    ? '<div style="display:flex;justify-content:space-between"><span>Comprou em '+tc.n+(tc.n===1?' compra':' compras')+'</span><b style="color:var(--text)">'+formatMoney(tc.total)+'</b></div><div style="display:flex;justify-content:space-between;margin-top:2px"><span>Já pagou</span><b style="color:var(--text)">'+formatMoney(S.vendas.filter(v=>v.tipo==='venda'&&v.clienteId===id).reduce((s,v)=>s+valorPagoVenda(v.id),0)+S.pedidos.filter(p=>p.clienteId===id).reduce((s,p)=>s+valorPagoPedido(p),0))+'</b></div>'+(pagoAMaisCliente(id)>0?'<div style="display:flex;justify-content:space-between;margin-top:2px;color:var(--warn)"><span>Pago a mais (confira os pagamentos)</span><b>'+formatMoney(pagoAMaisCliente(id))+'</b></div>':'')
+    ? '<div style="display:flex;justify-content:space-between"><span>Comprou em '+tc.n+(tc.n===1?' compra':' compras')+'</span><b style="color:var(--text)">'+formatMoney(tc.total)+'</b></div><div style="display:flex;justify-content:space-between;margin-top:2px"><span>Já pagou</span><b style="color:var(--text)">'+formatMoney(S.vendas.filter(v=>v.tipo==='venda'&&v.clienteId===id).reduce((s,v)=>s+valorPagoVenda(v.id),0)+S.pedidos.filter(p=>p.clienteId===id).reduce((s,p)=>s+valorPagoPedido(p),0)+kc.pago)+'</b></div>'+(pagoAMaisCliente(id)>0?'<div style="display:flex;justify-content:space-between;margin-top:2px;color:var(--warn)"><span>Pago a mais (confira os pagamentos)</span><b>'+formatMoney(pagoAMaisCliente(id))+'</b></div>':'')
     : '';
   document.getElementById('cd-btn-recebi').style.display = saldoClienteTotal(id)>0 ? 'block' : 'none';
   // consórcios em que ela participa
