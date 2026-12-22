@@ -661,6 +661,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <h2 class="screen-title" id="cd-titulo"></h2>
       <div id="cd-telefone-area"></div>
       <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
+      <div id="cd-totais" style="margin:8px 2px 0;font-size:13px;color:var(--text2)"></div>
       <button class="btn btn-primary mt8" id="cd-btn-recebi" onclick="recebiDaFicha()" style="display:none">💰 Registrar pagamento</button>
       <div class="slabel">Histórico de compras</div>
       <div id="cd-lista-vendas"></div>
@@ -7364,6 +7365,24 @@ function confirmarFechamentoLote(){
   renderTelaAtual();
 }
 
+function totalComprasCliente(id, ano){
+  const itens = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).map(v=>({v:v.valorTotalCents||0,d:v.data||''}))
+    .concat(S.pedidos.filter(p=>p.clienteId===id).map(p=>({v:p.valorVendaCents||0,d:p.data||''})));
+  const lista = ano ? itens.filter(i=>String(i.d).slice(0,4)===String(ano)) : itens;
+  return { n: lista.length, total: lista.reduce((s,i)=>s+i.v,0), ultima: lista.map(i=>i.d).filter(Boolean).sort().pop()||'' };
+}
+let melhoresPor = 'valor', melhoresAno = true;
+function setMelhoresPor(x){ melhoresPor = x; renderClientes(); }
+function alternarMelhoresAno(){ melhoresAno = !melhoresAno; renderClientes(); }
+function clienteMelhorHtml(c, pos, t){
+  const medalha = pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'';
+  const saldo = saldoClienteTotal(c.id);
+  return `<div class="cliente-row" style="--faixa:${saldo>0?'var(--warn)':'var(--ok)'}" onclick="abrirDetalheCliente('${c.id}')">
+    <div style="width:26px;text-align:center;flex:none;font-size:${medalha?18:13}px;color:var(--text2)">${medalha||pos+'º'}</div>
+    <div style="min-width:0;flex:1"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.nome)}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${t.n} ${t.n===1?'compra':'compras'}${t.ultima?' · última em '+formatDate(t.ultima).slice(0,5):''}</div></div>
+    <b style="flex:none;font-size:14.5px">${melhoresPor==='valor'?formatMoney(t.total):t.n+(t.n===1?' compra':' compras')}</b>
+  </div>`;
+}
 function comprasCliente(id){
   const vs = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).map(v=>v.data||'');
   const ps = S.pedidos.filter(p=>p.clienteId===id).map(p=>p.data||'');
@@ -7482,7 +7501,8 @@ function renderClientes(){
     todas: S.clientes.length,
     devem: S.clientes.filter(dev).length,
     emdia: S.clientes.filter(c=>!dev(c)).length,
-    semtel: S.clientes.filter(semTelefone).length
+    semtel: S.clientes.filter(semTelefone).length,
+    melhores: S.clientes.filter(c=>totalComprasCliente(c.id).n>0).length
   };
   if(!n[filtroClientes]) filtroClientes = 'todas';
   const chip = (id,rotulo)=>`<button class="${filtroClientes===id?'active':''}" onclick="setFiltroClientes('${id}')">${rotulo} ${n[id]}</button>`;
@@ -7492,12 +7512,19 @@ function renderClientes(){
     ? `<div style="background:var(--warn-bg,rgba(186,117,23,.12));border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:10px"><div style="font-size:12px;color:var(--warn)">A receber de ${devedoras.length} ${devedoras.length===1?'cliente':'clientes'}</div><div style="font-size:22px;font-weight:700;color:var(--warn)">${formatMoney(totalDevido)}</div></div>`
     : '';
   document.getElementById('aviso-clientes').innerHTML = S.clientes.length
-    ? faixa + `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todos')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.semtel?chip('semtel','Sem fone'):''}</div>`
+    ? faixa + `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todos')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.melhores?`<button class="${filtroClientes==='melhores'?'active':''}" onclick="setFiltroClientes('melhores')">Melhores</button>`:''}${n.semtel?chip('semtel','Sem fone'):''}</div>${filtroClientes==='melhores'?`<div class="sub-tabs" style="margin-top:6px"><button class="${melhoresPor==='valor'?'active':''}" onclick="setMelhoresPor('valor')">Por valor</button><button class="${melhoresPor==='compras'?'active':''}" onclick="setMelhoresPor('compras')">Por compras</button><button onclick="alternarMelhoresAno()">${melhoresAno?'Em '+new Date().getFullYear():'Sempre'} ▾</button></div>`:''}`
     : '';
   const campoBusca = document.getElementById('busca-clientes');
   campoBusca.style.display = S.clientes.length ? 'block' : 'none';
   const q = campoBusca.value;
   const ok = c => (filtroClientes==='devem' ? dev(c) : filtroClientes==='emdia' ? !dev(c) : filtroClientes==='semtel' ? semTelefone(c) : true) && clienteCombinaBusca(c,q);
+  if(filtroClientes==='melhores'){
+    const ano = melhoresAno ? new Date().getFullYear() : null;
+    const rank = S.clientes.filter(c=>clienteCombinaBusca(c,q)).map(c=>({c,t:totalComprasCliente(c.id,ano)})).filter(x=>x.t.n>0)
+      .sort((a,b)=> melhoresPor==='valor' ? (b.t.total-a.t.total)||(b.t.n-a.t.n) : (b.t.n-a.t.n)||(b.t.total-a.t.total));
+    document.getElementById('lista-clientes').innerHTML = rank.length ? rank.map((x,i)=>clienteMelhorHtml(x.c,i+1,x.t)).join('') : '<div class="empty">Nenhuma compra '+(melhoresAno?'neste ano':'registrada')+'.</div>';
+    return;
+  }
   const lista = S.clientes.filter(ok).sort((x,y)=>x.nome.localeCompare(y.nome,'pt-BR'));
   document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">'+(S.clientes.length?(q.trim()?'Nenhuma cliente com “'+escapeHtml(q.trim())+'”.':'Nenhuma cliente neste filtro.'):'Nenhuma cliente cadastrada')+'</div>';
 }
@@ -7669,7 +7696,7 @@ function abrirDetalheCliente(id){
   const c = cliente(id);
   document.getElementById('cd-titulo').textContent = c.nome;
   document.getElementById('cd-telefone-area').innerHTML = c.telefone
-    ? `<a class="btn btn-ghost mt8" href="https://wa.me/55${c.telefone.replace(/\D/g,'')}" target="_blank">💬 WhatsApp</a>`
+    ? `<a class="btn btn-ghost mt8" href="https://wa.me/55${c.telefone.replace(/\D/g,'')}" target="_blank"><svg class="icon" style="width:18px;height:18px"><use href="#i-whats"/></svg> WhatsApp</a>`
     : '';
   const vendas = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
   const pedidosCli = S.pedidos.filter(p=>p.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
@@ -7677,6 +7704,10 @@ function abrirDetalheCliente(id){
     ? vendas.map(v=>vendaCardHtml(v,'cliente')).join('') + pedidosCli.map(p=>pedidoCardHtml(p,false,'cliente').replace('onclick="abrirEditarPedido','onclick="closeModal(\'modal-cliente-detalhe\',{silent:true});abrirEditarPedido')).join('')
     : '<div class="empty-sm">Nenhuma compra registrada</div>';
   document.getElementById('cd-saldo').textContent = formatMoney(saldoClienteTotal(id));
+  const tc = totalComprasCliente(id), saldoC = saldoClienteTotal(id);
+  document.getElementById('cd-totais').innerHTML = tc.n
+    ? '<div style="display:flex;justify-content:space-between"><span>Comprou em '+tc.n+(tc.n===1?' compra':' compras')+'</span><b style="color:var(--text)">'+formatMoney(tc.total)+'</b></div><div style="display:flex;justify-content:space-between;margin-top:2px"><span>Já pagou</span><b style="color:var(--text)">'+formatMoney(tc.total-saldoC)+'</b></div>'
+    : '';
   document.getElementById('cd-btn-recebi').style.display = saldoClienteTotal(id)>0 ? 'block' : 'none';
   // consórcios em que ela participa
   const blocosCons = [];
