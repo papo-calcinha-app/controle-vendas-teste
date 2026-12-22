@@ -4509,11 +4509,11 @@ function clienteCardHtml(c){
 }
 function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
 // ─── VENDAS: tudo que ela vendeu (lingerie e produtos de marca), por dia ───
-let vendasProduto = 'tudo';    // 'tudo' | 'lingerie' | id da marca
-let vendasStatus = 'todas';    // 'todas' | 'falta'
+let vendasProdutos = [];   // botões ligados: 'lingerie' e/ou ids de marca. Nenhum ligado = mostra tudo
+let vendasFalta = false;   // botão "Falta receber" ligado
 let vendasLimite = 60;
-function setVendasProduto(f){ vendasProduto = f; vendasLimite = 60; renderListaVendas(); }
-function setVendasStatus(f){ vendasStatus = f; vendasLimite = 60; renderListaVendas(); }
+function alternarVendasProduto(f){ vendasProdutos = vendasProdutos.includes(f) ? vendasProdutos.filter(x=>x!==f) : vendasProdutos.concat(f); vendasLimite = 60; renderListaVendas(); }
+function alternarVendasFalta(){ vendasFalta = !vendasFalta; vendasLimite = 60; renderListaVendas(); }
 function maisVendas(){ vendasLimite += 60; renderListaVendas(); }
 function rotuloDia(iso){
   if(!iso) return 'Sem data';
@@ -4530,27 +4530,24 @@ function renderListaVendas(){
   S.vendas.forEach(v=>itens.push({tipo:'l', data:v.data||'', cri:v.criadoEm||0, cliId:v.clienteId, extra:v.beneficiario||'', valor:v.tipo==='venda'?v.valorTotalCents:0, falta:v.tipo==='venda'&&saldoVenda(v)>0, marcaId:null, html:()=>vendaCardHtml(v,'vendas')}));
   S.pedidos.forEach(p=>itens.push({tipo:'p', data:p.data||'', cri:p.criadoEm||0, cliId:p.clienteId, extra:'', valor:p.valorVendaCents||0, falta:saldoPedido(p)>0, marcaId:p.marcaId, html:()=>pedidoCardHtml(p,false,'vendas')}));
   const marcasUsadas = S.marcas.filter(m=>itens.some(i=>i.marcaId===m.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  if(vendasProduto!=='tudo' && vendasProduto!=='lingerie' && !marcasUsadas.some(m=>m.id===vendasProduto)) vendasProduto='tudo';
-  const doProduto = i => vendasProduto==='tudo' || (vendasProduto==='lingerie' ? i.tipo==='l' : i.marcaId===vendasProduto);
+  vendasProdutos = vendasProdutos.filter(f=> f==='lingerie' || marcasUsadas.some(m=>m.id===f));
+  const doProduto = i => !vendasProdutos.length || vendasProdutos.some(f=> f==='lingerie' ? i.tipo==='l' : i.marcaId===f);
   const q = document.getElementById('busca-vendas').value;
   const daBusca = i => {
     if(!q.trim()) return true;
     const c = i.cliId ? cliente(i.cliId) : null;
     return !!((c && clienteCombinaBusca(c,q)) || (i.extra && normBusca(i.extra).includes(normBusca(q))));
   };
-  const nProd = id => itens.filter(i=> id==='tudo' || (id==='lingerie' ? i.tipo==='l' : i.marcaId===id)).length;
-  const chip = (ativo,fn,arg,rotulo)=>'<button class="'+(ativo?'active':'')+'" onclick="'+fn+'(\''+arg+'\')">'+rotulo+'</button>';
+  const nProd = id => itens.filter(i=> id==='lingerie' ? i.tipo==='l' : i.marcaId===id).length;
+  const chip = (ativo,fn,arg,rotulo)=>'<button class="'+(ativo?'active':'')+'" onclick="'+fn+'('+(arg?'\''+arg+'\'':'')+')">'+rotulo+'</button>';
   document.getElementById('vendas-filtros').innerHTML = itens.length
     ? '<div class="sub-tabs" style="flex-wrap:wrap">'
-        + chip(vendasProduto==='tudo','setVendasProduto','tudo','Tudo '+nProd('tudo'))
-        + chip(vendasProduto==='lingerie','setVendasProduto','lingerie',escapeHtml(nomeLingerie())+' '+nProd('lingerie'))
-        + marcasUsadas.map(m=>chip(vendasProduto===m.id,'setVendasProduto',m.id,escapeHtml(m.nome)+' '+nProd(m.id))).join('')
-        + '</div><div class="sub-tabs">'
-        + chip(vendasStatus==='todas','setVendasStatus','todas','Todas')
-        + chip(vendasStatus==='falta','setVendasStatus','falta','Falta receber')
+        + (itens.some(i=>i.tipo==='l') ? chip(vendasProdutos.includes('lingerie'),'alternarVendasProduto','lingerie',escapeHtml(nomeLingerie())+' '+nProd('lingerie')) : '')
+        + marcasUsadas.map(m=>chip(vendasProdutos.includes(m.id),'alternarVendasProduto',m.id,escapeHtml(m.nome)+' '+nProd(m.id))).join('')
+        + chip(vendasFalta,'alternarVendasFalta','','Falta receber')
         + '</div>'
     : '';
-  const lista = itens.filter(i=>doProduto(i) && (vendasStatus==='todas' || i.falta) && daBusca(i))
+  const lista = itens.filter(i=>doProduto(i) && (!vendasFalta || i.falta) && daBusca(i))
     .sort((a,b)=> a.data<b.data ? 1 : a.data>b.data ? -1 : b.cri-a.cri);
   const alvo = document.getElementById('vendas-lista');
   if(!lista.length){
