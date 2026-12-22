@@ -6213,7 +6213,7 @@ function linhasProduto(d, encerrado, lote, qtdProdutos){
   const lucroTxt = (rot)=> (lote || d.mostrarLucro) ? linhaCard(rot, formatMoney(d.lucro), d.lucro<0 ? 'var(--danger)' : 'var(--ok)') : '';
   return linhaCard('Vendido', formatMoney(d.vendido)) + (qtdProdutos!=null ? linhaCard('Produtos vendidos', String(qtdProdutos)) : '') + (lote ? linhaCard('Peças vendidas', String(vendasDoLote(lote.id).filter(v=>v.tipo==='venda').reduce((s,v)=>s+v.quantidadePecas,0))) : '') + linhaCard('Recebido', formatMoney(d.recebido)) + linhaCard('A receber', formatMoney(d.aReceber), d.aReceber>0 ? (encerrado ? 'var(--danger)' : 'var(--warn)') : '')
     + (encerrado ? linhaCard(lote?'Repasse ao fornecedor':'Pago', formatMoney(d.pago)) + lucroTxt('Meu lucro')
-                 : linhaCard(rotPagar, formatMoney(d.aPagar)) + lucroTxt('Meu lucro previsto'));
+                 : linhaCard(rotPagar, formatMoney(d.aPagar)) + lucroTxt('Lucro previsto'));
 }
 function gradeProduto(d, enc, extra){
   const c = (t,v,cor)=>'<div><small>'+t+'</small><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
@@ -6221,6 +6221,14 @@ function gradeProduto(d, enc, extra){
     + c('A receber',formatMoney(d.aReceber), d.aReceber>0 ? (enc?'var(--danger)':'var(--warn)') : '')
     + (enc ? c('Pago',formatMoney(d.pago)) : c('A pagar',formatMoney(d.aPagar)))
     + c(enc?'Meu lucro':'Lucro previsto',formatMoney(d.lucro),'var(--ok)') + (extra||'<div></div>') + '</div>';
+}
+function gradeLote(l, extra){
+  const x = resumoLoteDados(l), d = x.d;
+  const c = (t,v,cor)=>'<div><small>'+t+'</small><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
+  return '<div class="grade">'+c('Vendido',formatMoney(d.vendido))+c('Recebido',formatMoney(d.recebido))
+    + c('A receber',formatMoney(d.aReceber), d.aReceber>0 ? (x.enc?'var(--danger)':'var(--warn)') : '')
+    + c('Repasse ao fornecedor',formatMoney(x.repasse),'var(--wine,#8e2a54)')
+    + c(x.enc?'Lucro líquido':'Lucro líquido previsto',formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)') + (extra||'<div></div>') + '</div>';
 }
 function dadosLingerie(lotes){
   const soma = f => lotes.reduce((s,l)=>s+f(l.id),0);
@@ -6427,11 +6435,12 @@ function abrirResumoCompra(id){
 function cardLote(l, curto){
   const enc = l.status==='fechado';
   const d = dadosLingerie([l]);
+  const x = resumoLoteDados(l);
   const dev = !enc && l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
   const devTxt = dev===null ? '' : dev<0 ? `Devolução venceu há ${-dev} dia(s)` : dev===0 ? 'Devolução hoje' : `Devolução em ${dev} dia(s)`;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="${curto?`abrirDetalheLote('${l.id}')`:`go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)`}">
       <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(nomeLingerie())+' · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">${estoqueRestanteLote(l)} em estoque</span>`}</div>
-      ${linhasProduto(d, enc, l)}
+      ${linhaCard('Vendido', formatMoney(d.vendido))}${linhaCard('Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')}${linhaCard(enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
       ${acoesCard('lote', l.id, {enc})}
     </div>`;
@@ -7223,7 +7232,7 @@ function abrirDetalheLote(id){
   const enc = l.status==='fechado';
   document.getElementById('ld-info').outerHTML = '<div id="ld-info" class="vc-info" style="margin:0 0 10px">'+(l.dataDevolucao?'Devolução '+formatDate(l.dataDevolucao)+' · ':'')+l.quantidadeTotalPecas+' peças · comissão '+l.comissaoPercentual+'%</div>';
   document.getElementById('ld-valor-fornecedor').innerHTML = '';
-  document.getElementById('ld-stats').outerHTML = '<div id="ld-stats">'+gradeProduto(dadosLingerie([l]), enc, '<div><small>Em estoque</small><b>'+restante+' peças</b></div>')+'<div class="vc-info" style="margin:-2px 0 0">Vendidas '+vendidas+(usoProprio?' · Uso próprio '+usoProprio:'')+(presente?' · Presente '+presente:'')+(custoInterno>0?' · Repasse '+formatMoney(custoInterno):'')+'</div></div>';
+  document.getElementById('ld-stats').outerHTML = '<div id="ld-stats">'+gradeLote(l, '<div><small>Em estoque</small><b>'+restante+' peças</b></div>')+'<div class="vc-info" style="margin:-2px 0 0">Peças vendidas '+vendidas+(usoProprio?' · Uso próprio '+usoProprio:'')+(presente?' · Presente '+presente:'')+'</div></div>';
 
   const areaFechamento = document.getElementById('ld-fechamento-area');
   areaFechamento.innerHTML = (l.status==='fechado' && l.fechamento)
