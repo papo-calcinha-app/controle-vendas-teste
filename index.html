@@ -219,6 +219,8 @@ label.btn{display:flex}
 .thumb .tn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .thumb .tr{background:none;border:none;color:var(--danger);cursor:pointer;font-size:15px;padding:0 4px}
 .thumb img{width:32px;height:32px;object-fit:cover;border-radius:6px}
+#vd-fotos-list .thumb{cursor:pointer}
+#vd-fotos-list .thumb img{width:56px;height:56px}
 #qr-video-wrap{display:none;position:fixed;inset:0;background:#000;z-index:600;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 #qr-video-wrap.open{display:flex}
 #qr-video{width:100%;max-width:100%;height:100dvh;object-fit:cover}
@@ -4522,9 +4524,15 @@ function totalAReceberGeral(){ return totalVendidoGeral() - totalRecebidoGeral()
 function pecasInternasGeral(){ return S.lotes.reduce((s,l)=>s+pecasPorTipo(l.id,'uso_proprio')+pecasPorTipo(l.id,'presente'),0); }
 function custoInternoGeral(){ return S.lotes.reduce((s,l)=>s+repasseFornecedorLote(l.id,'uso_proprio')+repasseFornecedorLote(l.id,'presente'),0); }
 function totalAPagarFornecedorGeral(){ return S.lotes.filter(l=>l.status==='aberto').reduce((s,l)=>s+valorPagarFornecedorLote(l.id),0); }
+// Cada compra conta sozinha: se uma foi paga a mais, isso NÃO abate a dívida de outra (e o saldo nunca fica negativo).
 function saldoClienteTotal(clienteId){
-  return S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===clienteId).reduce((s,v)=>s+saldoVenda(v),0)
-    + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+saldoPedido(p),0);
+  return S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===clienteId).reduce((s,v)=>s+Math.max(0,saldoVenda(v)),0)
+    + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
+}
+// Quanto foi pago a mais (acima do valor) nas compras da cliente.
+function pagoAMaisCliente(clienteId){
+  return S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===clienteId).reduce((s,v)=>s+Math.max(0,-saldoVenda(v)),0)
+    + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+Math.max(0,-saldoPedido(p)),0);
 }
 
 // ─── PEDIDOS DE MARCAS (Boticário, Natura, Tata Martelo...) ──────
@@ -6858,6 +6866,35 @@ async function verFotosRecebido(id){
   try{ await caixaBuscarFotos(p); }catch(e){ caixaFalhou[id] = true; toast('Não consegui carregar as fotos. Tente de novo.'); }
   renderCaixaModal();
 }
+// Fotos que já foram para o Drive: baixa pelo app e mostra aqui dentro (sem abrir o Google Drive).
+const fotoDriveCache = {};
+async function fotoDriveUrl(driveId){
+  if(fotoDriveCache[driveId]) return fotoDriveCache[driveId];
+  if(!accessToken) throw new Error('sem login');
+  const res = await fetch('https://www.googleapis.com/drive/v3/files/'+driveId+'?alt=media', {headers:{'Authorization':'Bearer '+accessToken}});
+  if(!res.ok) throw new Error('falhou '+res.status);
+  const url = URL.createObjectURL(await res.blob());
+  fotoDriveCache[driveId] = url;
+  return url;
+}
+function carregarFotosDrive(){
+  document.querySelectorAll('#vd-fotos-list .thumb[data-drive]').forEach(async el=>{
+    const id = el.dataset.drive, link = el.dataset.link;
+    try{
+      if(!id) throw new Error('sem id');
+      const url = await fotoDriveUrl(id);
+      el.querySelector('.ti').outerHTML = '<img src="'+url+'" alt="">';
+      el.onclick = ()=>zoomFotoUrl(url);
+    }catch(e){
+      // sem conexão ou sem login: deixa o link como último recurso
+      if(link){ el.querySelector('.tn').outerHTML = '<a class="tn" href="'+link+'" target="_blank">'+el.querySelector('.tn').textContent+'</a>'; }
+    }
+  });
+}
+function zoomFotoUrl(src){
+  const el = document.createElement('div'); el.className = 'cx-zoom'; el.onclick = ()=>el.remove();
+  el.innerHTML = '<img alt="">'; el.firstChild.src = src; document.body.appendChild(el);
+}
 function zoomFotoCaixa(id,i){
   const d = (caixaFotos[id]||[])[i]; if(!d) return;
   const el = document.createElement('div'); el.className = 'cx-zoom'; el.onclick = ()=>el.remove();
@@ -6977,10 +7014,11 @@ function abrirDetalheVenda(id){
   valorEl.value = formatMoney(v.valorTotalCents);
   document.getElementById('vd-fotos-list').innerHTML = (v.fotos||[]).length
     ? v.fotos.map(f=> f.data
-        ? `<div class="thumb"><img src="${f.data}" alt=""><span class="tn">${escapeHtml(f.name)}</span></div>`
-        : `<div class="thumb"><span class="ti">🖼️</span><a class="tn" href="${escapeHtml(f.driveLink)}" target="_blank">${escapeHtml(f.name)}</a></div>`
+        ? `<div class="thumb" onclick="zoomFotoUrl(this.querySelector('img').src)"><img src="${f.data}" alt=""><span class="tn">${escapeHtml(f.name)}</span></div>`
+        : `<div class="thumb" data-drive="${escapeHtml(f.driveId||'')}" data-link="${escapeHtml(f.driveLink||'')}"><span class="ti">🖼️</span><span class="tn">${escapeHtml(f.name)}</span></div>`
       ).join('')
     : '';
+  carregarFotosDrive();
   document.getElementById('vd-link-area').innerHTML = v.linkProduto
     ? `<a class="btn btn-ghost mt8" href="${escapeHtml(v.linkProduto)}" target="_blank">🔗 Ver produto no site do fornecedor</a>`
     : '';
@@ -7768,7 +7806,7 @@ function abrirDetalheCliente(id){
   document.getElementById('cd-saldo').textContent = formatMoney(saldoClienteTotal(id));
   const tc = totalComprasCliente(id), saldoC = saldoClienteTotal(id);
   document.getElementById('cd-totais').innerHTML = tc.n
-    ? '<div style="display:flex;justify-content:space-between"><span>Comprou em '+tc.n+(tc.n===1?' compra':' compras')+'</span><b style="color:var(--text)">'+formatMoney(tc.total)+'</b></div><div style="display:flex;justify-content:space-between;margin-top:2px"><span>Já pagou</span><b style="color:var(--text)">'+formatMoney(tc.total-saldoC)+'</b></div>'
+    ? '<div style="display:flex;justify-content:space-between"><span>Comprou em '+tc.n+(tc.n===1?' compra':' compras')+'</span><b style="color:var(--text)">'+formatMoney(tc.total)+'</b></div><div style="display:flex;justify-content:space-between;margin-top:2px"><span>Já pagou</span><b style="color:var(--text)">'+formatMoney(S.vendas.filter(v=>v.tipo==='venda'&&v.clienteId===id).reduce((s,v)=>s+valorPagoVenda(v.id),0)+S.pedidos.filter(p=>p.clienteId===id).reduce((s,p)=>s+valorPagoPedido(p),0))+'</b></div>'+(pagoAMaisCliente(id)>0?'<div style="display:flex;justify-content:space-between;margin-top:2px;color:var(--warn)"><span>Pago a mais (confira os pagamentos)</span><b>'+formatMoney(pagoAMaisCliente(id))+'</b></div>':'')
     : '';
   document.getElementById('cd-btn-recebi').style.display = saldoClienteTotal(id)>0 ? 'block' : 'none';
   // consórcios em que ela participa
