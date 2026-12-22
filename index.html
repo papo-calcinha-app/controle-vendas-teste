@@ -744,45 +744,50 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <h2 class="screen-title" id="pd-titulo">Nova venda</h2>
       <div id="pd-compra-info" style="margin-bottom:8px"></div>
   
-      <div class="slabel">Cliente</div>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:8px;margin-top:12px">
         <select id="pd-cliente" class="field-select" data-busca="pedido" style="flex:1"></select>
       </div>
   
-      <div id="pd-marca-wrap"><div class="slabel" style="margin-top:12px">Fornecedor</div>
+      <div id="pd-marca-wrap" style="margin-top:8px">
       <select id="pd-marca" class="field-select" onchange="aoMudarMarcaPedido()"></select></div>
   
       <label style="display:none"><input type="checkbox" id="pd-brinde"></label>
       <input type="text" id="pd-descricao" class="field-input mt8" placeholder="O que ela pediu? Ex: Egeo Choc + creme">
   
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
         <div>
-          <div class="slabel">Quantidade</div>
-          <input type="number" id="pd-qtd" class="field-input valor-grande" min="1" step="1" inputmode="numeric" placeholder="1" style="text-align:center">
+          <input type="number" id="pd-qtd" class="field-input valor-grande" min="1" step="1" inputmode="numeric" placeholder="Qtd" style="text-align:center">
         </div>
         <div>
-          <div class="slabel">Valor total</div>
           <input type="text" id="pd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);atualizarParcelasPreview()">
         </div>
       </div>
-      <div class="slabel">Data</div>
-      <input type="date" id="pd-data" class="field-input">
+      <div style="position:relative;margin-top:12px">
+        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
+        <input type="date" id="pd-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
+      </div>
       <div style="display:none"><input type="number" id="pd-margem"><input type="text" id="pd-custo"><div id="pd-lucro-info"></div></div>
   
       <details class="mais" id="pd-mais"><summary><span>Pagamento, entrega e observação</span><small>opcional ▾</small></summary>
-      <div class="slabel">Entrega</div>
-      <select id="pd-status" class="field-select">
-        <option value="aberto">A entregar</option>
-        <option value="entregue">Entregue</option>
-      </select>
-      <div class="slabel">Como a cliente vai pagar?</div>
-      <select id="pd-forma" class="field-select" onchange="aoMudarFormaPedido()">
-        <option value="">A combinar</option>
-        <option value="pix">Pix</option>
-        <option value="dinheiro">Dinheiro</option>
-        <option value="cartao">Cartão de crédito (recebo de uma vez)</option>
-        <option value="outro">Outro</option>
-      </select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+        <div>
+          <div class="slabel">Entrega</div>
+          <select id="pd-status" class="field-select">
+            <option value="aberto">A entregar</option>
+            <option value="entregue">Entregue</option>
+          </select>
+        </div>
+        <div>
+          <div class="slabel">Pagamento</div>
+          <select id="pd-forma" class="field-select" onchange="aoMudarFormaPedido()">
+            <option value="">A combinar</option>
+            <option value="pix">Pix</option>
+            <option value="dinheiro">Dinheiro</option>
+            <option value="cartao">Cartão (de uma vez)</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+      </div>
       <div id="pd-parc-campos" style="display:none">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
           <div><div class="slabel">Parcelas</div><input type="number" id="pd-parcelas" class="field-input" min="1" max="24" value="1" oninput="atualizarParcelasPreview()"></div>
@@ -1097,7 +1102,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div id="pp-info" style="font-size:13px;line-height:1.6;margin:-4px 0 4px"></div>
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
-      <div class="slabel" style="margin:0">Mensalidades · toque para marcar</div>
+      <div class="slabel" style="margin:0">Mensalidades</div>
       <button class="btn btn-sm btn-ghost" style="width:auto" onclick="marcarMesesAteAgora()">Marcar vencidas</button>
     </div>
     <div id="pp-meses" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px"></div>
