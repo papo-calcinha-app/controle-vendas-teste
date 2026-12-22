@@ -264,6 +264,17 @@ label.btn{display:flex}
 /* Selo do lote ativo: mesmo modelo do evento ativo do Reembolso */
 .event-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;background:var(--bg2);border-radius:20px;font-size:12.5px;color:var(--text2);max-width:100%}
 .event-chip b{color:var(--text);font-weight:600}
+button.event-chip{border:none;font-family:inherit;text-align:left;cursor:pointer}
+.ev-sel{position:relative;display:inline-block;max-width:100%}
+.ev-sel-seta{transform:rotate(180deg);opacity:.6;transition:transform .15s}
+.event-chip[aria-expanded="true"] .ev-sel-seta{transform:rotate(0)}
+.ev-sel-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:260px;width:max-content;max-width:calc(100vw - 32px);max-height:55dvh;overflow-y:auto;background:var(--bg2);border:.5px solid var(--border2);border-radius:var(--radius);box-shadow:0 10px 28px rgba(0,0,0,.2);z-index:30;padding:6px}
+.ev-sel-menu[hidden]{display:none}
+.ev-sel-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:none;font:inherit;font-size:14px;color:var(--text);padding:10px 12px;border-radius:8px;cursor:pointer}
+.ev-sel-item:active{background:var(--bg3)}
+.ev-sel-item.sel{font-weight:600;background:var(--bg3)}
+.ev-sel-item small{display:block;margin-top:2px;font-size:11.5px;font-weight:400;color:var(--text2)}
+.ev-sel-ok{color:var(--accent);font-weight:700}
 /* ===== PADRÃO ÚNICO DE MEDIDAS (as do Lançar do Reembolso) — vale para TODAS as telas, páginas e janelas ===== */
 .screen-title,.modal-title{font-size:19px!important;font-weight:700;letter-spacing:-.2px;line-height:1.25;margin:0 0 16px}
 #cs-titulo{margin-bottom:0}
@@ -3438,7 +3449,6 @@ function escolherPedidoNovaVenda(marcaId, compraId){
 }
 
 function go(tela){
-  if(tela!=='lotes') escolhendoLote = false;
   esconderTodasPaginas();
   if(PAI_TELA[tela]){ if(telaAtual!==tela && !navPop){ pilhaVolta.push(telaAtual); history.pushState({tela:tela},''); } }
   else if(telaAtual!==tela){ pilhaVolta.length = 0; }
@@ -3685,11 +3695,35 @@ function renderChipLote(){
   const abertos = S.lotes.filter(l=>l.status==='aberto');
   const l = lote(document.getElementById('lancar-lote-select').value);
   if(!l){ el.innerHTML=''; return; }
-  const troca = true; // sempre responde ao toque, como o evento ativo do Reembolso
-  el.innerHTML = seloHtml(l.nome, estoqueRestanteLote(l)+' em estoque', troca?'abrirListaLotes()':'');
+  // Igual ao seletor de evento do Reembolso: o selo abre uma lista pequena logo abaixo dele.
+  el.innerHTML = '<div class="ev-sel"><button type="button" class="event-chip" aria-haspopup="listbox" aria-expanded="false" onclick="toggleSeletorLote(event)"><b>'+escapeHtml(l.nome)+'</b> · '+estoqueRestanteLote(l)+' em estoque <svg class="icon ev-sel-seta" style="width:11px;height:11px;flex-shrink:0"><use href="#i-chevron"/></svg></button><div class="ev-sel-menu" role="listbox" hidden></div></div>';
 }
-let escolhendoLote = false;
-function abrirListaLotes(){ go('lotes'); escolhendoLote = true; window.scrollTo(0,0); }
+function fecharSeletorLote(){
+  document.querySelectorAll('.ev-sel-menu').forEach(m=>m.hidden=true);
+  document.querySelectorAll('.event-chip[aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'));
+}
+function toggleSeletorLote(e){
+  e.stopPropagation();
+  const btn = e.currentTarget, menu = btn.parentElement.querySelector('.ev-sel-menu');
+  if(!menu) return;
+  const estavaAberto = !menu.hidden;
+  fecharSeletorLote();
+  if(estavaAberto) return;
+  const atual = document.getElementById('lancar-lote-select').value;
+  menu.innerHTML = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm).map(l=>{
+    const sel = l.id===atual;
+    return '<button type="button" class="ev-sel-item'+(sel?' sel':'')+'" role="option" aria-selected="'+sel+'" onclick="escolherLoteChip(\''+l.id+'\')"><span>'+escapeHtml(l.nome)+'<small>'+estoqueRestanteLote(l)+' em estoque</small></span>'+(sel?'<span class="ev-sel-ok">✓</span>':'')+'</button>';
+  }).join('');
+  menu.hidden = false;
+  btn.setAttribute('aria-expanded','true');
+}
+function escolherLoteChip(id){
+  fecharSeletorLote();
+  document.getElementById('lancar-lote-select').value = id;
+  renderChipLote();
+}
+document.addEventListener('click', fecharSeletorLote);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') fecharSeletorLote(); });
 function renderLancar(){
   const abertos = S.lotes.filter(l=>l.status==='aberto');
   const sel = document.getElementById('lancar-lote-select');
@@ -4013,7 +4047,6 @@ function renderVendasDoLote(){
   document.getElementById('ld-vendas').innerHTML = lista.length ? lista.map(v=>vendaCardHtml(v,'lote')).join('') : '<div class="empty-sm">'+(todas.length?'Nenhuma venda neste filtro.':'Nenhuma venda neste lote ainda.')+'</div>';
 }
 function abrirDetalheLote(id){
-  if(escolhendoLote){ escolhendoLote = false; document.getElementById('lancar-lote-select').value = id; history.back(); return; }
   loteDetalheId = id;
   const l = lote(id);
   const vendidas = pecasPorTipo(id,'venda');
