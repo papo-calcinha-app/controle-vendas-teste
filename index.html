@@ -658,7 +658,19 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 
   <div class="screen" id="modal-cliente-detalhe">
       <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button onclick="editarClienteAtual()" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirClienteAtual()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
-      <h2 class="screen-title" id="cd-titulo"></h2>
+      <div id="cd-cabecalho">
+        <h2 class="screen-title" id="cd-titulo" style="margin-bottom:2px"></h2>
+        <div id="cd-tel-linha" class="vc-info" style="margin:0 0 4px;font-size:13px"></div>
+      </div>
+      <div id="cd-editar" style="display:none;background:var(--bg2);border-radius:12px;padding:12px;margin-bottom:8px">
+        <input type="text" id="cd-ed-nome" class="field-input" placeholder="Nome">
+        <input type="tel" id="cd-ed-tel" class="field-input mt8" inputmode="numeric" maxlength="15" placeholder="Telefone (opcional)" oninput="mascaraTelefone(this)">
+        <textarea id="cd-ed-obs" class="field-input mt8" rows="2" placeholder="Observações (opcional)"></textarea>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+          <button class="btn" onclick="cancelarEdicaoFicha()">Cancelar</button>
+          <button class="btn btn-primary" onclick="salvarEdicaoFicha()">💾 Salvar</button>
+        </div>
+      </div>
       <div id="cd-telefone-area"></div>
       <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
       <div id="cd-totais" style="margin:8px 2px 0;font-size:13px;color:var(--text2)"></div>
@@ -7636,6 +7648,35 @@ function aoMarcarSemTelefone(){
 }
 function editarClienteAtual(){
   const c = cliente(clienteDetalheId);
+  document.getElementById('cd-ed-nome').value = c.nome;
+  document.getElementById('cd-ed-tel').value = formatarTelefone(c.telefone||'');
+  document.getElementById('cd-ed-obs').value = c.observacoes||'';
+  document.getElementById('cd-cabecalho').style.display = 'none';
+  document.getElementById('cd-editar').style.display = 'block';
+  document.getElementById('cd-ed-nome').focus();
+}
+function cancelarEdicaoFicha(){
+  document.getElementById('cd-editar').style.display = 'none';
+  document.getElementById('cd-cabecalho').style.display = 'block';
+}
+function salvarEdicaoFicha(){
+  const c = cliente(clienteDetalheId); if(!c) return;
+  const nome = document.getElementById('cd-ed-nome').value.trim();
+  if(!nome){ toast('Informe o nome'); return; }
+  const tel = document.getElementById('cd-ed-tel').value.trim();
+  if(tel && !telefoneValido(tel)){ toast('Telefone incompleto: informe DDD + número'); document.getElementById('cd-ed-tel').focus(); return; }
+  const outra = tel ? S.clientes.find(x=>x.id!==c.id && chaveTelefone(x.telefone)===chaveTelefone(tel)) : null;
+  if(outra){ toast('Esse telefone já está salvo em '+outra.nome); return; }
+  c.nome = nome;
+  c.telefone = tel ? formatarTelefone(tel) : '';
+  c.observacoes = document.getElementById('cd-ed-obs').value.trim();
+  salvar();
+  toast('Cliente atualizada');
+  abrirDetalheCliente(c.id);
+  renderTelaAtual();
+}
+function editarClienteAtualEmJanela(){
+  const c = cliente(clienteDetalheId);
   clienteEditId = c.id;
   clienteContextoLancar = false;
   document.getElementById('cliente-nome').value = c.nome;
@@ -7714,6 +7755,8 @@ function abrirDetalheCliente(id){
   clienteDetalheId = id;
   const c = cliente(id);
   document.getElementById('cd-titulo').textContent = c.nome;
+  document.getElementById('cd-tel-linha').innerHTML = c.telefone && c.telefone.trim() ? escapeHtml(formatarTelefone(c.telefone)||c.telefone) : '<span style="color:var(--warn)">sem telefone</span>';
+  cancelarEdicaoFicha();
   document.getElementById('cd-telefone-area').innerHTML = c.telefone
     ? `<a class="btn btn-ghost mt8" href="https://wa.me/55${c.telefone.replace(/\D/g,'')}" target="_blank"><svg class="icon" style="width:18px;height:18px"><use href="#i-whats"/></svg> WhatsApp</a>`
     : '';
