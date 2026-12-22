@@ -676,7 +676,6 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <div id="cd-telefone-area"></div>
       <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
       <div id="cd-totais" style="margin:8px 2px 0;font-size:13px;color:var(--text2)"></div>
-      <button class="btn btn-primary mt8" id="cd-btn-recebi" onclick="recebiDaFicha()" style="display:none">💰 Registrar pagamento</button>
       <div class="slabel">Histórico de compras</div>
       <div id="cd-lista-vendas"></div>
       <div id="cd-consorcios"></div>
@@ -7834,7 +7833,6 @@ function abrirDetalheCliente(id){
   document.getElementById('cd-totais').innerHTML = tc.n
     ? '<div style="display:flex;justify-content:space-between"><span>Comprou em '+tc.n+(tc.n===1?' compra':' compras')+'</span><b style="color:var(--text)">'+formatMoney(tc.total)+'</b></div><div style="display:flex;justify-content:space-between;margin-top:2px"><span>Já pagou</span><b style="color:var(--text)">'+formatMoney(S.vendas.filter(v=>v.tipo==='venda'&&v.clienteId===id).reduce((s,v)=>s+valorPagoVenda(v.id),0)+S.pedidos.filter(p=>p.clienteId===id).reduce((s,p)=>s+valorPagoPedido(p),0)+kc.pago)+'</b></div>'+(pagoAMaisCliente(id)>0?'<div style="display:flex;justify-content:space-between;margin-top:2px;color:var(--warn)"><span>Pago a mais (confira os pagamentos)</span><b>'+formatMoney(pagoAMaisCliente(id))+'</b></div>':'')
     : '';
-  document.getElementById('cd-btn-recebi').style.display = saldoClienteTotal(id)>0 ? 'block' : 'none';
   // consórcios em que ela participa
   const blocosCons = [];
   S.consorcios.forEach(cons=>{
