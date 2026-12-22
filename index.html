@@ -308,6 +308,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .busca-item:active{background:var(--bg2)}
 .busca-add{color:var(--primary);font-weight:600;justify-content:flex-start}
 .busca-vazio{padding:11px 13px;font-size:13px;color:var(--text2)}
+.link-ver-tudo{background:none;border:none;font:inherit;font-size:13px;font-weight:600;color:var(--primary);padding:6px 0 6px 10px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -371,10 +372,9 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 
 <nav class="nav">
   <button id="tab-resumo" onclick="go('resumo')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-chart"/></svg></span>Resumo</button>
-  <button id="tab-pedidos" onclick="marcaSel=null;go('pedidos')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-bag"/></svg></span>Produtos</button>
   <button class="nav-venda" onclick="abrirNovaVenda()" aria-label="Nova venda"><span class="nv-circulo"><svg class="icon"><use href="#i-plus"/></svg></span>Nova venda</button>
-  <button id="tab-consorcios" onclick="go('consorcios')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-gift"/></svg></span>Consórcio</button>
   <button id="tab-clientes" onclick="go('clientes')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-person"/></svg></span>Clientes</button>
+  <button id="tab-consorcios" onclick="go('consorcios')"><span class="ni"><svg class="icon" style="width:19px;height:19px;margin:0 auto"><use href="#i-gift"/></svg></span>Consórcio</button>
 </nav>
 
 <div class="app">
@@ -386,6 +386,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;margin-bottom:6px">
       <div class="slabel" style="margin:0">Produtos</div>
+      <button class="link-ver-tudo" onclick="marcaSel=null;go('pedidos')">Pedidos e contas ›</button>
       <div class="mes-nav" style="margin:0;gap:6px;display:none"><button onclick="mudarAnoResumo(-1)" aria-label="Ano anterior" style="width:36px;height:32px;font-size:18px">‹</button><span id="rs-ano" style="font-size:14px;min-width:42px;text-align:center"></span><button onclick="mudarAnoResumo(1)" id="rs-ano-prox" aria-label="Próximo ano" style="width:36px;height:32px;font-size:18px">›</button></div>
     </div>
     <div id="rs-lingerie"></div>
@@ -1480,7 +1481,7 @@ let fechandoPorPopstate=false;
 // Estas telas abrem como PÁGINA (não como janela flutuante)
 const PAGINAS = {'modal-lote-detalhe':1,'modal-cliente-detalhe':1,'modal-compra':1,'modal-venda':1,'modal-pedido':1};
 let paginaAberta = null, paginaPilha = [];
-const PAI_TELA = {consorcio:'consorcios', compras:'pedidos', contas:'pedidos', lancar:'lotes', lotes:'pedidos'};
+const PAI_TELA = {pedidos:'resumo', consorcio:'consorcios', compras:'pedidos', contas:'pedidos', lancar:'lotes', lotes:'pedidos'};
 let pilhaVolta = [], navPop = false;
 // Fecha a página do topo e mostra a que estava por baixo (se houver)
 function fecharPaginaSemHistorico(){
@@ -3651,8 +3652,9 @@ function go(tela){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('screen-'+tela).classList.add('active');
-  const grupoLingerie = ['lotes','lancar','vendas'].includes(tela);
-  const tab = document.getElementById('tab-'+(grupoLingerie ? 'pedidos' : ((tela==='compras'||tela==='contas') ? 'pedidos' : (tela==='consorcio' ? 'consorcios' : tela))));
+  // Produtos, pedidos, contas e lotes abrem de dentro do Resumo, então é ele que fica em destaque.
+  const grupoResumo = ['pedidos','lotes','vendas','compras','contas'].includes(tela);
+  const tab = tela==='lancar' ? null : document.getElementById('tab-'+(grupoResumo ? 'resumo' : (tela==='consorcio' ? 'consorcios' : tela)));
   if(tab) tab.classList.add('active');
   document.querySelectorAll('.sub-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.sub===tela));
   renderTela(tela);
