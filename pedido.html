@@ -2658,14 +2658,17 @@ var qrcode = function() {
         if(!j || !j.ok) throw new Error('recusado');
         lembrarCliente(nome, tel);
         var comPix = !!(pixCfg && cents>0);
-        concluir(comPix
-          ? 'Pronto! Ela já recebeu o seu pedido e as fotos. Se for pagar à vista, use o Pix abaixo. Depois, toque em "Falar com ela no WhatsApp" para avisar.'
+        var msgFim = comPix
+          ? 'Pronto! Ela já recebeu o seu pedido e as fotos. Vou abrir o WhatsApp: toque em enviar lá para confirmar o pedido. Depois volte aqui para pagar por Pix, se for à vista.'
           : numero
-          ? 'Pronto! Ela já recebeu o seu pedido e as fotos. Abrindo o WhatsApp para avisar ela: toque em enviar lá. Se não abrir, toque no botão abaixo.'
-          : 'Pronto! Ela já recebeu o seu pedido e as fotos. Para mudar algo, fale com ela pelo WhatsApp.');
+          ? 'Pronto! Ela já recebeu o seu pedido e as fotos. Abrindo o WhatsApp: toque em enviar lá para confirmar o pedido. Se não abrir, toque no botão abaixo.'
+          : 'Pronto! Ela já recebeu o seu pedido e as fotos. Para mudar algo, fale com ela pelo WhatsApp.';
+        concluir(msgFim);
         if(comPix) mostrarPix(cents);
-        // Sem Pix: já leva a cliente para a conversa com o resumo pronto (só falta tocar em enviar).
-        if(numero && !comPix) setTimeout(function(){ location.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(texto + '\n(Fotos já enviadas pelo link)'); }, 900);
+        // Guarda a tela final: se a cliente voltar do WhatsApp e a página recarregar, ela vê de novo o Pix.
+        try{ sessionStorage.setItem('pedido_feito', JSON.stringify({t:Date.now(), cents:cents, msg:msgFim, comPix:comPix})); }catch(e){}
+        // Sempre leva a cliente para a conversa com o resumo pronto (só falta tocar em enviar).
+        if(numero) setTimeout(function(){ location.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(texto + '\n(Fotos já enviadas pelo link)'); }, comPix ? 2500 : 900);
       }).catch(function(){
         btn.disabled = false; btn.textContent = 'Enviar pedido';
         erro.textContent = 'Não consegui enviar. Veja a internet e toque em enviar de novo.';
@@ -2693,6 +2696,17 @@ var qrcode = function() {
 
   if(urlCaixa) $('aviso-fim').textContent = 'Ao enviar, o seu pedido e as fotos chegam direto até ela. Depois de enviado, não dá para alterar por aqui: é só avisar pelo WhatsApp.';
   if(!numero && !urlCaixa) $('erro').textContent = 'Este link está incompleto.';
+  // Voltou do WhatsApp e a página recarregou: mostra de novo o "pedido enviado" e o Pix.
+  try{
+    var feito = JSON.parse(sessionStorage.getItem('pedido_feito')||'null');
+    if(feito && Date.now()-feito.t < 6*3600*1000){
+      concluir(feito.msg);
+      if(feito.comPix) mostrarPix(feito.cents);
+      var novo = document.createElement('button'); novo.type = 'button'; novo.className = 'btn sec'; novo.textContent = 'Fazer outro pedido';
+      novo.addEventListener('click', function(){ try{ sessionStorage.removeItem('pedido_feito'); }catch(e){} location.reload(); });
+      $('feito-acoes').appendChild(novo);
+    }
+  }catch(e){}
   if(!numero) $('feito-acoes').remove();
 })();
 </script>
