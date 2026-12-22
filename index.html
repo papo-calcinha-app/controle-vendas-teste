@@ -1052,11 +1052,13 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <div class="slabel">Duração (meses)</div>
         <input type="number" id="pc-duracao" class="field-input" min="1" max="60">
       </div>
-      <div style="display:none">
-        <input type="number" id="pc-margem">
+      <div>
+        <div class="slabel">Sua margem média %</div>
+        <input type="number" inputmode="decimal" id="pc-margem" class="field-input" placeholder="Ex.: 50" oninput="atualizarCustoPremioInfo()">
       </div>
     </div>
     <div id="pc-custo-info" style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.4"></div>
+    <div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4">Quanto você ganha em média sobre o prêmio. É só uma estimativa para o "previsto"; o custo real você informa em cada sorteio.</div>
 
     <div class="slabel" style="margin-top:12px">Vencimento da 1ª mensalidade</div>
     <input type="date" id="pc-inicio" class="field-input">
@@ -5008,7 +5010,7 @@ function aoMudarMarcaConsorcio(){
   document.getElementById('pc-nome').value = 'Consórcio ' + m.nome;
   const epulari = m.nome.toLowerCase().includes('epulari');
   document.getElementById('pc-sorteios').value = epulari ? 2 : 1;
-  document.getElementById('pc-margem').value = '';   // sem porcentagem: o custo é o valor do pedido que ela informa
+  document.getElementById('pc-margem').value = m.margemPercentual!=null ? m.margemPercentual : '';   // vem da margem padrão do fornecedor
   atualizarCustoPremioInfo();
 }
 function preencherSelectMarcaConsorcio(marcaId){
@@ -6337,7 +6339,7 @@ function abrirResumoConsorcio(id){
   document.getElementById('rl-corpo').innerHTML =
     rsBoxH('Dados do consórcio',
       rsInfoH('Início', formatDate(c.inicio)) + rsInfoH('Duração', c.duracaoMeses+' meses') + rsInfoH('Mensalidade', formatMoney(c.mensalidadeCents))
-      + rsInfoH('Participantes', ativos+(ativos!==c.participantes.length?' (de '+c.participantes.length+')':'')) + rsInfoH('Sorteios por mês', String(c.sorteiosPorMes)) + rsInfoH('Prêmio', formatMoney(c.premioCents)))
+      + rsInfoH('Participantes', ativos+(ativos!==c.participantes.length?' (de '+c.participantes.length+')':'')) + rsInfoH('Sorteios por mês', String(c.sorteiosPorMes)) + rsInfoH('Prêmio', formatMoney(c.premioCents)) + (c.margemPercentual>0 ? rsInfoH('Custo estimado do prêmio', formatMoney(custoPremioCents(c))) : ''))
     + rsBoxH('Números do consórcio',
       rsLnH('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses) + rsLnH('Prêmios sorteados', cx.sorteados+' de '+cx.premiosTotais) + rsLnH('Prêmios entregues', cx.entregues+' de '+cx.sorteados)
       + rsLnH('Em atraso', atrasados.length ? atrasados.length+' pessoa(s)' : 'ninguém', atrasados.length?'var(--danger)':'')
