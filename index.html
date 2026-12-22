@@ -333,6 +333,15 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .cx-acoes{display:flex;gap:8px;margin-top:10px}
 .cx-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .cx-thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}
+.cx-th{margin:0;position:relative}
+.cx-th .cx-n{position:absolute;top:4px;left:4px;min-width:18px;height:18px;border-radius:9px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.cx-th figcaption{text-align:center;font-weight:700;font-size:13px;margin-top:4px}
+.cx-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.cx-total{text-align:right;flex:none}
+.cx-total b{display:block;font-size:19px;line-height:1.15}
+.cx-total span{font-size:12px;color:var(--text2)}
+.cx-chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;margin-top:8px;background:var(--bg);border:1px solid var(--border);color:var(--text2)}
+.cx-chip.ja{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
 .cx-rep{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;background:rgba(200,140,0,.16);color:#9a6b00;margin-left:6px}
 .cx-zoom{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:12px}
 .cx-zoom img{max-width:100%;max-height:100%;object-fit:contain}
@@ -6556,15 +6565,19 @@ function renderCaixaModal(){
     const rep = lista.some(o=>o.id!==p.id && chaveTelefone(o.telefone)===chaveTelefone(p.telefone) && o.valorCents===p.valorCents && o.pecas===p.pecas && Math.abs(o.criadoEm-p.criadoEm)<3600000);
     const fs_ = caixaFotos[p.id];
     const blocoFotos = fs_ && fs_.length
-      ? '<div class="cx-thumbs">'+fs_.map((d,i)=>'<img src="'+d+'" alt="Etiqueta '+(i+1)+'" onclick="zoomFotoCaixa(\''+p.id+'\','+i+')">').join('')+'</div>'
+      ? '<div class="cx-thumbs">'+fs_.map((d,i)=>'<figure class="cx-th"><img src="'+d+'" alt="Etiqueta '+(i+1)+'" onclick="zoomFotoCaixa(\''+p.id+'\','+i+')"><span class="cx-n">'+(i+1)+'</span>'+(p.itens&&p.itens[i]?'<figcaption>'+formatMoney(p.itens[i])+'</figcaption>':'')+'</figure>').join('')+'</div>'
       : (caixaFalhou[p.id]
           ? '<div class="cx-acoes"><button class="btn btn-ghost" id="cx-vf-'+p.id+'" onclick="verFotosRecebido(\''+p.id+'\')">Carregar as '+p.fotos.length+' foto(s)</button></div>'
           : '<div class="cx-info">Carregando as '+p.fotos.length+' foto(s)…</div>');
     return `<div class="cx-item">
-      <div class="cx-nome">${escapeHtml(p.nome)}${rep ? '<span class="cx-rep">parece repetido</span>' : ''}</div>
-      <div class="cx-info">${escapeHtml(formatarTelefone(p.telefone))} · ${formatDate(dataIsoLocal(p.criadoEm))} · ${p.pecas} peça(s) · <b>${formatMoney(p.valorCents)}</b></div>
-      ${p.itens&&p.itens.length?'<div class="cx-info">'+p.itens.map((c,i)=>(i+1)+') '+formatMoney(c)).join(' · ')+'</div>':''}
-      <div class="cx-info">${cli ? 'Já é cliente: '+escapeHtml(cli.nome) : 'Cliente nova (será cadastrada)'} · ${p.fotos.length} foto(s)</div>
+      <div class="cx-top">
+        <div>
+          <div class="cx-nome">${escapeHtml(p.nome)}${rep ? '<span class="cx-rep">parece repetido</span>' : ''}</div>
+          <div class="cx-info">${escapeHtml(formatarTelefone(p.telefone))} · ${formatDate(dataIsoLocal(p.criadoEm))}</div>
+        </div>
+        <div class="cx-total"><b>${formatMoney(p.valorCents)}</b><span>${p.pecas} peça${p.pecas===1?'':'s'}</span></div>
+      </div>
+      <span class="cx-chip${cli?' ja':''}">${cli ? 'Já é cliente: '+escapeHtml(cli.nome) : 'Cliente nova (será cadastrada)'}</span>
       ${blocoFotos}
       <div class="cx-acoes">
         <button class="btn btn-primary" onclick="aceitarRecebido('${p.id}')">Aceitar</button>
