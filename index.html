@@ -6463,6 +6463,7 @@ function escolherLoteVendas(id){ filtroVendasLotes = id ? [id] : []; vendasEscol
 // Aqui o app lê essa caixa e, ao "Aceitar", abre o Lançar venda já preenchido.
 let caixaFotos = {}, caixaLista = null, caixaErro = '', caixaBusy = false, caixaUltima = 0, pedidoRecebidoAtual = null, caixaEditando = false;
 function caixaCfg(){ const c = S.caixaEntrada; return c && c.codigo && c.senha ? c : null; }
+function dataIsoLocal(ms){ const d=new Date(ms||Date.now()); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function caixaUrl(){ const c = caixaCfg(); if(!c) return ''; return /^https?:/.test(c.codigo) ? c.codigo : 'https://script.google.com/macros/s/'+c.codigo+'/exec'; }
 async function caixaChamar(p){
   const u = new URL(caixaUrl());
@@ -6530,7 +6531,7 @@ function renderCaixaModal(){
       : '<div class="cx-acoes"><button class="btn btn-ghost" id="cx-vf-'+p.id+'" onclick="verFotosRecebido(\''+p.id+'\')">Ver as '+p.fotos.length+' foto(s)</button></div>';
     return `<div class="cx-item">
       <div class="cx-nome">${escapeHtml(p.nome)}${rep ? '<span class="cx-rep">parece repetido</span>' : ''}</div>
-      <div class="cx-info">${escapeHtml(formatarTelefone(p.telefone))} · ${p.pecas} peça(s) · <b>${formatMoney(p.valorCents)}</b></div>
+      <div class="cx-info">${escapeHtml(formatarTelefone(p.telefone))} · ${formatDate(dataIsoLocal(p.criadoEm))} · ${p.pecas} peça(s) · <b>${formatMoney(p.valorCents)}</b></div>
       ${p.itens&&p.itens.length?'<div class="cx-info">'+p.itens.map((c,i)=>(i+1)+') '+formatMoney(c)).join(' · ')+'</div>':''}
       <div class="cx-info">${cli ? 'Já é cliente: '+escapeHtml(cli.nome) : 'Cliente nova (será cadastrada)'} · ${p.fotos.length} foto(s)</div>
       ${blocoFotos}
@@ -6605,6 +6606,7 @@ async function aceitarRecebido(id){
   go('lancar'); setTipoVenda('venda');
   document.getElementById('lancar-cliente-select').value = cli.id;
   document.getElementById('lancar-qtd').value = p.pecas;
+  document.getElementById('lancar-data').value = dataIsoLocal(p.criadoEm);
   const v = document.getElementById('lancar-valor'); v.value = String(p.valorCents); mascaraValor(v);
   document.getElementById('lancar-obs').value = 'Pedido pelo link';
   fotosAtuais = fotos; renderFotosAtuais('lancar');

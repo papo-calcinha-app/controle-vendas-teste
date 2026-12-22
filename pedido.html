@@ -172,16 +172,20 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     });
     return ocr;
   }
-  // Lê o preço: tenta no tamanho enviado e, se não achar um preço só, num menor.
+  // Lê o preço: a leitura é sensível ao tamanho da foto, então tenta em 3 tamanhos até achar um preço só.
   function lerPreco(p){
     return carregarLeitor().then(function(w){
-      return w.recognize(p.file).then(function(r){
-        var a = precos(r.data.text); dbg(p, 'A:' + a.length + ' texto=' + JSON.stringify(r.data.text.replace(/\s+/g,' ').slice(0,120)));
-        if(a.length===1) return a[0];
-        return redimensionar(p.file, 1000).then(function(b){ return w.recognize(b); }).then(function(r2){
-          var a2 = precos(r2.data.text); dbg(p, 'B:' + a2.length + ' texto=' + JSON.stringify(r2.data.text.replace(/\s+/g,' ').slice(0,120))); return a2.length===1 ? a2[0] : 0;
+      var tamanhos = [0, 1300, 1000], k = 0;
+      function tentar(){
+        if(k >= tamanhos.length) return 0;
+        var t = tamanhos[k++];
+        var fonte = t ? redimensionar(p.file, t) : Promise.resolve(p.file);
+        return fonte.then(function(b){ return w.recognize(b); }).then(function(r){
+          var a = precos(r.data.text); dbg(p, (t||'orig') + ':' + a.length);
+          return a.length===1 ? a[0] : tentar();
         });
-      });
+      }
+      return tentar();
     });
   }
   function agendarLeitura(p){
