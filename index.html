@@ -4094,7 +4094,7 @@ function vendaCardHtml(v, ctx){
   const dir = pend ? `<button class="tag-btn-solo" onclick="event.stopPropagation();abrirRecebiVenda('${v.id}')">Recebi</button>`
     : status==='pago' ? '<span class="badge badge-pago">Pago</span>' : v.tipo!=='venda' ? '<span class="badge badge-interno">Interno</span>' : '';
   return `<div class="cliente-row" onclick="abrirDetalheVenda('${v.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${v.quantidadePecas} peça(s) · ${formatMoney(v.valorTotalCents)} · ${formatDate(v.data).slice(0,5)}${status==='parcial'?' · parcial':''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}</div></div>
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${v.quantidadePecas} peça(s) · ${formatMoney(v.valorTotalCents)}${ctx==='vendas'?'':' · '+formatDate(v.data).slice(0,5)}${status==='parcial'?' · parcial':''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}</div></div>
     ${dir}
   </div>`;
 }
