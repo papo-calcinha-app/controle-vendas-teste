@@ -374,27 +374,29 @@ label.btn{display:flex}
   </div>
 
   <div id="screen-consorcio" class="screen">
-    <h2 class="screen-title" id="cs-titulo" style="margin-bottom:6px"></h2>
-    <div id="cs-info" style="font-size:12px;color:var(--text2);margin:-4px 0 12px"></div>
-    <div id="cs-caixa" style="display:flex;gap:8px"></div>
-
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
-      <div id="cs-mes-nav" style="display:flex;align-items:center;min-width:0">
-        <button type="button" onclick="mudarMesConsorcio(-1)" aria-label="Mês anterior" style="width:34px;height:40px;border:none;background:none;font-size:28px;line-height:1;color:var(--text2);cursor:pointer;padding:0">‹</button>
-        <div style="min-width:0"><div id="cs-mes-titulo" style="font-size:17px;font-weight:700;line-height:1.2"></div><div id="cs-mes-venc" style="font-size:12px;color:var(--text2);margin-top:1px;white-space:nowrap"></div></div>
-        <button type="button" onclick="mudarMesConsorcio(1)" aria-label="Próximo mês" style="width:34px;height:40px;border:none;background:none;font-size:28px;line-height:1;color:var(--text2);cursor:pointer;padding:0">›</button>
-      </div>
-      <button class="btn btn-sm btn-ghost" style="width:auto;flex:none" onclick="marcarTodosPagosMes()">Marcar todos</button>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <h2 class="screen-title" id="cs-titulo" style="margin:0;min-width:0;font-size:22px;line-height:1.2"></h2>
+      <div style="text-align:right;flex:none"><b id="cs-caixa" style="display:block;font-size:19px;font-family:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,monospace"></b><small style="font-size:11.5px;color:var(--text2)">caixa</small></div>
     </div>
-    <div style="height:8px"></div>
-    <div id="cs-mensalidades"></div>
+    <div id="cs-info" style="display:none"></div>
 
-    <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:4px">
-      <div class="slabel" id="cs-sorteios-titulo" style="font-size:16px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--text);margin:12px 0 8px">Sorteio do mês</div>
-      <div id="cs-sorteios"></div>
-      <span id="cd-btn-encerrar" style="display:none"></span>
-      <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
-      <div id="cs-link-manual" style="text-align:center;margin-top:10px"><a href="#" onclick="abrirSorteioManual();return false" style="font-size:13px;color:var(--text2)">Já sorteou fora do app? Registrar sorteio</a></div>
+    <div id="cs-mes-nav" style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 14px;background:var(--bg2);border-radius:14px;padding:4px">
+      <button type="button" onclick="mudarMesConsorcio(-1)" aria-label="Mês anterior" style="width:44px;height:44px;border:none;background:none;font-size:28px;line-height:1;color:var(--text2);cursor:pointer;padding:0">‹</button>
+      <div id="cs-mes-txt" style="text-align:center;min-width:0"><div id="cs-mes-titulo" style="font-size:17px;font-weight:700;line-height:1.2"></div><div id="cs-mes-venc" style="font-size:12.5px;color:var(--text2);margin-top:2px"></div></div>
+      <button type="button" onclick="mudarMesConsorcio(1)" aria-label="Próximo mês" style="width:44px;height:44px;border:none;background:none;font-size:28px;line-height:1;color:var(--text2);cursor:pointer;padding:0">›</button>
+    </div>
+
+    <div id="cs-corpo">
+      <div id="cs-mensalidades"></div>
+      <div id="cs-marcar-todos" style="text-align:center;margin-top:12px"><a href="#" onclick="marcarTodosPagosMes();return false" style="font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none">Marcar todos como pagos</a></div>
+
+      <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:4px">
+        <div class="slabel" id="cs-sorteios-titulo" style="font-size:16px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--text);margin:12px 0 8px">Sorteio do mês</div>
+        <div id="cs-sorteios"></div>
+        <span id="cd-btn-encerrar" style="display:none"></span>
+        <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
+        <div id="cs-link-manual" style="text-align:center;margin-top:10px"><a href="#" onclick="abrirSorteioManual();return false" style="font-size:13px;color:var(--text2);text-decoration:none">Já sorteou fora do app? Registrar sorteio</a></div>
+      </div>
     </div>
   </div>
 
@@ -2414,12 +2416,30 @@ function abrirDetalheConsorcio(id){
     const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0;
     if(Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*2) mudarMesConsorcio(dx<0?1:-1);
   };
-  ['cs-mensalidades','cs-mes-nav'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('touchstart',ini,{passive:true}); el.addEventListener('touchend',fim,{passive:true}); } });
+  ['cs-corpo','cs-mes-nav'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('touchstart',ini,{passive:true}); el.addEventListener('touchend',fim,{passive:true}); } });
 })();
+// Troca de mês com movimento: o conteúdo sai para um lado e o novo entra do outro, para dar para ver que mudou
+let mesAnimando = false;
 function mudarMesConsorcio(delta){
+  if(mesAnimando) return;
   const c = consorcio(consorcioAtualId);
-  mesVisto = Math.min(c.duracaoMeses, Math.max(1, mesVisto+delta));
-  renderConsorcioDetalhe();
+  const novo = Math.min(c.duracaoMeses, Math.max(1, mesVisto+delta));
+  const dir = delta>0 ? 1 : -1;
+  const alvos = ['cs-corpo','cs-mes-txt'].map(id=>document.getElementById(id));
+  const semAnim = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(novo===mesVisto){ // primeiro/último mês: balança de leve para avisar que acabou
+    if(!semAnim) alvos.forEach(el=>el.animate([{transform:'translateX(0)'},{transform:'translateX('+(-dir*14)+'px)'},{transform:'translateX(0)'}],{duration:220,easing:'ease-out'}));
+    return;
+  }
+  if(semAnim){ mesVisto = novo; renderConsorcioDetalhe(); return; }
+  mesAnimando = true;
+  const sai = alvos.map(el=>el.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX('+(-dir*44)+'px)',opacity:0}],{duration:140,easing:'ease-in',fill:'forwards'}));
+  setTimeout(()=>{
+    mesVisto = novo; renderConsorcioDetalhe();
+    alvos.forEach(el=>el.animate([{transform:'translateX('+(dir*44)+'px)',opacity:0},{transform:'translateX(0)',opacity:1}],{duration:200,easing:'ease-out'}));
+    sai.forEach(a=>a.cancel());
+    mesAnimando = false;
+  }, 140);
 }
 function renderConsorcioDetalhe(){
   const c = consorcio(consorcioAtualId);
@@ -2427,19 +2447,17 @@ function renderConsorcioDetalhe(){
   document.getElementById('cd-btn-encerrar').textContent = c.encerrado ? '↩ Reabrir consórcio' : '📁 Encerrar consórcio';
   const m = marca(c.marcaId), cx = caixaConsorcio(c);
   document.getElementById('cs-titulo').textContent = c.nome;
-  document.getElementById('cs-info').textContent = `${m?m.nome+' · ':''}${formatMoney(c.mensalidadeCents)} por mês · prêmio ${formatMoney(c.premioCents)}`;
-  const tile = (rot, val, cor)=>'<div style="flex:1;background:var(--bg2);border-radius:10px;padding:10px 6px;text-align:center"><div style="font-size:14px;font-weight:700;white-space:nowrap;font-family:var(--mono,monospace);'+(cor?'color:'+cor:'')+'">'+val+'</div><div style="font-size:11px;color:var(--text2);margin-top:2px">'+rot+'</div></div>';
-  document.getElementById('cs-caixa').innerHTML =
-    tile('Caixa', formatMoney(cx.resultado), 'var(--ok)') + tile('Arrecadado', formatMoney(cx.arrecadado)) + tile('Prêmios entregues', cx.entregues+' de '+cx.sorteados);
+  const cEl = document.getElementById('cs-caixa'); cEl.textContent = formatMoney(cx.resultado); cEl.style.color = cx.resultado<0 ? 'var(--danger)' : 'var(--ok)';
 
   const venc = vencimentoMes(c, mesVisto);
-  document.getElementById('cs-mes-titulo').textContent = `Mês ${mesVisto} de ${c.duracaoMeses}`;
+  const nomeMes = new Date(venc+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ',' ');
+  document.getElementById('cs-mes-titulo').textContent = nomeMes.charAt(0).toUpperCase()+nomeMes.slice(1);
 
   const ativos = c.participantes.filter(p=>!p.desistiu);
   const desist = c.participantes.filter(p=>p.desistiu);
   const pagos = ativos.filter(p=>pgtoConsorcio(c,p.id,mesVisto)).length;
-  document.querySelector('#screen-consorcio [onclick="marcarTodosPagosMes()"]').style.display = ativos.length ? '' : 'none';
-  document.getElementById('cs-mes-venc').textContent = `vence ${formatDate(venc).slice(0,5)}` + (ativos.length ? ` · ${pagos} de ${ativos.length} pagaram` : '');
+  document.getElementById('cs-marcar-todos').style.display = (ativos.length && pagos<ativos.length) ? '' : 'none';
+  document.getElementById('cs-mes-venc').textContent = `mês ${mesVisto} de ${c.duracaoMeses}` + (ativos.length ? ` · ${pagos} de ${ativos.length} pagaram` : '');
   const sorteadas = sorteiosDoConsorcio(c);
   const pill = (pago)=> pago
     ? 'background:var(--ok-bg);color:var(--ok);border:1.5px solid var(--ok)'
