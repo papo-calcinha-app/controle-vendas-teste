@@ -4222,6 +4222,7 @@ function renderCaixaModal(){
     return `<div class="cx-item">
       <div class="cx-nome">${escapeHtml(p.nome)}${rep ? '<span class="cx-rep">parece repetido</span>' : ''}</div>
       <div class="cx-info">${escapeHtml(formatarTelefone(p.telefone))} · ${p.pecas} peça(s) · <b>${formatMoney(p.valorCents)}</b></div>
+      ${p.itens&&p.itens.length?'<div class="cx-info">'+p.itens.map((c,i)=>(i+1)+') '+formatMoney(c)).join(' · ')+'</div>':''}
       <div class="cx-info">${cli ? 'Já é cliente: '+escapeHtml(cli.nome) : 'Cliente nova (será cadastrada)'} · ${p.fotos.length} foto(s)</div>
       ${blocoFotos}
       <div class="cx-acoes">

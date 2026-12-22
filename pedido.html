@@ -39,6 +39,17 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
 .th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--bg2)}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
 .th button{position:absolute;top:4px;right:4px;width:24px;height:24px;border:none;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:1;padding:0}
+.peca{position:relative;display:flex;gap:10px;background:var(--bg2);border-radius:12px;padding:10px;margin-bottom:8px}
+.peca .pf{flex:none;width:72px;height:72px;border-radius:10px;overflow:hidden;background:var(--bg)}
+.peca .pf img{width:100%;height:100%;object-fit:cover;display:block}
+.peca .pc{flex:1;min-width:0}
+.peca .pn{font-size:13px;color:var(--text2);margin-bottom:4px}
+.peca input{padding:9px 10px}
+.peca .rx{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--text2);font-size:16px;padding:4px;font-family:inherit}
+.dica{font-size:12px;margin-top:4px;min-height:15px;color:var(--text2)}
+.dica.lido{color:#9a6b00;font-weight:600}
+.dica.nao{color:var(--danger)}
+.totbar{display:flex;justify-content:space-between;font-weight:600;margin:14px 2px 0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -53,22 +64,16 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   <label for="tel">Seu WhatsApp</label>
   <input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678">
 
-  <h2>Seu pedido</h2>
-  <div class="row">
-    <div><label for="valor">Valor total</label><input id="valor" inputmode="numeric" placeholder="R$ 0,00"></div>
-    <div><label for="pecas">Quantas peças</label><input id="pecas" type="number" inputmode="numeric" min="1" placeholder="1"></div>
-  </div>
-
-  <h2>Fotos das etiquetas</h2>
-  <div class="aviso" style="margin-top:0">Uma foto da etiqueta de cada peça (cada pacote tem a sua). Toque em Câmera quantas vezes precisar, ou escolha várias da Galeria.</div>
+  <h2>Suas peças</h2>
+  <div class="aviso" style="margin-top:0">Tire a foto da etiqueta de cada peça. O valor é lido da foto: <b>confira</b> e corrija se precisar.</div>
+  <div id="lista" style="margin-top:10px"></div>
   <div class="dois">
     <button type="button" class="drop" id="b-cam"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-1.6A1.5 1.5 0 0 1 9.8 4.6h4.4a1.5 1.5 0 0 1 1.3.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Câmera</button>
     <button type="button" class="drop" id="b-gal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4.5 3 3 2-2L19 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Galeria</button>
   </div>
   <input id="arq-cam" type="file" accept="image/*" capture="environment" hidden>
   <input id="arq-gal" type="file" accept="image/*" multiple hidden>
-  <div class="thumbs" id="thumbs"></div>
-  <div class="fotos" id="fotos"></div>
+  <div class="totbar"><span id="tot-n">0 peças</span><span id="tot-v">R$ 0,00</span></div>
 
   <div class="erro" id="erro" role="alert"></div>
   <button class="btn" type="button" id="enviar">Enviar pedido</button>
@@ -101,12 +106,6 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
 
   function moeda(c){ return 'R$ ' + (c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
 
-  var v = $('valor'); v.dataset.c = '0';
-  v.addEventListener('input', function(){
-    var n = parseInt(v.value.replace(/\D/g,'')||'0',10);
-    v.dataset.c = String(n);
-    v.value = n ? moeda(n) : '';
-  });
   // Máscara do telefone: (11) 91234-5678
   $('tel').addEventListener('input', function(){
     var d = this.value.replace(/\D/g,'').slice(0,11), s = d;
@@ -114,65 +113,112 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     if(d.length>7) s = '('+d.slice(0,2)+') '+d.slice(2, d.length>10?7:6)+'-'+d.slice(d.length>10?7:6);
     this.value = s;
   });
-  // Fotos: cada uma é reduzida (lado maior 1600px, JPEG) para não pesar no WhatsApp.
-  var fotos = [], preparando = 0;
-  function reduzir(file){
+
+  // ── Peças: cada linha tem a foto da etiqueta e o valor. O total é a soma das linhas.
+  var pecas = [], leituraFila = Promise.resolve(), ocr = null;
+  function redimensionar(file, max, nome){
     return new Promise(function(ok, falha){
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function(){
-        var w = img.naturalWidth, h = img.naturalHeight, max = 1600;
+        var w = img.naturalWidth, h = img.naturalHeight;
         if(Math.max(w,h) > max){ var e = max/Math.max(w,h); w = Math.round(w*e); h = Math.round(h*e); }
         var c = document.createElement('canvas'); c.width = w; c.height = h;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(url);
-        c.toBlob(function(b){
-          if(!b) return falha();
-          ok(new File([b], 'etiqueta-' + (fotos.length+1) + '-' + Date.now() + '.jpg', {type:'image/jpeg'}));
-        }, 'image/jpeg', 0.82);
+        c.toBlob(function(b){ b ? ok(nome ? new File([b], nome, {type:'image/jpeg'}) : b) : falha(); }, 'image/jpeg', 0.82);
       };
       img.onerror = function(){ URL.revokeObjectURL(url); falha(); };
       img.src = url;
     });
   }
-  function mostrarFotos(){
-    var t = $('thumbs'); t.innerHTML = '';
-    fotos.forEach(function(f, i){
-      var d = document.createElement('div'); d.className = 'th';
-      var im = document.createElement('img'); im.src = f.url; im.alt = '';
-      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label','Remover foto'); b.textContent = '✕';
-      b.addEventListener('click', function(){ URL.revokeObjectURL(f.url); fotos.splice(i,1); mostrarFotos(); });
-      d.appendChild(im); d.appendChild(b); t.appendChild(d);
-    });
-    contarFotos();
+  function somar(){
+    var feitas = pecas.filter(function(p){ return p.titulo; });
+    var n = feitas.length, t = feitas.reduce(function(s,p){ return s + (p.cents||0); }, 0);
+    $('tot-n').textContent = n + (n===1 ? ' peça' : ' peças');
+    $('tot-v').textContent = moeda(t);
+    feitas.forEach(function(p,i){ p.titulo.textContent = 'Peça ' + (i+1); });
   }
-  function contarFotos(){
-    var q = parseInt($('pecas').value||'0',10), n = fotos.length, el = $('fotos');
-    if(preparando>0){ el.textContent = 'Preparando ' + preparando + (preparando===1?' foto…':' fotos…'); el.style.color = ''; el.style.fontWeight = '400'; return; }
-    if(q>0){
-      el.textContent = n + ' de ' + q + (q===1?' foto':' fotos') + (n===q ? ' ✓' : (n<q ? ' · faltam '+(q-n) : ' · tem '+(n-q)+' a mais'));
-      el.style.color = n===q ? 'var(--ok)' : 'var(--text2)';
-      el.style.fontWeight = n===q ? '600' : '400';
-    } else {
-      el.textContent = n ? n + (n===1?' foto':' fotos') : '';
-      el.style.color = ''; el.style.fontWeight = '';
-    }
+  function novaLinha(p){
+    var d = document.createElement('div'); d.className = 'peca';
+    d.innerHTML = '<div class="pf"><img alt=""></div><div class="pc"><div class="pn"></div><input inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da peça"><div class="dica"></div></div><button class="rx" type="button" aria-label="Remover peça">✕</button>';
+    d.querySelector('img').src = p.url;
+    p.el = d; p.titulo = d.querySelector('.pn'); p.inp = d.querySelector('input'); p.dica = d.querySelector('.dica');
+    p.inp.addEventListener('input', function(){
+      var n = parseInt(p.inp.value.replace(/\D/g,'')||'0',10);
+      p.cents = n; p.inp.value = n ? moeda(n) : '';
+      p.editado = true; if(p.dica.className==='dica lido'){ p.dica.className = 'dica'; p.dica.textContent = ''; }
+      somar();
+    });
+    d.querySelector('.rx').addEventListener('click', function(){
+      URL.revokeObjectURL(p.url); p.removida = true;
+      pecas.splice(pecas.indexOf(p),1); d.remove(); somar();
+    });
+    $('lista').appendChild(d);
+  }
+  function precos(t){
+    var r = [], re = /R\s*\$\s*([\d.]*\d,\d{2})/g, m;
+    while((m = re.exec(t))) r.push(Math.round(parseFloat(m[1].replace(/\./g,'').replace(',','.'))*100));
+    return r.filter(function(x,i){ return x>=100 && x<=999900 && r.indexOf(x)===i; });
+  }
+  function carregarLeitor(){
+    if(ocr) return ocr;
+    ocr = new Promise(function(ok, falha){
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7/dist/tesseract.min.js';
+      s.onload = function(){ window.Tesseract.createWorker('por').then(ok, falha); };
+      s.onerror = falha;
+      document.head.appendChild(s);
+    });
+    return ocr;
+  }
+  // Lê o preço: tenta no tamanho enviado e, se não achar um preço só, num menor.
+  function lerPreco(p){
+    return carregarLeitor().then(function(w){
+      return w.recognize(p.file).then(function(r){
+        var a = precos(r.data.text);
+        if(a.length===1) return a[0];
+        return redimensionar(p.file, 1000).then(function(b){ return w.recognize(b); }).then(function(r2){
+          var a2 = precos(r2.data.text); return a2.length===1 ? a2[0] : 0;
+        });
+      });
+    });
+  }
+  function agendarLeitura(p){
+    p.lendo = true; p.dica.className = 'dica'; p.dica.textContent = 'Lendo o preço…';
+    leituraFila = leituraFila.then(function(){
+      if(p.removida) return;
+      return lerPreco(p).then(function(c){
+        if(p.removida) return;
+        if(c && !p.editado){ p.cents = c; p.inp.value = moeda(c); p.dica.className = 'dica lido'; p.dica.textContent = 'Lido da etiqueta — confira'; }
+        else if(!p.editado){ p.dica.className = 'dica nao'; p.dica.textContent = 'Não consegui ler: digite o valor'; }
+      }).catch(function(){
+        if(!p.removida && !p.editado){ p.dica.className = 'dica nao'; p.dica.textContent = 'Digite o valor'; }
+      }).then(function(){ p.lendo = false; somar(); });
+    });
   }
   function adicionar(input){
     var lista = [].slice.call(input.files); input.value = '';
-    preparando += lista.length; contarFotos();
-    lista.reduce(function(p, file){
-      return p.then(function(){ return reduzir(file).then(function(f){ fotos.push({file:f, url:URL.createObjectURL(f)}); }); }).catch(function(){ $('erro').textContent = 'Não consegui carregar uma das fotos.'; }).then(function(){ preparando--; mostrarFotos(); });
-    }, Promise.resolve());
+    lista.forEach(function(file){
+      var p = { file:null, url:'', cents:0, editado:false, lendo:true, preparando:true };
+      pecas.push(p);
+      redimensionar(file, 1600, 'etiqueta-' + Date.now() + '-' + pecas.length + '.jpg').then(function(f){
+        p.file = f; p.url = URL.createObjectURL(f); p.preparando = false;
+        novaLinha(p); somar(); agendarLeitura(p);
+      }, function(){
+        pecas.splice(pecas.indexOf(p),1); $('erro').textContent = 'Não consegui carregar uma das fotos.'; somar();
+      });
+    });
   }
-  $('pecas').addEventListener('input', contarFotos);
   $('b-cam').addEventListener('click', function(){ $('arq-cam').click(); });
   $('b-gal').addEventListener('click', function(){ $('arq-gal').click(); });
   $('arq-cam').addEventListener('change', function(){ adicionar(this); });
   $('arq-gal').addEventListener('change', function(){ adicionar(this); });
 
-  function montarTexto(nome, tel, cents, pecas){
-    return ['*Novo pedido*', 'Cliente: ' + nome, 'WhatsApp: ' + tel, '',
-      'Peças: ' + pecas, 'Valor total: ' + moeda(cents)].join('\n');
+  function montarTexto(nome, tel, valores){
+    var linhas = ['*Novo pedido*', 'Cliente: ' + nome, 'WhatsApp: ' + tel, '', 'Peças: ' + valores.length];
+    valores.forEach(function(c,i){ linhas.push((i+1) + ') ' + moeda(c)); });
+    linhas.push('Valor total: ' + moeda(valores.reduce(function(s,c){ return s+c; },0)));
+    return linhas.join('\n');
   }
 
   function abrirWhats(texto){
@@ -193,19 +239,18 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     var nome = $('nome').value.trim();
     var tel = $('tel').value.trim();
     var digitos = tel.replace(/\D/g,'');
-    var cents = parseInt(v.dataset.c||'0',10);
-    var pecas = parseInt($('pecas').value||'0',10);
-    var arquivos = fotos.map(function(f){ return f.file; });
+    var valores = pecas.map(function(p){ return p.cents||0; });
+    var cents = valores.reduce(function(s,c){ return s+c; },0);
+    var arquivos = pecas.map(function(p){ return p.file; });
     if(!numero && !urlCaixa){ erro.textContent = 'Este link está incompleto. Peça um link novo para ela.'; return; }
     if(!nome){ erro.textContent = 'Escreva o seu nome.'; $('nome').focus(); return; }
     if(digitos.length<10){ erro.textContent = 'Escreva o seu WhatsApp com DDD.'; $('tel').focus(); return; }
-    if(cents<=0){ erro.textContent = 'Preencha o valor total do pedido.'; v.focus(); return; }
-    if(pecas<=0){ erro.textContent = 'Preencha quantas peças você pediu.'; $('pecas').focus(); return; }
-    if(preparando>0){ erro.textContent = 'Aguarde um instante: as fotos ainda estão sendo preparadas.'; return; }
-    if(arquivos.length < pecas){ erro.textContent = 'Você pediu ' + pecas + (pecas===1?' peça':' peças') + ': tire a foto da etiqueta de cada uma. Faltam ' + (pecas-arquivos.length) + '.'; return; }
-    if(arquivos.length > pecas){ erro.textContent = 'Você pediu ' + pecas + (pecas===1?' peça':' peças') + ' mas tem ' + arquivos.length + ' fotos. Tire as que sobraram (✕) ou corrija as peças.'; return; }
+    if(!pecas.length){ erro.textContent = 'Tire a foto da etiqueta de cada peça.'; return; }
+    if(pecas.some(function(p){ return p.preparando || p.lendo; })){ erro.textContent = 'Aguarde um instante: as fotos ainda estão sendo lidas.'; return; }
+    var sem = valores.findIndex(function(c){ return c<=0; });
+    if(sem>=0){ erro.textContent = 'Falta o valor da peça ' + (sem+1) + '.'; pecas[sem].inp.focus(); return; }
 
-    var texto = montarTexto(nome, tel, cents, pecas);
+    var texto = montarTexto(nome, tel, valores);
     ultimoTexto = texto;
     var btn = $('enviar'); btn.disabled = true;
 
@@ -214,7 +259,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
       btn.textContent = 'Enviando…';
       var lerFoto = function(f){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = no; r.readAsDataURL(f); }); };
       Promise.all(arquivos.map(lerFoto)).then(function(fs){
-        return fetch(urlCaixa, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ pedidoId:pedidoId, nome:nome, telefone:digitos, pecas:pecas, valorCents:cents, fotos:fs }) });
+        return fetch(urlCaixa, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ pedidoId:pedidoId, nome:nome, telefone:digitos, pecas:valores.length, valorCents:cents, itens:valores, fotos:fs }) });
       }).then(function(r){ return r.json(); }).then(function(j){
         if(!j || !j.ok) throw new Error('recusado');
         concluir('Pronto! Ela já recebeu o seu pedido e as fotos. Para mudar algo, fale com ela pelo WhatsApp.');

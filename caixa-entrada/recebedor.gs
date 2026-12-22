@@ -38,6 +38,10 @@ function doPost(e) {
     const pecas = Math.round(Number(d.pecas));
     const valorCents = Math.round(Number(d.valorCents));
     const fotos = Array.isArray(d.fotos) ? d.fotos : [];
+    // Valor de cada peça (opcional): só guarda se for uma lista de números e a soma bater com o total.
+    let itens = Array.isArray(d.itens) ? d.itens.map(function (x) { return Math.round(Number(x)); }) : [];
+    if (itens.length !== fotos.length || itens.some(function (x) { return !(x > 0); }) ||
+        itens.reduce(function (s, x) { return s + x; }, 0) !== valorCents) itens = [];
     if (!nome || telefone.length < 10 || !(pecas > 0 && pecas < 1000) || !(valorCents > 0 && valorCents < 100000000) ||
         fotos.length < 1 || fotos.length > MAX_FOTOS) {
       return resp_({ ok: false, erro: 'dados' });
@@ -56,7 +60,7 @@ function doPost(e) {
         const blob = Utilities.newBlob(Utilities.base64Decode(base), 'image/jpeg', id + '-' + (i + 1) + '.jpg');
         return p.createFile(blob).getId();
       });
-      const meta = { id: id, criadoEm: Date.now(), nome: nome, telefone: telefone, pecas: pecas, valorCents: valorCents, fotos: ids };
+      const meta = { id: id, criadoEm: Date.now(), nome: nome, telefone: telefone, pecas: pecas, valorCents: valorCents, itens: itens, fotos: ids };
       p.createFile(id + '.json', JSON.stringify(meta), MimeType.PLAIN_TEXT);
       if (pid) cache.put(pid, id, 21600);
       return resp_({ ok: true, id: id });
