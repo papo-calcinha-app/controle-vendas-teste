@@ -932,9 +932,10 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <form id="form-cliente" onsubmit="event.preventDefault();salvarCliente()">
       <div class="slabel">Nome</div>
       <input type="text" id="cliente-nome" class="field-input" name="name" autocomplete="name" onpaste="colarContato(event)">
-      <div class="slabel" style="margin-top:12px">Telefone (opcional)</div>
+      <div class="slabel" id="cliente-tel-rotulo" style="margin-top:12px">Telefone</div>
       <input type="tel" id="cliente-telefone" class="field-input" name="tel" autocomplete="tel" inputmode="numeric" maxlength="15" placeholder="(11) 91234-5678" oninput="mascaraTelefone(this)" style="font-size:18px;letter-spacing:.5px">
       <div style="font-size:11px;color:var(--text2);margin-top:4px">Só números: DDD + número (ex.: 11 91234-5678)</div>
+      <label id="cliente-sem-tel-wrap" style="display:none;align-items:center;gap:8px;font-size:13px;margin-top:10px"><input type="checkbox" id="cliente-sem-tel" onchange="aoMarcarSemTelefone()"> Esta cliente não tem telefone</label>
       <textarea id="cliente-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
       <button type="submit" class="btn btn-primary mt16">💾 Salvar</button>
     </form>
@@ -7619,7 +7620,19 @@ function abrirNovoCliente(contexto, nomeInicial){
   document.getElementById('cliente-nome').value = nomeInicial || '';
   document.getElementById('cliente-telefone').value='';
   document.getElementById('cliente-obs').value='';
+  document.getElementById('cliente-sem-tel').checked = false;
+  document.getElementById('cliente-sem-tel-wrap').style.display = 'flex';
+  document.getElementById('cliente-tel-rotulo').textContent = 'Telefone';
+  aoMarcarSemTelefone();
   openModal('modal-cliente');
+  if(nomeInicial){ setTimeout(function(){ document.getElementById('cliente-telefone').focus(); }, 350); }
+}
+function aoMarcarSemTelefone(){
+  const sem = document.getElementById('cliente-sem-tel').checked;
+  const campo = document.getElementById('cliente-telefone');
+  if(sem) campo.value = '';
+  campo.disabled = sem;
+  campo.style.opacity = sem ? '.5' : '';
 }
 function editarClienteAtual(){
   const c = cliente(clienteDetalheId);
@@ -7628,6 +7641,10 @@ function editarClienteAtual(){
   document.getElementById('cliente-nome').value = c.nome;
   document.getElementById('cliente-telefone').value = formatarTelefone(c.telefone||'');
   document.getElementById('cliente-obs').value = c.observacoes||'';
+  document.getElementById('cliente-sem-tel').checked = false;
+  document.getElementById('cliente-sem-tel-wrap').style.display = 'none';
+  document.getElementById('cliente-tel-rotulo').textContent = 'Telefone (opcional)';
+  aoMarcarSemTelefone();
   closeModal('modal-cliente-detalhe', {silent:true});
   openModal('modal-cliente');
 }
@@ -7635,6 +7652,8 @@ function salvarCliente(){
   const nome = document.getElementById('cliente-nome').value.trim();
   if(!nome){ toast('Informe o nome'); return; }
   const tel = document.getElementById('cliente-telefone').value.trim();
+  const semTel = !clienteEditId && document.getElementById('cliente-sem-tel').checked;
+  if(!tel && !clienteEditId && !semTel){ toast('Informe o telefone da cliente'); document.getElementById('cliente-telefone').focus(); return; }
   if(tel && !telefoneValido(tel)){ toast('Telefone incompleto: informe DDD + número'); document.getElementById('cliente-telefone').focus(); return; }
   const dados = {
     nome,
