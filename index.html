@@ -217,6 +217,8 @@ label.btn{display:flex}
 .filtro-item input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:var(--primary)}
 .screen-title{font-size:19px;font-weight:700;letter-spacing:-.2px;margin-bottom:16px}
 
+#ld-titulo,#cd-titulo,#cp-titulo{font-size:22px;line-height:1.2;margin:2px 0 12px}
+#cd-telefone-area a.btn{text-decoration:none;font-weight:600}
 /* ===== Paleta vinho/rosa: cabeçalho vinho, rótulos rosa-vivo, cartões rosados sem borda; formato no padrão do Reembolso ===== */
 :root{--bg:#fff;--bg2:#f8f1f3;--bg3:#efe0e5;--text:#3b1024;--text2:#7d5a68;--text3:#a58b96;--border:#eadadf;--border2:#d9c0c8;--primary:#8a2447;--primary-fg:#fff;--primary-bg:rgba(138,36,71,.09);--accent:#d9446b;--hdr:#6b1a38;--danger:#c0392b;--ok:#2e7d32;--warn:#b8860b;--ok-bg:rgba(46,125,50,.13);--warn-bg:rgba(184,134,11,.13);--danger-bg:rgba(192,57,43,.13);}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d0f16;--bg2:#2b1620;--bg3:#3a1e2b;--text:#f7e8ee;--text2:#c9a3b3;--text3:#8f6a7a;--border:#43222f;--border2:#5a3342;--primary:#f08aab;--primary-fg:#1d0f16;--primary-bg:rgba(240,138,171,.16);--accent:#ff7a9a;--hdr:#2a0f1b;--danger:#e57368;--ok:#6fcf73;--warn:#e0a930;--ok-bg:rgba(111,207,115,.16);--warn-bg:rgba(224,169,48,.16);--danger-bg:rgba(229,115,104,.16);}}
@@ -525,6 +527,67 @@ label.btn{display:flex}
     <div id="lista-clientes"></div>
   </div>
 
+  <div class="screen" id="modal-lote-detalhe">
+      <h2 class="screen-title" id="ld-titulo"></h2>
+      <div id="ld-info"></div>
+      <div id="ld-valor-fornecedor"></div>
+      <div id="ld-stats"></div>
+      <div class="slabel mt16">Vendas deste lote</div>
+      <div class="sub-tabs" id="ld-vendas-filtro" style="flex-wrap:wrap"></div>
+      <div id="ld-vendas"></div>
+      <button class="btn btn-primary mt8" id="ld-btn-lancar" onclick="lancarVendaNoLote()">＋ Lançar venda neste lote</button>
+      <div id="ld-fechamento-area"></div>
+      <div id="ld-btn-fechar" style="display:none"></div><div id="ld-btn-reabrir" style="display:none"></div><div id="ld-btn-excluir" style="display:none"></div>
+  </div>
+
+  <div class="screen" id="modal-cliente-detalhe">
+      <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button onclick="editarClienteAtual()" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirClienteAtual()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
+      <h2 class="screen-title" id="cd-titulo"></h2>
+      <div id="cd-telefone-area"></div>
+      <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
+      <button class="btn btn-primary mt8" id="cd-btn-recebi" onclick="recebiDaFicha()" style="display:none">💰 Recebi um pagamento</button>
+      <div class="slabel">Histórico de compras</div>
+      <div id="cd-lista-vendas"></div>
+      <div id="cd-consorcios"></div>
+  </div>
+
+  <div class="screen" id="modal-compra">
+      <h2 class="screen-title" id="cp-titulo">Novo pedido à marca</h2>
+  
+      <div class="slabel">Marca</div>
+      <select id="cp-marca" class="field-select" onchange="aoMudarMarcaCompra()"></select>
+  
+      <div id="cp-consorcio-area" style="display:none !important">
+        <div class="slabel" style="margin-top:12px">Para quê é este pedido?</div>
+        <select id="cp-consorcio" class="field-select" onchange="aoMudarConsorcioCompra()"></select>
+      </div>
+      <div id="cp-itens-area">
+        <div class="slabel" style="margin-top:12px">Vendas neste pedido</div>
+        <div id="cp-itens"></div>
+        <button class="btn btn-primary mt8" onclick="lancarVendaNoPedido()">＋ Lançar venda neste pedido</button>
+      </div>
+  
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+        <div>
+          <div class="slabel">Valor do pedido</div>
+          <input type="text" id="cp-total" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);aoDigitarTotalCompra()">
+        </div>
+        <div>
+          <div class="slabel">Data do pedido</div>
+          <input type="date" id="cp-data" class="field-input">
+        </div>
+      </div>
+      <div id="cp-resumo" style="margin-top:8px"></div>
+      <input type="text" id="cp-obs" class="field-input mt8" placeholder="Observações (opcional)">
+  
+      <div class="slabel" style="margin-top:20px">Pagamento à marca</div>
+      <div id="cp-lista-contas"></div>
+      <button class="btn mt8" onclick="abrirPlanoPagamento()">💳 Definir como pago à marca</button>
+  
+      <button class="btn btn-primary mt16" onclick="salvarCompra()">💾 Salvar</button>
+      <span id="cp-btn-excluir" style="display:none"></span><span id="cp-btn-finalizar" style="display:none"></span>
+  </div>
+
   <div id="screen-config" class="screen">
     <h2 class="screen-title">Configurações</h2>
     <div class="slabel">Conta</div>
@@ -591,18 +654,6 @@ label.btn{display:flex}
   </div>
 </div>
 
-<div class="screen" id="modal-lote-detalhe">
-    <h2 class="screen-title" id="ld-titulo"></h2>
-    <div id="ld-info"></div>
-    <div id="ld-valor-fornecedor"></div>
-    <div id="ld-stats"></div>
-    <div class="slabel mt16">Vendas deste lote</div>
-    <div class="sub-tabs" id="ld-vendas-filtro" style="flex-wrap:wrap"></div>
-    <div id="ld-vendas"></div>
-    <button class="btn btn-primary mt8" id="ld-btn-lancar" onclick="lancarVendaNoLote()">＋ Lançar venda neste lote</button>
-    <div id="ld-fechamento-area"></div>
-    <div id="ld-btn-fechar" style="display:none"></div><div id="ld-btn-reabrir" style="display:none"></div><div id="ld-btn-excluir" style="display:none"></div>
-</div>
 
 <div class="modal-overlay" id="modal-fechar-lote">
   <div class="modal">
@@ -666,16 +717,6 @@ label.btn{display:flex}
   </div>
 </div>
 
-<div class="screen" id="modal-cliente-detalhe">
-    <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button onclick="editarClienteAtual()" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirClienteAtual()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
-    <h2 class="screen-title" id="cd-titulo"></h2>
-    <div id="cd-telefone-area"></div>
-    <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
-    <button class="btn btn-primary mt8" id="cd-btn-recebi" onclick="recebiDaFicha()" style="display:none">💰 Recebi um pagamento</button>
-    <div class="slabel">Histórico de compras</div>
-    <div id="cd-lista-vendas"></div>
-    <div id="cd-consorcios"></div>
-</div>
 
 <div class="modal-overlay" id="modal-venda">
   <div class="modal">
@@ -807,42 +848,6 @@ label.btn{display:flex}
   </div>
 </div>
 
-<div class="screen" id="modal-compra">
-    <h2 class="screen-title" id="cp-titulo">Novo pedido à marca</h2>
-
-    <div class="slabel">Marca</div>
-    <select id="cp-marca" class="field-select" onchange="aoMudarMarcaCompra()"></select>
-
-    <div id="cp-consorcio-area" style="display:none !important">
-      <div class="slabel" style="margin-top:12px">Para quê é este pedido?</div>
-      <select id="cp-consorcio" class="field-select" onchange="aoMudarConsorcioCompra()"></select>
-    </div>
-    <div id="cp-itens-area">
-      <div class="slabel" style="margin-top:12px">Vendas neste pedido</div>
-      <div id="cp-itens"></div>
-      <button class="btn btn-primary mt8" onclick="lancarVendaNoPedido()">＋ Lançar venda neste pedido</button>
-    </div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
-      <div>
-        <div class="slabel">Valor do pedido</div>
-        <input type="text" id="cp-total" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);aoDigitarTotalCompra()">
-      </div>
-      <div>
-        <div class="slabel">Data do pedido</div>
-        <input type="date" id="cp-data" class="field-input">
-      </div>
-    </div>
-    <div id="cp-resumo" style="margin-top:8px"></div>
-    <input type="text" id="cp-obs" class="field-input mt8" placeholder="Observações (opcional)">
-
-    <div class="slabel" style="margin-top:20px">Pagamento à marca</div>
-    <div id="cp-lista-contas"></div>
-    <button class="btn mt8" onclick="abrirPlanoPagamento()">💳 Definir como pago à marca</button>
-
-    <button class="btn btn-primary mt16" onclick="salvarCompra()">💾 Salvar</button>
-    <span id="cp-btn-excluir" style="display:none"></span><span id="cp-btn-finalizar" style="display:none"></span>
-</div>
 
 <div class="modal-overlay" id="modal-plano">
   <div class="modal">
@@ -3104,7 +3109,7 @@ function abrirNovaCompra(marcaId){
 function abrirEditarCompra(id){
   const c = compra(id);
   compraEditId = id; compraTotalManual = !!c.totalManual;
-  document.getElementById('cp-titulo').textContent = 'Pedido à marca';
+  document.getElementById('cp-titulo').textContent = (marca(c.marcaId)?marca(c.marcaId).nome+' · ':'')+'Pedido de '+formatDate(c.data).slice(0,5);
   preencherSelectMarcaCompra(c.marcaId);
   document.getElementById('cp-marca').disabled = true;
   document.getElementById('cp-data').value = c.data;
