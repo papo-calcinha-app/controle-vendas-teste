@@ -95,6 +95,18 @@ input:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0
 .fixo .erro{margin-top:4px;min-height:0;font-size:13px}
 .fixo .erro:empty{display:none}
 #aviso-fim{font-size:12px;margin:8px 0 6px;line-height:1.35}
+/* Preenche a altura do aparelho: total e Enviar ficam no pé da tela, o espaço que sobra vai para o meio */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:0}
+main{flex:1;display:flex;flex-direction:column;width:100%}
+#form{flex:1;display:flex;flex-direction:column}
+#form .fixo{margin-top:auto}
+#lista:empty{display:none}
+header{padding-top:clamp(16px,3.5vh,36px);padding-bottom:clamp(16px,3vh,30px)}
+#form .dois{margin-top:10px;flex:0 1 auto}
+#lista:empty+.dois{flex:1 1 auto;max-height:230px;margin-bottom:6px}
+#lista:empty+.dois .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:16px}
+#lista:empty+.dois .drop svg{width:34px;height:34px}
+#aviso-fim{margin-top:10px}
 [hidden]{display:none!important}
 </style>
 </head>
