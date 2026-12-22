@@ -352,16 +352,7 @@ label.btn{display:flex}
 
   <div id="screen-resumo" class="screen active">
     <h2 class="screen-title">Resumo</h2>
-    <button class="btn btn-primary" onclick="abrirRecebi()" style="margin-bottom:10px">💰 Recebi um pagamento</button>
-    <div class="stat-card" style="background:var(--primary-bg);padding:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <div class="stat-label" style="margin:0">Quanto já ganhei</div>
-        <div class="mes-nav" style="margin:0;gap:6px"><button onclick="mudarAnoResumo(-1)" aria-label="Ano anterior" style="width:34px;height:30px;font-size:18px">‹</button><span id="rg-ano" style="font-size:14px;min-width:42px;text-align:center"></span><button onclick="mudarAnoResumo(1)" id="rg-ano-prox" aria-label="Próximo ano" style="width:34px;height:30px;font-size:18px">›</button></div>
-      </div>
-      <div class="stat-value" id="rg-ganho" style="font-size:28px;margin-top:4px">R$ 0,00</div>
-      <div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.5" id="rg-ganho-det"></div>
-    </div>
-    <div class="slabel" style="margin-top:14px">Atenção agora</div>
+    <div class="slabel" style="margin-top:0">Atenção agora</div>
     <div id="rg-atencao"></div>
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;margin-bottom:6px">
@@ -3619,18 +3610,6 @@ function mudarAnoResumo(d){ const n=(resumoAno||new Date().getFullYear())+d; if(
 function renderResumo(){
   if(!resumoAno) resumoAno = new Date().getFullYear();
   const linha = (t,v,cor)=>`<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b${cor?' style="color:'+cor+'"':''}>${v}</b></div>`;
-  // Quanto já ganhei (no ano escolhido)
-  { const ano = String(resumoAno);
-    const noAno = d => (d||'').slice(0,4)===ano;
-    const ling = S.vendas.filter(v=>noAno(v.data)).reduce((s,v)=> s + (v.tipo==='venda' ? comissaoVenda(v) : -repasseFornecedorVenda(v)), 0);
-    const prod = S.pedidos.filter(p=>noAno(p.data)).reduce((s,p)=>s+lucroPedido(p),0);
-    const cons = S.consorcioPgtos.filter(p=>noAno(p.data)).reduce((s,p)=>s+p.valorCents,0)
-      - S.sorteios.filter(x=>noAno(x.data)).reduce((s,x)=>{ const c=consorcio(x.consorcioId); return s + (c?custoSorteio(c,x):0); },0);
-    document.getElementById('rg-ano').textContent = resumoAno;
-    document.getElementById('rg-ano-prox').disabled = resumoAno>=new Date().getFullYear();
-    document.getElementById('rg-ganho').textContent = formatMoney(ling+prod+cons);
-    document.getElementById('rg-ganho-det').innerHTML = 'Morena Lingerie '+formatMoney(ling)+' · Marcas '+formatMoney(prod)+' · Consórcios '+formatMoney(cons);
-  }
   // Lingerie
   const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(cardLote).join('') : '<div class="vc-info" style="margin-bottom:8px">Morena Lingerie: nenhum lote aberto. Crie um em Produtos › Morena Lingerie.</div>';
