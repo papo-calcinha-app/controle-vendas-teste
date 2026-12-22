@@ -2129,9 +2129,12 @@ function pedidoCardHtml(p, semAcoes, ctx){
     : (p.compraId||p.brinde) ? 'st-info' : 'st-warn';
   const botoes = [];
   if(!semAcoes){
-    if(saldo>0) botoes.push(ctx==='vendas' ? `<button class="tag-btn btn-sim r" aria-label="Recebi" title="Recebi" onclick="abrirRecebiPedido('${p.id}')">R$</button>` : `<button class="tag-btn" onclick="abrirRecebiPedido('${p.id}')">Recebi</button>`);
+    // Entregar (esporádico) vem antes; receber fica SEMPRE por último, alinhado à direita em todos os cartões.
     if(p.status!=='entregue' && (p.compraId||p.brinde)) botoes.push(ctx==='vendas' ? `<button class="tag-btn btn-sim" aria-label="Entreguei" title="Entreguei" onclick="marcarPedidoEntregue('${p.id}')">📦</button>` : `<button class="tag-btn" onclick="marcarPedidoEntregue('${p.id}')">📦 Entreguei</button>`);
+    if(saldo>0) botoes.push(ctx==='vendas' ? `<button class="tag-btn btn-sim r" aria-label="Recebi" title="Recebi" onclick="abrirRecebiPedido('${p.id}')">R$</button>` : `<button class="tag-btn" onclick="abrirRecebiPedido('${p.id}')">Recebi</button>`);
   }
+  // Na aba Vendas, se só há entrega (já pago), reserva o lugar do R$ para a caixa não mudar de coluna.
+  if(!semAcoes && ctx==='vendas' && botoes.length===1 && saldo<=0) botoes.push('<span style="width:34px;flex:none"></span>');
   const btns = (!semAcoes ? botoes.map(b=>b.replace('class="tag-btn','class="tag-btn-solo').replace(/onclick="/,'onclick="event.stopPropagation();')).join('') : '') || (status==='pago' ? '<span class="badge badge-pago">Pago</span>' : '');
   const pr = proxParcela(p); let parc = '';
   if(pr && saldo>0){ const i2=p.parcelas.indexOf(pr)+1, d2=diasAte(pr.venc); parc = ' · <span style="color:'+(d2<0?'var(--danger)':d2<=7?'var(--warn)':'var(--text2)')+'">parcela '+i2+'/'+p.parcelas.length+' '+(d2<0?'venceu':'vence')+' '+formatDate(pr.venc).slice(0,5)+'</span>'; }
