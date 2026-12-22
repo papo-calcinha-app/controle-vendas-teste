@@ -1814,6 +1814,34 @@ function marcarSincronizado(dados){
   try{ localStorage.setItem(SYNCED_KEY, JSON.stringify({ email:(currentUser&&currentUser.email)||'', data:dados })); }catch(e){}
 }
 
+// Junta, no S em memória, o que mudou no Drive desde o último salvamento confirmado
+// (itens criados, editados ou apagados em outro aparelho) com o que mudou aqui.
+// Só mexe nas listas de dados; retorna true se algo mudou. Sem cópia confirmada da
+// mesma conta, não há como saber o que foi apagado de propósito, então só grava.
+async function juntarComDriveAntesDeSalvar(local){
+  let sync=null;
+  try{ sync=JSON.parse(localStorage.getItem(SYNCED_KEY)||'null'); }catch(e){}
+  const email=(currentUser&&currentUser.email)||'';
+  if(!sync || !sync.data || sync.email!==email) return false;
+  const remoto = await lerArquivo(dadosFileId);
+  if(!remoto || typeof remoto!=='object') return false;
+  const juntado = JSON.parse(JSON.stringify(remoto));
+  mesclarNaoSincronizado(juntado, local, sync.data);
+  let mudou=false;
+  for(const c of COLECOES_DADOS){
+    if(!Array.isArray(juntado[c]) || !Array.isArray(S[c])) continue;
+    const emMemoria=new Map(S[c].map(x=>[x.id,x]));
+    const novo=juntado[c].map(x=>emMemoria.get(x.id)||x);   // mantém a versão daqui (com fotos em memória)
+    // item cuja versão do Drive venceu (alterado em outro aparelho)
+    const alterados=juntado[c].filter(x=>emMemoria.has(x.id) && JSON.stringify(emMemoria.get(x.id))!==JSON.stringify(x) && JSON.stringify(local[c].find(y=>y.id===x.id))!==JSON.stringify(x));
+    const porId=new Map(alterados.map(x=>[x.id,x]));
+    const final=novo.map(x=>porId.has(x.id)?porId.get(x.id):x);
+    if(final.length!==S[c].length || final.some((x,i)=>x!==S[c][i])){ S[c]=final; mudou=true; }
+  }
+  if(mudou){ normalizarEstado(); if(telaAtual!=='lancar') renderTelaAtual(); }
+  return mudou;
+}
+
 async function salvarNoDriveUmaVez(){
   if(!accessToken || !dadosFileId){
     setSyncStatus('⚠️ salvo só neste aparelho');
@@ -1822,7 +1850,12 @@ async function salvarNoDriveUmaVez(){
   setSyncStatus('salvando...');
   try{
     await processarFotosParaSalvar();
-    const dados = estadoParaPersistir();
+    let dados = estadoParaPersistir();
+    // Antes de gravar, lê o que o Drive tem agora. Sem isso, um aparelho com a tela
+    // desatualizada reescrevia o arquivo inteiro e trazia de volta uma venda que
+    // tinha sido apagada em outro aparelho (quem salva por último vencia).
+    const mudouPeloDrive = await juntarComDriveAntesDeSalvar(dados);
+    if(mudouPeloDrive) dados = estadoParaPersistir();
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(dados)); }catch(e){}
     await salvarArquivoDrive(dadosFileId, dados);
     marcarSincronizado(dados);
