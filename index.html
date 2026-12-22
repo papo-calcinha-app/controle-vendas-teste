@@ -6340,7 +6340,7 @@ function abrirResumoConsorcio(id){
     + rsBoxH('Números do consórcio',
       rsLnH('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses) + rsLnH('Prêmios sorteados', cx.sorteados+' de '+cx.premiosTotais) + rsLnH('Prêmios entregues', cx.entregues+' de '+cx.sorteados)
       + '<div class="rs-sep"></div>'
-      + rsLnH('Arrecadado', formatMoney(cx.arrecadado)) + rsLnH('Prêmios já sorteados', formatMoney(cx.custoSorteados), 'var(--wine,#8e2a54)')
+      + rsLnH('Arrecadado', formatMoney(cx.arrecadado)) + rsLnH('Custo dos prêmios', formatMoney(cx.custoSorteados), 'var(--wine,#8e2a54)')
       + rsLnH('Caixa', formatMoney(cx.resultado), cx.resultado<0?'var(--danger)':'var(--ok)') + rsLnH('Caixa previsto no fim', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)'), true)
     + '<div class="slabel mt16">Em atraso ('+atrasados.length+')</div>'
     + (atrasados.length ? atrasados.map(x=>'<div class="cliente-row" style="--faixa:var(--danger)"><div><b style="font-weight:500">'+nomeNivel(x.p)+'</b><div class="vc-info">'+x.meses.length+' mês(es): '+x.meses.join(', ')+'</div></div></div>').join('') : '<div class="empty-sm">Ninguém em atraso.</div>')
