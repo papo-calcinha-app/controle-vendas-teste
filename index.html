@@ -446,6 +446,10 @@ label.btn{display:flex}
 
   <div id="screen-lancar" class="screen">
     <h2 class="screen-title">Lançar venda</h2>
+    <div class="tipo-grid" style="grid-template-columns:1fr 1fr;margin-bottom:4px">
+      <button type="button" class="tipo-btn sel" style="flex-direction:row;justify-content:center;gap:8px;font-size:14px">Lingerie</button>
+      <button type="button" class="tipo-btn" style="flex-direction:row;justify-content:center;gap:8px;font-size:14px" onclick="abrirOutroProduto()">Outro produto</button>
+    </div>
     <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
       Nenhum lote aberto. Cadastre um lote em <b>Produtos › Morena Lingerie</b> antes de lançar vendas.
     </div>
@@ -3398,14 +3402,13 @@ function renderRecebi(){
     : '<div class="empty-sm">Nada em aberto para esta cliente.</div>';
 }
 
-// Nova venda: um só ponto de entrada. Pergunta o que foi vendido e abre o
-// formulário certo (lingerie = Lançar; marca = pedido já com a marca escolhida).
-function abrirNovaVenda(){
-  document.getElementById('nv-titulo').textContent = 'O que você vendeu?';
+// Nova venda: abre direto o Lançar venda de lingerie (é o que ela mais faz, várias vezes por dia).
+// Para uma marca (Boticário, Natura...), "Outro produto" no topo pergunta qual.
+function abrirNovaVenda(){ go('lancar'); window.scrollTo(0,0); }
+function abrirOutroProduto(){
+  document.getElementById('nv-titulo').textContent = 'Qual produto?';
   const ultima = localStorage.getItem('cvt_ultima_venda') || '';
-  const temLote = S.lotes.some(l=>l.status==='aberto');
-  const opcoes = [{id:'lingerie', nome:'Lingerie', sub: temLote ? '' : 'abra um lote primeiro'}]
-    .concat(S.marcas.map(m=>({id:m.id, nome:m.nome, sub:''})));
+  const opcoes = S.marcas.map(m=>({id:m.id, nome:m.nome, sub:''}));
   opcoes.sort((a,b)=>(b.id===ultima)-(a.id===ultima));
   document.getElementById('nv-opcoes').innerHTML = opcoes.map((o,i)=>
     `<button class="btn ${i===0&&o.id===ultima?'btn-primary':''} mt8" style="justify-content:space-between" onclick="escolherNovaVenda('${o.id}')"><span>${escapeHtml(o.nome)}</span><span style="font-size:12px;opacity:.75">${o.sub||(o.id===ultima?'última':'')}</span></button>`).join('');
