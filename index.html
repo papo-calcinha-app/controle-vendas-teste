@@ -567,8 +567,8 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div class="screen" id="modal-compra">
       <h2 class="screen-title" id="cp-titulo">Novo pedido à marca</h2>
   
-      <div class="slabel">Marca</div>
-      <select id="cp-marca" class="field-select" onchange="aoMudarMarcaCompra()"></select>
+      <div id="cp-marca-wrap"><div class="slabel">Marca</div>
+      <select id="cp-marca" class="field-select" onchange="aoMudarMarcaCompra()"></select></div>
   
       <div id="cp-consorcio-area" style="display:none !important">
         <div class="slabel" style="margin-top:12px">Para quê é este pedido?</div>
@@ -580,16 +580,10 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <button class="btn btn-primary mt8" onclick="lancarVendaNoPedido()">＋ Lançar venda neste pedido</button>
       </div>
   
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
-        <div>
-          <div class="slabel">Valor do pedido</div>
-          <input type="text" id="cp-total" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);aoDigitarTotalCompra()">
-        </div>
-        <div>
-          <div class="slabel">Data do pedido</div>
-          <input type="date" id="cp-data" class="field-input">
-        </div>
-      </div>
+      <div class="slabel">Valor total</div>
+      <input type="text" id="cp-total" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);aoDigitarTotalCompra()">
+      <div class="slabel">Data</div>
+      <input type="date" id="cp-data" class="field-input">
       <div id="cp-resumo" style="margin-top:8px"></div>
       <input type="text" id="cp-obs" class="field-input mt8" placeholder="Observações (opcional)">
   
@@ -604,19 +598,19 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div class="screen" id="modal-venda">
       <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <h2 class="screen-title" id="vd-titulo"></h2>
-      <div class="vc-info" id="vd-lote" style="margin:-8px 0 8px"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div id="vd-lote" style="margin-top:8px"></div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
         <div>
-          <div class="slabel">Quantidade</div>
-          <input type="number" id="vd-qtd" class="field-input" min="1">
+          <div class="slabel">Peças</div>
+          <input type="number" id="vd-qtd" class="field-input valor-grande" min="1" inputmode="numeric">
         </div>
         <div>
-          <div class="slabel">Data</div>
-          <input type="date" id="vd-data" class="field-input">
+          <div class="slabel">Valor de etiqueta</div>
+          <input type="text" id="vd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
         </div>
       </div>
-      <div class="slabel" style="margin-top:12px">Valor total</div>
-      <input type="text" id="vd-valor" class="field-input" inputmode="numeric" oninput="mascaraValor(this)">
+      <div class="slabel">Data</div>
+      <input type="date" id="vd-data" class="field-input">
       <input type="text" id="vd-obs" class="field-input" style="margin-top:12px" placeholder="Observações">
       <div class="slabel" style="margin-top:16px">Fotos</div>
       <div id="vd-fotos-list"></div>
@@ -786,7 +780,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     </div>
     <div class="info-card" id="fl-detalhe-calculo" style="margin-top:12px"></div>
     <div class="slabel" style="margin-top:12px">Valor a pagar ao fornecedor</div>
-    <input type="text" id="fl-valor-pagar" class="field-input" inputmode="numeric" oninput="mascaraValor(this)">
+    <input type="text" id="fl-valor-pagar" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
     <div class="alert a-warn mt8" id="fl-aviso-receber" style="display:none"></div>
     <div class="slabel" style="margin-top:12px">Observações (opcional)</div>
     <textarea id="fl-obs" class="field-input" rows="2"></textarea>
@@ -841,7 +835,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div class="modal-title">Registrar pagamento</div>
     <input type="hidden" id="pagamento-venda-id">
     <div class="slabel">Valor pago</div>
-    <input type="text" id="pagamento-valor" class="field-input" inputmode="numeric" oninput="mascaraValor(this)">
+    <input type="text" id="pagamento-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
     <div class="slabel" style="margin-top:12px">Data</div>
     <input type="date" id="pagamento-data" class="field-input">
     <div class="slabel" style="margin-top:12px">Forma (opcional)</div>
@@ -2039,6 +2033,11 @@ function renderCompraInfoPedido(){
   const c = p && p.compraId ? compra(p.compraId) : null;
   const mm = marca(document.getElementById('pd-marca').value) || (p ? marca(p.marcaId) : null);
   const mn = mm ? '<b>'+escapeHtml(mm.nome)+'</b> · ' : '';
+  const nm = mm ? mm.nome : '';
+  el.innerHTML = c
+    ? seloHtml(nm, 'Pedido de '+formatDate(c.data).slice(0,5), 'abrirCompraDoPedido()')
+    : (pedidoCompraPreset ? seloHtml(nm, pedidoCompraPreset==='__novo' ? 'novo pedido' : 'Pedido de '+formatDate((compra(pedidoCompraPreset)||{data:''}).data).slice(0,5), '') : '');
+  return;
   el.innerHTML = c
     ? `<div class="info-card" style="font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${mn}Pedido de ${formatDate(c.data).slice(0,5)}</span><button class="btn btn-sm" style="width:auto" onclick="abrirCompraDoPedido()">Ver pedido</button></div>`
     : (pedidoCompraPreset ? `<div class="info-card" style="font-size:13px">${mn}${pedidoCompraPreset==='__novo' ? 'entra em um <b>novo pedido</b> (criado ao salvar)' : 'entra no <b>pedido de '+formatDate((compra(pedidoCompraPreset)||{data:''}).data).slice(0,5)+'</b>'}</div>` : '');
@@ -3089,7 +3088,7 @@ function abrirNovaCompra(marcaId){
   compraEditId = null; compraTotalManual = false;
   document.getElementById('cp-titulo').textContent = 'Novo pedido à marca';
   preencherSelectMarcaCompra(typeof marcaId==='string' ? marcaId : null);
-  document.getElementById('cp-marca').disabled = false;
+  document.getElementById('cp-marca').disabled = false; document.getElementById('cp-marca-wrap').style.display = 'block';
   document.getElementById('cp-data').value = hojeISO();
   document.getElementById('cp-obs').value = '';
   document.getElementById('cp-btn-excluir').style.display = 'none';
@@ -3104,7 +3103,7 @@ function abrirEditarCompra(id){
   compraEditId = id; compraTotalManual = !!c.totalManual;
   document.getElementById('cp-titulo').textContent = (marca(c.marcaId)?marca(c.marcaId).nome+' · ':'')+'Pedido de '+formatDate(c.data).slice(0,5);
   preencherSelectMarcaCompra(c.marcaId);
-  document.getElementById('cp-marca').disabled = true;
+  document.getElementById('cp-marca').disabled = true; document.getElementById('cp-marca-wrap').style.display = 'none';
   document.getElementById('cp-data').value = c.data;
   document.getElementById('cp-obs').value = c.observacoes || '';
   document.getElementById('cp-btn-excluir').style.display = 'block';
@@ -3201,7 +3200,7 @@ function salvarCompra(opts){
   if(manter){
     compraEditId = id;
     document.getElementById('cp-titulo').textContent = 'Pedido à marca';
-    document.getElementById('cp-marca').disabled = true;
+    document.getElementById('cp-marca').disabled = true; document.getElementById('cp-marca-wrap').style.display = 'none';
     document.getElementById('cp-btn-excluir').style.display = 'block';
     renderItensCompra();
     renderContasCompra();
@@ -3672,6 +3671,10 @@ function setTipoVenda(tipo){
   document.getElementById('campo-cliente').style.display = tipo==='venda' ? 'block':'none';
   document.getElementById('campo-beneficiario').style.display = tipo==='presente' ? 'block':'none';
 }
+// Selo de contexto (lote, marca/pedido): UM só modelo para o app inteiro
+function seloHtml(negrito, resto, onclick){
+  return '<span class="event-chip"'+(onclick?' style="cursor:pointer" onclick="'+onclick+'"':'')+'><b>'+escapeHtml(negrito)+'</b>'+(resto?' · '+resto:'')+(onclick?' <svg class="icon" style="width:11px;height:11px;display:inline;vertical-align:-1px;opacity:.6;transform:rotate(180deg)"><use href="#i-chevron"/></svg>':'')+'</span>';
+}
 // Lote ativo no mesmo modelo do "evento ativo" do Reembolso: um selo com o nome; se há mais de um lote aberto, tocar troca.
 function renderChipLote(){
   const el = document.getElementById('lancar-lote-chip'); if(!el) return;
@@ -3679,7 +3682,7 @@ function renderChipLote(){
   const l = lote(document.getElementById('lancar-lote-select').value);
   if(!l){ el.innerHTML=''; return; }
   const troca = abertos.length>1;
-  el.innerHTML = '<span class="event-chip"'+(troca?' style="cursor:pointer" onclick="escolherLoteLancar()" title="Toque para trocar de lote"':'')+'><b>'+escapeHtml(l.nome)+'</b> · '+estoqueRestanteLote(l)+' em estoque'+(troca?' <svg class="icon" style="width:11px;height:11px;display:inline;vertical-align:-1px;opacity:.6;transform:rotate(180deg)"><use href="#i-chevron"/></svg>':'')+'</span>';
+  el.innerHTML = seloHtml(l.nome, estoqueRestanteLote(l)+' em estoque', troca?'escolherLoteLancar()':'');
 }
 function escolherLoteLancar(){
   const atual = document.getElementById('lancar-lote-select').value;
@@ -3844,7 +3847,7 @@ function abrirDetalheVenda(id){
   const l = lote(v.loteId);
   const cli = v.clienteId ? cliente(v.clienteId) : null;
   document.getElementById('vd-titulo').textContent = v.tipo==='venda' ? (cli?cli.nome:'Cliente removido') : (v.tipo==='uso_proprio'?'Uso próprio':'Presente');
-  document.getElementById('vd-lote').textContent = l?l.nome:'';
+  document.getElementById('vd-lote').innerHTML = l ? seloHtml(l.nome, '', '') : '';
   document.getElementById('vd-qtd').value = v.quantidadePecas;
   document.getElementById('vd-data').value = v.data;
   document.getElementById('vd-obs').value = v.observacoes || '';
