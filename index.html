@@ -706,19 +706,21 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <h2 class="screen-title" id="vd-titulo"></h2>
       <div id="vd-lote" style="margin-top:8px"></div>
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
         <div>
           <div class="slabel">Peças</div>
           <input type="number" id="vd-qtd" class="field-input valor-grande" min="1" inputmode="numeric">
         </div>
         <div>
-          <div class="slabel">Valor de etiqueta</div>
+          <div class="slabel">Valor</div>
           <input type="text" id="vd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
         </div>
       </div>
-      <div class="slabel">Data</div>
-      <input type="date" id="vd-data" class="field-input">
-      <input type="text" id="vd-obs" class="field-input" style="margin-top:12px" placeholder="Observações">
+      <div style="position:relative;margin-top:12px">
+        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
+        <input type="date" id="vd-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
+      </div>
+      <input type="text" id="vd-obs" class="field-input mt8" placeholder="Observações (opcional)">
       <div class="slabel" style="margin-top:16px">Fotos</div>
       <div id="vd-fotos-list"></div>
       <div id="vd-link-area"></div>
@@ -732,8 +734,10 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <button class="btn btn-ghost mt8" id="vd-btn-pix" onclick="abrirPix()">Cobrar por Pix</button>
       <div class="slabel" style="margin-top:16px">Pagamentos</div>
       <div id="vd-lista-pagamentos"></div>
-      <button class="btn mt8" onclick="salvarEdicaoVenda()">💾 Salvar alterações</button>
-      <button class="btn mt8" onclick="duplicarVenda()">📄 Duplicar (mais uma igual, hoje)</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+        <button class="btn" onclick="salvarEdicaoVenda()">💾 Salvar</button>
+        <button class="btn" onclick="duplicarVenda()">📄 Duplicar</button>
+      </div>
   </div>
 
   <div class="screen" id="modal-pedido">
