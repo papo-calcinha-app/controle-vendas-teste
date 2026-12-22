@@ -1034,14 +1034,14 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <input type="text" id="pc-mensalidade" class="field-input" inputmode="numeric" placeholder="R$ 100,00" oninput="mascaraValor(this)">
       </div>
       <div>
-        <div class="slabel">Prêmio (em produtos)</div>
+        <div class="slabel">Prêmio</div>
         <input type="text" id="pc-premio" class="field-input" inputmode="numeric" placeholder="R$ 1.000,00" oninput="mascaraValor(this);atualizarCustoPremioInfo()">
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px">
       <div>
-        <div class="slabel">Participantes</div>
+        <div class="slabel">Vagas</div>
         <input type="number" id="pc-vagas" class="field-input" min="1" max="200">
       </div>
       <div>
@@ -1049,19 +1049,23 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <input type="number" id="pc-sorteios" class="field-input" min="1" max="20">
       </div>
       <div>
-        <div class="slabel">Duração (meses)</div>
+        <div class="slabel">Meses</div>
         <input type="number" id="pc-duracao" class="field-input" min="1" max="60">
       </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
       <div>
-        <div class="slabel">Sua margem média %</div>
-        <input type="number" inputmode="decimal" id="pc-margem" class="field-input" placeholder="Ex.: 50" oninput="atualizarCustoPremioInfo()">
+        <div class="slabel">Margem média %</div>
+        <input type="number" inputmode="decimal" id="pc-margem" class="field-input" placeholder="50" oninput="atualizarCustoPremioInfo()">
+      </div>
+      <div>
+        <div class="slabel">1º vencimento</div>
+        <input type="date" id="pc-inicio" class="field-input">
       </div>
     </div>
-    <div id="pc-custo-info" style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.4"></div>
-    <div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4">Quanto você ganha em média sobre o prêmio. É só uma estimativa para o "previsto"; o custo real você informa em cada sorteio.</div>
-
-    <div class="slabel" style="margin-top:12px">Vencimento da 1ª mensalidade</div>
-    <input type="date" id="pc-inicio" class="field-input">
+    <div id="pc-custo-info" style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4"></div>
+    <div style="font-size:11px;color:var(--text2);margin-top:4px;line-height:1.4">Margem: quanto você ganha em média sobre o prêmio. É só uma estimativa para o previsto; o custo real entra em cada sorteio.</div>
 
     <button class="btn btn-primary mt16" onclick="salvarConsorcio()">💾 Salvar</button>
   </div>
@@ -1120,10 +1124,17 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div class="slabel" style="margin-top:12px">Quem foi sorteada</div>
     <select id="sm-part" class="field-select"></select>
 
-    <div class="slabel" style="margin-top:12px">Valor do pedido dela (catálogo)</div>
-    <input type="text" id="sm-pedido" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
-    <div class="slabel" style="margin-top:8px">Valor do meu pedido ao fornecedor</div>
-    <input type="text" id="sm-custo" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <div>
+        <div class="slabel">Pedido dela</div>
+        <input type="text" id="sm-pedido" class="field-input" inputmode="numeric" placeholder="catálogo" oninput="mascaraValor(this)">
+      </div>
+      <div>
+        <div class="slabel">Meu pedido</div>
+        <input type="text" id="sm-custo" class="field-input" inputmode="numeric" placeholder="fornecedor" oninput="mascaraValor(this)">
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4">Pedido dela: valor de catálogo do que ela escolheu. Meu pedido: quanto você pagou ao fornecedor (é o custo real).</div>
     <input type="text" id="sm-desc" class="field-input mt8" placeholder="O que ela pediu? (opcional)">
 
     <div class="slabel" style="margin-top:12px">Já recebeu o prêmio?</div>
@@ -5195,10 +5206,16 @@ function renderConsorcioDetalhe(){
         <div style="padding:2px 12px 12px;border-top:1px solid var(--border)">
           <div style="font-size:12px;color:var(--text2);margin:8px 0 0">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?' · entregue em '+formatDate(s.dataEntrega):''}</div>
           <input type="text" class="field-input mt8" placeholder="O que foi pedido/entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
-          <div class="slabel" style="margin-top:10px">Valor do pedido dela (catálogo)</div>
-          <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','pedidoCents', this)">
-          <div class="slabel" style="margin-top:8px">Valor do meu pedido ao fornecedor</div>
-          <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" value="${s.custoMarcaCents?formatMoney(s.custoMarcaCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','custoMarcaCents', this)">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+            <div>
+              <div class="slabel">Pedido dela</div>
+              <input type="text" class="field-input" inputmode="numeric" placeholder="catálogo" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','pedidoCents', this)">
+            </div>
+            <div>
+              <div class="slabel">Meu pedido</div>
+              <input type="text" class="field-input" inputmode="numeric" placeholder="fornecedor" value="${s.custoMarcaCents?formatMoney(s.custoMarcaCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','custoMarcaCents', this)">
+            </div>
+          </div>
           <div style="font-size:11px;color:var(--text2);margin-top:4px">custo para você ${formatMoney(custoSorteio(c,s))}${s.custoMarcaCents>0||(s.pedidoCents>0&&c.margemPercentual>0)?'':' (estimado pelo prêmio)'}</div>
           ${s.pedidoCents>c.premioCents ? '<div style="font-size:12px;color:var(--warn);margin-top:4px;font-weight:600">Passou '+formatMoney(s.pedidoCents-c.premioCents)+' do prêmio de '+formatMoney(c.premioCents)+' (você absorve)</div>' : ''}
           <div style="display:flex;gap:8px;margin-top:8px">
