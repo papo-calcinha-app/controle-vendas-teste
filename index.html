@@ -261,6 +261,9 @@ label.btn{display:flex}
 .modal-close{color:var(--text2)}
 .tipo-btn{background:var(--bg2);border-color:transparent}
 
+/* Selo do lote ativo: mesmo modelo do evento ativo do Reembolso */
+.event-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;background:var(--bg2);border-radius:20px;font-size:12.5px;color:var(--text2);max-width:100%}
+.event-chip b{color:var(--text);font-weight:600}
 /* ===== PADRÃO ÚNICO DE MEDIDAS (as do Lançar do Reembolso) — vale para TODAS as telas, páginas e janelas ===== */
 .screen-title,.modal-title{font-size:19px!important;font-weight:700;letter-spacing:-.2px;line-height:1.25;margin-bottom:16px}
 #cs-titulo{margin-bottom:0}
@@ -449,8 +452,8 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       Nenhum lote aberto. Cadastre um lote em <b>Produtos › Morena Lingerie</b> antes de lançar vendas.
     </div>
     <div id="lancar-form">
-      <div class="slabel">Lote ativo</div>
-      <select id="lancar-lote-select" class="field-select"></select>
+      <div id="lancar-lote-chip" style="margin-top:8px"></div>
+      <select id="lancar-lote-select" style="display:none"></select>
 
       <div class="slabel">Tipo</div>
       <div class="tipo-grid" id="lancar-tipos">
@@ -3669,6 +3672,26 @@ function setTipoVenda(tipo){
   document.getElementById('campo-cliente').style.display = tipo==='venda' ? 'block':'none';
   document.getElementById('campo-beneficiario').style.display = tipo==='presente' ? 'block':'none';
 }
+// Lote ativo no mesmo modelo do "evento ativo" do Reembolso: um selo com o nome; se há mais de um lote aberto, tocar troca.
+function renderChipLote(){
+  const el = document.getElementById('lancar-lote-chip'); if(!el) return;
+  const abertos = S.lotes.filter(l=>l.status==='aberto');
+  const l = lote(document.getElementById('lancar-lote-select').value);
+  if(!l){ el.innerHTML=''; return; }
+  const troca = abertos.length>1;
+  el.innerHTML = '<span class="event-chip"'+(troca?' style="cursor:pointer" onclick="escolherLoteLancar()" title="Toque para trocar de lote"':'')+'><b>'+escapeHtml(l.nome)+'</b> · '+estoqueRestanteLote(l)+' em estoque'+(troca?' <svg class="icon" style="width:11px;height:11px;display:inline;vertical-align:-1px;opacity:.6;transform:rotate(180deg)"><use href="#i-chevron"/></svg>':'')+'</span>';
+}
+function escolherLoteLancar(){
+  const atual = document.getElementById('lancar-lote-select').value;
+  document.getElementById('nv-titulo').textContent = 'Qual lote?';
+  document.getElementById('nv-opcoes').innerHTML = S.lotes.filter(l=>l.status==='aberto').map(l=>'<button class="btn '+(l.id===atual?'btn-primary ':'')+'mt8" style="justify-content:space-between" onclick="trocarLoteLancar(\''+l.id+'\')"><span>'+escapeHtml(l.nome)+'</span><span style="font-size:12px;opacity:.75">'+estoqueRestanteLote(l)+' em estoque</span></button>').join('');
+  openModal('modal-nova-venda');
+}
+function trocarLoteLancar(id){
+  document.getElementById('lancar-lote-select').value = id;
+  closeModal('modal-nova-venda');
+  renderChipLote();
+}
 function renderLancar(){
   const abertos = S.lotes.filter(l=>l.status==='aberto');
   const sel = document.getElementById('lancar-lote-select');
@@ -3677,6 +3700,7 @@ function renderLancar(){
     ? abertos.map(l=>`<option value="${l.id}">${escapeHtml(l.nome)} </option>`).join('')
     : `<option value="">Nenhum lote aberto</option>`;
   if(abertos.some(l=>l.id===anterior)) sel.value = anterior;
+  renderChipLote();
 
   const selCli = document.getElementById('lancar-cliente-select');
   const cliAnterior = selCli.value;
@@ -4025,6 +4049,7 @@ function lancarVendaNoLote(){
   closeModal('modal-lote-detalhe', {silent:true});
   go('lancar');
   const s = document.getElementById('lancar-lote-select'); if(s) s.value = id;
+  renderChipLote();
 }
 function editarLoteAtual(){ preencherFormLote(lote(loteDetalheId)); closeModal('modal-lote-detalhe', {silent:true}); openModal('modal-lote'); }
 function excluirLoteAtual(){
