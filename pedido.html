@@ -60,7 +60,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   </div>
 
   <h2>Fotos das etiquetas</h2>
-  <div class="aviso" style="margin-top:0">Tire foto da etiqueta de cada peça. Toque em Câmera quantas vezes precisar, ou escolha várias da Galeria.</div>
+  <div class="aviso" style="margin-top:0">Uma foto da etiqueta de cada peça (cada pacote tem a sua). Toque em Câmera quantas vezes precisar, ou escolha várias da Galeria.</div>
   <div class="dois">
     <button type="button" class="drop" id="b-cam"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-1.6A1.5 1.5 0 0 1 9.8 4.6h4.4a1.5 1.5 0 0 1 1.3.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Câmera</button>
     <button type="button" class="drop" id="b-gal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4.5 3 3 2-2L19 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Galeria</button>
@@ -113,7 +113,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     this.value = s;
   });
   // Fotos: cada uma é reduzida (lado maior 1600px, JPEG) para não pesar no WhatsApp.
-  var fotos = [];
+  var fotos = [], preparando = 0;
   function reduzir(file){
     return new Promise(function(ok, falha){
       var url = URL.createObjectURL(file), img = new Image();
@@ -141,14 +141,28 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
       b.addEventListener('click', function(){ URL.revokeObjectURL(f.url); fotos.splice(i,1); mostrarFotos(); });
       d.appendChild(im); d.appendChild(b); t.appendChild(d);
     });
-    $('fotos').textContent = fotos.length ? (fotos.length + (fotos.length===1?' foto':' fotos')) : '';
+    contarFotos();
+  }
+  function contarFotos(){
+    var q = parseInt($('pecas').value||'0',10), n = fotos.length, el = $('fotos');
+    if(preparando>0){ el.textContent = 'Preparando ' + preparando + (preparando===1?' foto…':' fotos…'); el.style.color = ''; el.style.fontWeight = '400'; return; }
+    if(q>0){
+      el.textContent = n + ' de ' + q + (q===1?' foto':' fotos') + (n===q ? ' ✓' : (n<q ? ' · faltam '+(q-n) : ' · tem '+(n-q)+' a mais'));
+      el.style.color = n===q ? 'var(--ok)' : 'var(--text2)';
+      el.style.fontWeight = n===q ? '600' : '400';
+    } else {
+      el.textContent = n ? n + (n===1?' foto':' fotos') : '';
+      el.style.color = ''; el.style.fontWeight = '';
+    }
   }
   function adicionar(input){
     var lista = [].slice.call(input.files); input.value = '';
+    preparando += lista.length; contarFotos();
     lista.reduce(function(p, file){
-      return p.then(function(){ return reduzir(file).then(function(f){ fotos.push({file:f, url:URL.createObjectURL(f)}); }); }).catch(function(){ $('erro').textContent = 'Não consegui carregar uma das fotos.'; });
-    }, Promise.resolve()).then(mostrarFotos);
+      return p.then(function(){ return reduzir(file).then(function(f){ fotos.push({file:f, url:URL.createObjectURL(f)}); }); }).catch(function(){ $('erro').textContent = 'Não consegui carregar uma das fotos.'; }).then(function(){ preparando--; mostrarFotos(); });
+    }, Promise.resolve());
   }
+  $('pecas').addEventListener('input', contarFotos);
   $('b-cam').addEventListener('click', function(){ $('arq-cam').click(); });
   $('b-gal').addEventListener('click', function(){ $('arq-gal').click(); });
   $('arq-cam').addEventListener('change', function(){ adicionar(this); });
@@ -185,7 +199,9 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
     if(digitos.length<10){ erro.textContent = 'Escreva o seu WhatsApp com DDD.'; $('tel').focus(); return; }
     if(cents<=0){ erro.textContent = 'Preencha o valor total do pedido.'; v.focus(); return; }
     if(pecas<=0){ erro.textContent = 'Preencha quantas peças você pediu.'; $('pecas').focus(); return; }
-    if(!arquivos.length){ erro.textContent = 'Tire as fotos das etiquetas das peças.'; return; }
+    if(preparando>0){ erro.textContent = 'Aguarde um instante: as fotos ainda estão sendo preparadas.'; return; }
+    if(arquivos.length < pecas){ erro.textContent = 'Você pediu ' + pecas + (pecas===1?' peça':' peças') + ': tire a foto da etiqueta de cada uma. Faltam ' + (pecas-arquivos.length) + '.'; return; }
+    if(arquivos.length > pecas){ erro.textContent = 'Você pediu ' + pecas + (pecas===1?' peça':' peças') + ' mas tem ' + arquivos.length + ' fotos. Tire as que sobraram (✕) ou corrija as peças.'; return; }
 
     var texto = montarTexto(nome, tel, cents, pecas);
     ultimoTexto = texto;
