@@ -2461,6 +2461,14 @@ var qrcode = function() {
     this.value = s;
   });
 
+  // Lembra o nome e o WhatsApp só neste aparelho, para o próximo pedido já abrir preenchido.
+  function lembrarCliente(nome, tel){ try{ localStorage.setItem('pedido_cliente', JSON.stringify({n:nome, t:tel})); }catch(e){} }
+  try{
+    var salvo = JSON.parse(localStorage.getItem('pedido_cliente')||'null');
+    if(salvo && salvo.n) $('nome').value = salvo.n;
+    if(salvo && salvo.t){ $('tel').value = salvo.t; $('tel').dispatchEvent(new Event('input')); }
+  }catch(e){}
+
   // ── Peças: cada linha tem a foto da etiqueta e o valor. O total é a soma das linhas.
   var pecas = [], leituraFila = Promise.resolve(), ocr = null, debug = params.get('debug')==='1';
   function dbg(p, t){ if(!debug) return; var d = p.el.querySelector('.dbg'); if(!d){ d = document.createElement('div'); d.className = 'dbg'; d.style.cssText = 'font-size:11px;color:var(--text2);word-break:break-all;margin-top:4px'; p.el.querySelector('.pc').appendChild(d); } d.textContent += t + ' | '; }
@@ -2618,6 +2626,7 @@ var qrcode = function() {
         return fetch(urlCaixa, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ pedidoId:pedidoId, nome:nome, telefone:digitos, pecas:valores.length, valorCents:cents, itens:valores, fotos:fs }) });
       }).then(function(r){ return r.json(); }).then(function(j){
         if(!j || !j.ok) throw new Error('recusado');
+        lembrarCliente(nome, tel);
         var comPix = !!(pixCfg && cents>0);
         concluir(comPix
           ? 'Pronto! Ela já recebeu o seu pedido e as fotos. Se for pagar à vista, use o Pix abaixo. Depois, toque em "Falar com ela no WhatsApp" para avisar.'
