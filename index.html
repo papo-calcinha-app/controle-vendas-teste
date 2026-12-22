@@ -6330,6 +6330,7 @@ function abrirResumoConsorcio(id){
   const ativos = c.participantes.filter(p=>!p.desistiu).length;
   const atrasados = c.participantes.map(p=>({p, meses:mesesEmAtraso(c,p.id)})).filter(x=>x.meses.length);
   const sorteios = sorteiosDoConsorcio(c).slice().sort((a,b)=>a.mes-b.mes||a.criadoEm-b.criadoEm);
+  const atrasadosIds = new Set(atrasados.map(x=>x.p.id));
   const ordemSorteio = pid => { const i = sorteios.findIndex(s=>s.participanteId===pid); return i<0 ? 1e6 : i; };
   const partsOrdenados = c.participantes.slice().sort((a,b)=>ordemSorteio(a.id)-ordemSorteio(b.id) || String(nomeDe(a.id)).localeCompare(String(nomeDe(b.id)),'pt-BR'));
   document.getElementById('rl-titulo').textContent = c.nome;
@@ -6343,13 +6344,11 @@ function abrirResumoConsorcio(id){
       + '<div class="rs-sep"></div>'
       + rsLnH('Arrecadado', formatMoney(cx.arrecadado)) + rsLnH('Custo dos prêmios', formatMoney(cx.custoSorteados), 'var(--wine,#8e2a54)')
       + rsLnH('Caixa', formatMoney(cx.resultado), cx.resultado<0?'var(--danger)':'var(--ok)') + rsLnH('Caixa previsto no fim', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)'), true)
-    + (atrasados.length ? '<div class="slabel mt16">Em atraso ('+atrasados.length+')</div>' + atrasados.map(x=>'<div class="cliente-row" style="--faixa:var(--danger)"><div><b style="font-weight:500">'+nomeNivel(x.p)+'</b><div class="vc-info">'+x.meses.length+' mês(es): '+x.meses.join(', ')+'</div></div></div>').join('') : '')
     + '<div class="slabel mt16">Participantes ('+c.participantes.length+')</div>'
-    + '<div class="vc-info" style="margin:-2px 4px 8px">🏆 verde: prêmio entregue · amarelo: a entregar · cinza: ainda não sorteado</div>'
     + partsOrdenados.map(p=>{ const s=sorteios.find(x=>x.participanteId===p.id);
-        return '<div class="cliente-row" style="--faixa:'+(s?(s.entregue?'var(--ok)':'var(--warn)'):'var(--border2)')+'"><div><b style="font-weight:500">'+(s?'🏆 ':'')+nomeDe(p.id)+'</b>'+(s?'<div class="vc-info">Sorteada no mês '+s.mes+' · '+(s.entregue?'prêmio entregue':'prêmio a entregar')+'</div>':(p.desistiu?'<div class="vc-info">Desistiu</div>':''))+'</div></div>'; }).join('');
+        const atr = atrasadosIds.has(p.id);
+        return '<div class="cliente-row" style="--faixa:'+(s?(s.entregue?'var(--ok)':'var(--warn)'):'var(--border2)')+';display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-weight:500">'+nomeDe(p.id)+'</b>'+(atr?' <span class="badge badge-pendente" style="font-size:10.5px">em atraso</span>':'')+(s?'<div class="vc-info">Sorteada no mês '+s.mes+' · '+(s.entregue?'prêmio entregue':'prêmio a entregar')+'</div>':(p.desistiu?'<div class="vc-info">Desistiu</div>':''))+'</div>'+(s?'<span style="font-size:18px">🏆</span>':'')+'</div>'; }).join('');
   openModal('modal-resumo-lote');
-  function nomeNivel(p){ return nomeDe(p.id); }
 }
 function cardCompraResumo(c){
   const m = marca(c.marcaId); if(!m) return '';
