@@ -240,7 +240,6 @@ label.btn{display:flex}
 .ciclo-val b{font-size:17px;font-weight:700}
 .ciclo-meta{font-size:13px}
 .ciclo-det{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px}
-.ciclo .badge{border-radius:8px;text-transform:uppercase;letter-spacing:.05em;font-size:11px;padding:4px 10px}
 .ciclo-val b{font-size:19px}
 .ciclo-val small{font-size:11.5px}
 .info-card,.stat-card,.grade,.total-bar{background:var(--bg2)}
@@ -3479,17 +3478,12 @@ function dadosCompra(c){
   };
 }
 function cardConsorcio(c){
-  const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
-  return cartaoRe({
-    onclick: `abrirDetalheConsorcio('${c.id}')`,
-    faixa: atr ? 'var(--danger)' : (c.encerrado ? 'var(--border2)' : 'var(--ok)'),
-    titulo: escapeHtml(c.nome),
-    tag: c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>',
-    meta: 'Mês '+mesAtualConsorcio(c)+' de '+c.duracaoMeses,
-    valor: formatMoney(cx.resultado), valorCor: 'var(--ok)', legenda: 'caixa',
-    grade: linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados'),
-    acoes: acoesCard('consorcio', c.id, {enc:!!c.encerrado})
-  });
+    const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
+    return `<div class="ciclo" style="--faixa:${atr?'var(--danger)':(c.encerrado?'var(--border2)':'var(--ok)')}" onclick="abrirDetalheConsorcio('${c.id}')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
+      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Caixa', formatMoney(cx.resultado),'var(--ok)')}
+      ${acoesCard('consorcio', c.id, {enc:!!c.encerrado})}
+    </div>`;
 }
 // Linha de ações do cartão (igual ao app de reembolso): ação principal com texto à esquerda, ícones à direita
 function acoesCard(tipo, id, opts){
@@ -3532,50 +3526,29 @@ function acaoCliente(id, a){
   else { recebiCliente = id; renderRecebi(); openModal('modal-recebi'); }
 }
 // Cartões de ciclo: o mesmo desenho para aberto e encerrado
-// Cartão no desenho do Reembolso: título e valor principal lado a lado, selo e data embaixo do título, números de apoio em grade, ações no rodapé
-function cartaoRe(o){
-  return '<div class="ciclo" style="--faixa:'+o.faixa+'" onclick="'+o.onclick+'">'
-    + '<div class="ciclo-top"><div style="min-width:0"><div class="ciclo-tit">'+o.titulo+'</div>'
-    + (o.tag?'<div style="margin-top:8px">'+o.tag+'</div>':'')
-    + (o.meta?'<div class="ciclo-sub" style="margin-top:6px;'+(o.metaCor?'color:'+o.metaCor:'')+'">'+o.meta+'</div>':'')
-    + '</div><div class="ciclo-val"><b'+(o.valorCor?' style="color:'+o.valorCor+'"':'')+'>'+o.valor+'</b><small>'+o.legenda+'</small></div></div>'
-    + (o.grade?'<div class="ciclo-det">'+o.grade+'</div>':'')
-    + o.acoes + '</div>';
-}
-function gradeApoio(d, enc){
-  return linhaCard('Vendido', formatMoney(d.vendido)) + linhaCard('Recebido', formatMoney(d.recebido))
-    + (enc ? linhaCard('Pago', formatMoney(d.pago)) + linhaCard('Meu lucro', formatMoney(d.lucro),'var(--ok)')
-           : linhaCard('A pagar', formatMoney(d.aPagar)) + linhaCard('Lucro previsto', formatMoney(d.lucro),'var(--ok)'));
-}
+const faixaRe = (aReceber, enc)=> aReceber>0 ? (enc?'var(--danger)':'var(--warn)') : (enc?'var(--border2)':'var(--ok)');
 function cardLote(l, curto){
   const enc = l.status==='fechado';
   const d = dadosLingerie([l]);
   const dev = !enc && l.dataDevolucao ? diasAte(l.dataDevolucao) : null;
   const devTxt = dev===null ? '' : dev<0 ? `Devolução venceu há ${-dev} dia(s)` : dev===0 ? 'Devolução hoje' : `Devolução em ${dev} dia(s)`;
-  return cartaoRe({
-    onclick: curto?`abrirDetalheLote('${l.id}')`:`go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)`,
-    faixa: d.aReceber>0 ? (enc?'var(--danger)':'var(--warn)') : (enc?'var(--border2)':'var(--ok)'),
-    titulo: (curto?'':'Morena Lingerie · ')+escapeHtml(l.nome),
-    tag: enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span>`,
-    meta: devTxt, metaCor: dev!==null&&dev<=7 ? 'var(--warn)' : '',
-    valor: formatMoney(d.aReceber), valorCor: d.aReceber>0 ? (enc?'var(--danger)':'var(--warn)') : '', legenda: 'a receber',
-    grade: gradeApoio(d, enc), acoes: acoesCard('lote', l.id, {enc})
-  });
+  return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="${curto?`abrirDetalheLote('${l.id}')`:`go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)`}">
+      <div class="vc-top"><span class="vc-nome">${curto?'':'Morena Lingerie · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">restam ${estoqueRestanteLote(l)}</span>`}</div>
+      ${linhasProduto(d, enc)}
+      ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
+      ${acoesCard('lote', l.id, {enc})}
+    </div>`;
 }
 function cardCompra(c, curto){
   const m = marca(c.marcaId); if(!m) return '';
   const enc = c.status==='finalizado';
   const d = dadosCompra(c);
   const aEntregar = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
-  return cartaoRe({
-    onclick: `abrirEditarCompra('${c.id}')`,
-    faixa: d.aReceber>0 ? (enc?'var(--danger)':'var(--warn)') : (enc?'var(--border2)':'var(--ok)'),
-    titulo: (curto?'':escapeHtml(m.nome)+' · ')+'Pedido de '+formatDate(c.data).slice(0,5),
-    tag: enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:''),
-    meta: '',
-    valor: formatMoney(d.aReceber), valorCor: d.aReceber>0 ? (enc?'var(--danger)':'var(--warn)') : '', legenda: 'a receber',
-    grade: gradeApoio(d, enc), acoes: acoesCard('compra', c.id, {enc})
-  });
+  return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="abrirEditarCompra('${c.id}')">
+      <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(m.nome)+' · '}Pedido de ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
+      ${linhasProduto(d, enc)}
+      ${acoesCard('compra', c.id, {enc})}
+    </div>`;
 }
 // ---- Resumo: um cartão por lote, por marca e por consórcio; encerrados arquivados ----
 let resumoAno = null;
