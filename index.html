@@ -7014,7 +7014,7 @@ function renderVendasDoLote(){
   const pend = v=>{ const s=statusPagamentoVenda(v); return s==='pendente'||s==='parcial'; };
   const n = {todas:todas.length, pendentes:todas.filter(pend).length, pagas:todas.filter(v=>statusPagamentoVenda(v)==='pago').length};
   const chip = (id,t)=>`<button class="${ldFiltro===id?'active':''}" onclick="setFiltroVendasLote('${id}')">${t} ${n[id]}</button>`;
-  document.getElementById('ld-vendas-filtro').innerHTML = todas.length ? chip('todas','Todas')+chip('pendentes','Falta receber')+chip('pagas','Pagas') : '';
+  document.getElementById('ld-vendas-filtro').innerHTML = todas.length ? chip('todas','Todos')+chip('pendentes','Falta receber')+chip('pagas','Pagas') : '';
   const lista = todas.filter(v=> ldFiltro==='pendentes' ? pend(v) : ldFiltro==='pagas' ? statusPagamentoVenda(v)==='pago' : true);
   document.getElementById('ld-vendas').innerHTML = lista.length ? lista.map(v=>vendaCardHtml(v,'lote')).join('') : '<div class="empty-sm">'+(todas.length?'Nenhuma venda neste filtro.':'Nenhuma venda neste lote ainda.')+'</div>';
 }
@@ -7261,7 +7261,7 @@ function renderClientes(){
   if(!n[filtroClientes]) filtroClientes = 'todas';
   const chip = (id,rotulo)=>`<button class="${filtroClientes===id?'active':''}" onclick="setFiltroClientes('${id}')">${rotulo} ${n[id]}</button>`;
   document.getElementById('aviso-clientes').innerHTML = S.clientes.length
-    ? `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todas')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.semtel?chip('semtel','Sem fone'):''}</div>`
+    ? `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todos')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.semtel?chip('semtel','Sem fone'):''}</div>`
     : '';
   const campoBusca = document.getElementById('busca-clientes');
   campoBusca.style.display = S.clientes.length ? 'block' : 'none';
