@@ -462,10 +462,10 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 
   <div id="screen-compras" class="screen">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
-      <h2 class="screen-title" style="margin-bottom:0">Pedidos às marcas</h2>
+      <h2 class="screen-title" style="margin-bottom:0">Pedidos aos fornecedores</h2>
       <button class="btn btn-primary" onclick="abrirNovaCompra()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
-    <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.4">Junte vários pedidos de clientes da mesma marca em um único pedido e defina como você paga.</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.4">Junte vários pedidos de clientes do mesmo fornecedor em um único pedido e defina como você paga.</div>
     <div id="lista-compras"></div>
   </div>
 
@@ -520,7 +520,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <button class="btn btn-primary" onclick="abrirNovoProduto()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo produto</button>
       </div>
       <div id="marcas-cards"></div>
-      <div class="slabel" style="margin-top:20px">Contas a pagar às marcas</div>
+      <div class="slabel" style="margin-top:20px">Contas a pagar aos fornecedores</div>
       <div id="marcas-apoio"></div>
     </div>
     <div id="marcas-detalhe" style="display:none">
@@ -666,9 +666,9 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   </div>
 
   <div class="screen" id="modal-compra">
-      <h2 class="screen-title" id="cp-titulo">Novo pedido à marca</h2>
+      <h2 class="screen-title" id="cp-titulo">Novo pedido ao fornecedor</h2>
   
-      <div id="cp-marca-wrap"><div class="slabel">Marca</div>
+      <div id="cp-marca-wrap"><div class="slabel">Fornecedor</div>
       <select id="cp-marca" class="field-select" onchange="aoMudarMarcaCompra()"></select></div>
   
       <div id="cp-consorcio-area" style="display:none !important">
@@ -688,9 +688,9 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <div id="cp-resumo" style="margin-top:8px"></div>
       <input type="text" id="cp-obs" class="field-input mt8" placeholder="Observações (opcional)">
   
-      <div class="slabel" style="margin-top:20px">Pagamento à marca</div>
+      <div class="slabel" style="margin-top:20px">Pagamento ao fornecedor</div>
       <div id="cp-lista-contas"></div>
-      <button class="btn mt8" onclick="abrirPlanoPagamento()">💳 Definir como pago à marca</button>
+      <button class="btn mt8" onclick="abrirPlanoPagamento()">💳 Definir como pago ao fornecedor</button>
   
       <button class="btn btn-primary mt16" onclick="salvarCompra()">💾 Salvar</button>
       <span id="cp-btn-excluir" style="display:none"></span><span id="cp-btn-finalizar" style="display:none"></span>
@@ -739,7 +739,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <select id="pd-cliente" class="field-select" data-busca="pedido" style="flex:1"></select>
       </div>
   
-      <div id="pd-marca-wrap"><div class="slabel" style="margin-top:12px">Marca</div>
+      <div id="pd-marca-wrap"><div class="slabel" style="margin-top:12px">Fornecedor</div>
       <select id="pd-marca" class="field-select" onchange="aoMudarMarcaPedido()"></select></div>
   
       <label style="display:none"><input type="checkbox" id="pd-brinde"></label>
@@ -985,7 +985,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 <div class="modal-overlay" id="modal-plano">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-plano')" aria-label="Fechar">✕</button>
-    <div class="modal-title">Como você paga a marca</div>
+    <div class="modal-title">Como você paga o fornecedor</div>
     <div id="pl-resumo" style="font-size:13px;color:var(--text2);margin-bottom:12px"></div>
 
     <div class="slabel">Forma de pagamento</div>
@@ -1024,7 +1024,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-consorcio')" aria-label="Fechar">✕</button>
     <div class="modal-title" id="pc-titulo">Novo consórcio</div>
-    <div class="slabel">Marca</div>
+    <div class="slabel">Fornecedor</div>
     <select id="pc-marca" class="field-select" onchange="aoMudarMarcaConsorcio()"></select>
     <input type="text" id="pc-nome" class="field-input mt8" placeholder="Nome (Ex: Consórcio Epulari)">
 
@@ -1120,7 +1120,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 
     <div class="slabel" style="margin-top:12px">Valor do pedido dela (catálogo)</div>
     <input type="text" id="sm-pedido" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
-    <div class="slabel" style="margin-top:8px">Valor do meu pedido à marca</div>
+    <div class="slabel" style="margin-top:8px">Valor do meu pedido ao fornecedor</div>
     <input type="text" id="sm-custo" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
     <input type="text" id="sm-desc" class="field-input mt8" placeholder="O que ela pediu? (opcional)">
 
@@ -1179,8 +1179,8 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 <div class="modal-overlay" id="modal-marca">
   <div class="modal">
     <button class="modal-close" onclick="cancelarMarca()" aria-label="Fechar">✕</button>
-    <div class="modal-title">Nova marca</div>
-    <input type="text" id="marca-nome" class="field-input" placeholder="Nome da marca">
+    <div class="modal-title">Novo fornecedor</div>
+    <input type="text" id="marca-nome" class="field-input" placeholder="Nome do fornecedor">
     <button class="btn btn-primary mt16" onclick="salvarMarca()">💾 Salvar</button>
   </div>
 </div>
@@ -3990,7 +3990,7 @@ function normalizarEstado(){
   if(!Array.isArray(S.contas)) S.contas=[];
   if(!Array.isArray(S.compras)) S.compras=[];
   // Migração: parcelas antigas eram ligadas direto ao pedido de uma cliente;
-  // agora pertencem a um pedido à marca (compra).
+  // agora pertencem a um pedido ao fornecedor (compra).
   S.contas.forEach(c=>{
     if(c.compraId || !c.pedidoId) return;
     const ped = S.pedidos.find(p=>p.id===c.pedidoId);
@@ -4510,8 +4510,8 @@ function pedidoCardHtml(p, semAcoes, ctx){
   const badge = status==='pago' ? '<span class="badge badge-pago">Pago</span>'
     : status==='parcial' ? '<span class="badge badge-parcial">Parcial</span>'
     : '<span class="badge badge-pendente">Pendente</span>';
-  const chip = p.status==='entregue' ? '' : (p.brinde ? '<span style="color:var(--ok)">🎁 ganho da marca</span>' : p.compraId ? (ctx==='vendas' && compra(p.compraId) ? '<span class="vz vz-n">'+escapeHtml('Pedido de '+formatDate(compra(p.compraId).data).slice(0,5))+'</span>' : '') : '<span style="color:var(--warn)">sem pedido</span>');
-  // faixa: verde = tudo resolvido; laranja = falta pedir à marca ou cobrar; azul = aguardando entrega
+  const chip = p.status==='entregue' ? '' : (p.brinde ? '<span style="color:var(--ok)">🎁 ganho do fornecedor</span>' : p.compraId ? (ctx==='vendas' && compra(p.compraId) ? '<span class="vz vz-n">'+escapeHtml('Pedido de '+formatDate(compra(p.compraId).data).slice(0,5))+'</span>' : '') : '<span style="color:var(--warn)">sem pedido</span>');
+  // faixa: verde = tudo resolvido; laranja = falta pedir ao fornecedor ou cobrar; azul = aguardando entrega
   const faixa = (p.status==='entregue' && saldo<=0) ? 'st-ok'
     : (p.status==='entregue') ? 'st-warn'
     : (p.compraId||p.brinde) ? 'st-info' : 'st-warn';
@@ -4608,7 +4608,7 @@ function preencherSelectsPedido(clienteId, marcaId){
   selCli.innerHTML = '<option value="">Escolha a cliente</option>' + S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
   if(clienteId) selCli.value = clienteId;
   const selMarca = document.getElementById('pd-marca');
-  selMarca.innerHTML = S.marcas.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('') + '<option value="__nova">＋ Outra marca...</option>';
+  selMarca.innerHTML = S.marcas.map(m=>`<option value="${m.id}">${escapeHtml(m.nome)}</option>`).join('') + '<option value="__nova">＋ Outro fornecedor...</option>';
   if(marcaId && marca(marcaId)) selMarca.value = marcaId;
   marcaAnteriorId = selMarca.value;
 }
@@ -4728,14 +4728,14 @@ function aoMudarMarcaPedido(){
 }
 function salvarMarca(){
   const nome = document.getElementById('marca-nome').value.trim();
-  if(!nome){ toast('Informe o nome da marca'); return; }
+  if(!nome){ toast('Informe o nome do fornecedor'); return; }
   const existente = S.marcas.find(m=>m.nome.toLowerCase()===nome.toLowerCase());
   const m = existente || { id:uid(), nome };
   if(!existente) S.marcas.push(m);
   salvar();
   closeModal('modal-marca');
   const sel = document.getElementById('pd-marca');
-  sel.innerHTML = S.marcas.map(x=>`<option value="${x.id}">${escapeHtml(x.nome)}</option>`).join('') + '<option value="__nova">＋ Outra marca...</option>';
+  sel.innerHTML = S.marcas.map(x=>`<option value="${x.id}">${escapeHtml(x.nome)}</option>`).join('') + '<option value="__nova">＋ Outro fornecedor...</option>';
   sel.value = m.id;
   aoMudarMarcaPedido();
 }
@@ -4749,7 +4749,7 @@ function abrirNovoProduto(){
   document.getElementById('prod-margem').value = '';
   document.getElementById('prod-btn-excluir').style.display = 'none';
   // Só pergunta o tipo se há um produto de lotes ou de consórcio excluído que dá para criar de novo.
-  const opcoes = ['<option value="marca">Marca (você cria pedidos dentro)</option>'];
+  const opcoes = ['<option value="marca">Fornecedor (você cria pedidos dentro)</option>'];
   if(S.produtosFixos.lingerie.oculto) opcoes.push('<option value="lingerie">Lingerie (você cria lotes dentro)</option>');
   if(S.produtosFixos.consorcio.oculto) opcoes.push('<option value="consorcio">Consórcio</option>');
   document.getElementById('prod-tipo').innerHTML = opcoes.join('');
@@ -4874,7 +4874,7 @@ function salvarPedido(){
   const clienteId = document.getElementById('pd-cliente').value;
   if(!clienteId){ toast('Escolha a cliente na lista ou digite o nome para cadastrar'); return; }
   const marcaId = document.getElementById('pd-marca').value;
-  if(!marcaId || marcaId==='__nova'){ toast('Selecione a marca'); return; }
+  if(!marcaId || marcaId==='__nova'){ toast('Selecione o fornecedor'); return; }
   const valorVendaCents = getCents('pd-valor');
   if(!valorVendaCents){ toast('Informe o valor total'); return; }
   const margem = parseFloat(document.getElementById('pd-margem').value);
@@ -4961,7 +4961,7 @@ function custoPremioCents(c){ return Math.round(c.premioCents * (100 - (c.margem
 // Custo real de um prêmio já sorteado: se ela informou o valor do pedido da
 // sorteada, vale esse valor × (100 - margem)%; senão, o prêmio cheio.
 function custoSorteio(c, s){
-  if(s.custoMarcaCents>0) return s.custoMarcaCents;   // valor que ela pagou à marca
+  if(s.custoMarcaCents>0) return s.custoMarcaCents;   // valor que ela pagou ao fornecedor
   return (s.pedidoCents>0 && c.margemPercentual>0) ? Math.round(s.pedidoCents * (100 - c.margemPercentual) / 100) : custoPremioCents(c);
 }
 // Para lançar meses que já passaram: usa o vencimento como data do pagamento.
@@ -5195,7 +5195,7 @@ function renderConsorcioDetalhe(){
           <input type="text" class="field-input mt8" placeholder="O que foi pedido/entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
           <div class="slabel" style="margin-top:10px">Valor do pedido dela (catálogo)</div>
           <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','pedidoCents', this)">
-          <div class="slabel" style="margin-top:8px">Valor do meu pedido à marca</div>
+          <div class="slabel" style="margin-top:8px">Valor do meu pedido ao fornecedor</div>
           <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" value="${s.custoMarcaCents?formatMoney(s.custoMarcaCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','custoMarcaCents', this)">
           <div style="font-size:11px;color:var(--text2);margin-top:4px">custo para você ${formatMoney(custoSorteio(c,s))}${s.custoMarcaCents>0||(s.pedidoCents>0&&c.margemPercentual>0)?'':' (estimado pelo prêmio)'}</div>
           ${s.pedidoCents>c.premioCents ? '<div style="font-size:12px;color:var(--warn);margin-top:4px;font-weight:600">Passou '+formatMoney(s.pedidoCents-c.premioCents)+' do prêmio de '+formatMoney(c.premioCents)+' (você absorve)</div>' : ''}
@@ -5694,7 +5694,7 @@ function excluirSorteio(sorteioId){
 }
 
 // ─── PEDIDOS ÀS MARCAS (compras) E CONTAS A PAGAR ───────────────
-// Ela junta vários pedidos de clientes (da mesma marca) num único pedido à
+// Ela junta vários pedidos de clientes (do mesmo fornecedor) num único pedido à
 // marca. Esse pedido tem um valor total e UM pagamento (cartão, boleto ou
 // Pix, à vista ou parcelado). Cada parcela é uma conta a pagar:
 // { compraId, marcaId, valorCents, vencimento, forma, obs (qual cartão),
@@ -5731,7 +5731,7 @@ function nomesClientesCompra(compraId){
   return nomes.length<=2 ? nomes.join(', ') : nomes.slice(0,2).join(', ')+' +'+(nomes.length-2);
 }
 
-// Lista de pedidos às marcas
+// Lista de pedidos aos fornecedores
 function compraCardHtml(c){
   const m = marca(c.marcaId), st = statusCompra(c), cs = contasDaCompra(c.id);
   const badge = c.status==='finalizado' ? '<span class="badge badge-pago">Finalizado</span>'
@@ -5752,10 +5752,10 @@ function renderCompras(){
   const blocos = [];
   if(emAberto.length) blocos.push('<div class="slabel">Em aberto</div>'+emAberto.map(compraCardHtml).join(''));
   if(pagas.length) blocos.push('<div class="slabel" style="margin-top:16px">Pagos</div>'+pagas.map(compraCardHtml).join(''));
-  document.getElementById('lista-compras').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido à marca ainda. Toque em Novo para juntar os pedidos das clientes.</div>';
+  document.getElementById('lista-compras').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido ao fornecedor ainda. Toque em Novo para juntar os pedidos das clientes.</div>';
 }
 
-// Formulário do pedido à marca
+// Formulário do pedido ao fornecedor
 let compraEditId=null, compraSel=new Set(), compraTotalManual=false;
 function itensDisponiveisCompra(marcaId){
   return S.pedidos.filter(p=>p.marcaId===marcaId && (!p.brinde && (!p.compraId || p.compraId===compraEditId))).sort((a,b)=>a.criadoEm-b.criadoEm);
@@ -5780,7 +5780,7 @@ function aoMudarConsorcioCompra(){
 }
 function abrirNovaCompra(marcaId){
   compraEditId = null; compraTotalManual = false;
-  document.getElementById('cp-titulo').textContent = 'Novo pedido à marca';
+  document.getElementById('cp-titulo').textContent = 'Novo pedido ao fornecedor';
   preencherSelectMarcaCompra(typeof marcaId==='string' ? marcaId : null);
   document.getElementById('cp-marca').disabled = false; document.getElementById('cp-marca-wrap').style.display = 'block';
   document.getElementById('cp-data').value = hojeISO();
@@ -5878,7 +5878,7 @@ function atualizarResumoCompra(){
 function salvarCompra(opts){
   const manter = !!(opts && opts.manter);
   const marcaId = document.getElementById('cp-marca').value;
-  if(!marcaId){ toast('Selecione a marca'); return null; }
+  if(!marcaId){ toast('Selecione o fornecedor'); return null; }
   const consorcioId = document.getElementById('cp-consorcio').value || null;
   const dados = {
     marcaId, consorcioId,
@@ -5893,7 +5893,7 @@ function salvarCompra(opts){
   salvar();
   if(manter){
     compraEditId = id;
-    document.getElementById('cp-titulo').textContent = 'Pedido à marca';
+    document.getElementById('cp-titulo').textContent = 'Pedido ao fornecedor';
     document.getElementById('cp-marca').disabled = true; document.getElementById('cp-marca-wrap').style.display = 'none';
     document.getElementById('cp-btn-excluir').style.display = 'block';
     renderItensCompra();
@@ -5902,18 +5902,18 @@ function salvarCompra(opts){
     return id;
   }
   closeModal('modal-compra');
-  toast('Pedido à marca salvo');
+  toast('Pedido ao fornecedor salvo');
   renderTelaAtual();
   return id;
 }
 function excluirCompra(){
-  if(!confirm('Excluir este pedido à marca e as parcelas dele? As vendas das clientes continuam, soltas, em "Vendas sem pedido".')) return;
+  if(!confirm('Excluir este pedido ao fornecedor e as parcelas dele? As vendas das clientes continuam, soltas, em "Vendas sem pedido".')) return;
   S.pedidos.forEach(p=>{ if(p.compraId===compraEditId) p.compraId = null; });
   S.contas = S.contas.filter(c=>c.compraId!==compraEditId);
   S.compras = S.compras.filter(c=>c.id!==compraEditId);
   salvar();
   closeModal('modal-compra');
-  toast('Pedido à marca excluído');
+  toast('Pedido ao fornecedor excluído');
   renderTelaAtual();
 }
 function renderContasCompra(){
@@ -5931,7 +5931,7 @@ function alternarContaPaga(id){
   renderTelaAtual();
 }
 
-// Como o pedido à marca é pago
+// Como o pedido ao fornecedor é pago
 let planoCompraId=null;
 function abrirPlanoPagamento(){
   let id = compraEditId;
@@ -5941,7 +5941,7 @@ function abrirPlanoPagamento(){
   const jaPago = contasDaCompra(id).filter(x=>x.pago).reduce((s,x)=>s+x.valorCents,0);
   const faltante = Math.max(0, c.valorTotalCents - jaPago);
   const ultima = S.contas.length ? S.contas[S.contas.length-1].forma : 'cartao';
-  document.getElementById('pl-resumo').textContent = `${m?m.nome:'Marca'} · pedido de ${formatMoney(c.valorTotalCents)} · ${itensDaCompra(id).length} cliente(s)`
+  document.getElementById('pl-resumo').textContent = `${m?m.nome:'Fornecedor'} · pedido de ${formatMoney(c.valorTotalCents)} · ${itensDaCompra(id).length} cliente(s)`
     + (jaPago ? ` · já pago ${formatMoney(jaPago)} (as parcelas pagas são mantidas)` : '');
   document.getElementById('pl-forma').value = ultima;
   setDinheiro('pl-valor', faltante);
@@ -5996,7 +5996,7 @@ function confirmarPlano(){
   }));
   salvar();
   closeModal('modal-plano');
-  toast('Pagamento à marca definido');
+  toast('Pagamento ao fornecedor definido');
   renderContasCompra();
   renderTelaAtual();
 }
@@ -6033,7 +6033,7 @@ function renderContas(){
   if(atrasadas.length) blocos.push(`<div class="slabel" style="color:var(--danger)">Atrasadas · ${soma(atrasadas)}</div>`+atrasadas.map(contaCardHtml).join(''));
   if(aVencer.length) blocos.push(`<div class="slabel" style="margin-top:16px">A pagar · ${soma(aVencer)}</div>`+aVencer.map(contaCardHtml).join(''));
   if(pagas.length) blocos.push('<div class="slabel" style="margin-top:16px">Pagas recentemente</div>'+pagas.map(contaCardHtml).join(''));
-  document.getElementById('lista-contas').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhuma conta ainda. Abra um pedido à marca e toque em "Definir como pago à marca".</div>';
+  document.getElementById('lista-contas').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhuma conta ainda. Abra um pedido ao fornecedor e toque em "Definir como pago ao fornecedor".</div>';
 }
 function abrirModalPagamentoPedido(){
   const p = pedido(pedidoEditId);
@@ -6190,7 +6190,7 @@ function dadosLingerie(lotes){
   const pago = l => (l.fechamento && l.fechamento.valorPagoFornecedorCents!=null) ? l.fechamento.valorPagoFornecedorCents : valorPagarFornecedorLote(l.id);
   return { vendido:soma(valorVendidoLote), recebido:soma(recebidoLote), aReceber:soma(aReceberLote), aPagar:soma(valorPagarFornecedorLote), lucro:soma(lucroLote), pago:lotes.reduce((s,l)=>s+pago(l),0) };
 }
-// Pedido à marca = um ciclo, igual ao lote da lingerie
+// Pedido ao fornecedor = um ciclo, igual ao lote da lingerie
 function dadosCompra(c){
   const ps = itensDaCompra(c.id);
   return {
@@ -6312,7 +6312,7 @@ function abrirResumoLote(id){
 ;
   openModal('modal-resumo-lote');
 }
-// ---- Resumo: consórcio e pedido à marca (mesmo molde do lote: card curto e resumo por dentro) ----
+// ---- Resumo: consórcio e pedido ao fornecedor (mesmo molde do lote: card curto e resumo por dentro) ----
 const rsLnH = (t,v,cor)=>'<div class="rs-ln"><span>'+t+'</span><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
 const rsInfoH = (t,v)=>'<div class="rs-ln rs-fino"><span>'+t+'</span><span>'+v+'</span></div>';
 const rsBoxH = (titulo,corpo,mt)=>'<div class="slabel'+(mt?' mt16':'')+'">'+titulo+'</div><div class="rs-box">'+corpo+'</div>';
@@ -6460,7 +6460,7 @@ function renderResumoGeral(){
   const add = (nivel, texto, tela)=>itens.push({nivel, texto, tela});
   // contas
   const atrasadas = S.contas.filter(contaAtrasada);
-  if(atrasadas.length) add('danger', `<b>${atrasadas.length} conta(s) atrasada(s)</b> às marcas · ${formatMoney(atrasadas.reduce((s,c)=>s+c.valorCents,0))}`, 'contas');
+  if(atrasadas.length) add('danger', `<b>${atrasadas.length} conta(s) atrasada(s)</b> aos fornecedores · ${formatMoney(atrasadas.reduce((s,c)=>s+c.valorCents,0))}`, 'contas');
   const prox = S.contas.filter(c=>!c.pago && !contaAtrasada(c) && diasAte(c.vencimento)<=7);
   if(prox.length) add('warn', `<b>${prox.length} conta(s) vencem em até 7 dias</b> · ${formatMoney(prox.reduce((s,c)=>s+c.valorCents,0))}`, 'contas');
   // consórcios
@@ -6470,9 +6470,9 @@ function renderResumoGeral(){
   if(premiosPend) add('warn', `<b>${premiosPend} prêmio(s) de consórcio</b> a entregar`, 'consorcios');
   // pedidos de clientes
   const faltaPedir = S.pedidos.filter(p=>!p.compraId && !p.brinde && p.status!=='entregue').length;
-  if(faltaPedir) add('warn', `<b>${faltaPedir} pedido(s) de cliente</b> ainda não pedidos à marca`, 'pedidos');
+  if(faltaPedir) add('warn', `<b>${faltaPedir} pedido(s) de cliente</b> ainda não pedidos ao fornecedor`, 'pedidos');
   const aEntregar = S.pedidos.filter(p=>(p.compraId||p.brinde) && p.status!=='entregue').length;
-  if(aEntregar) add('info', `<b>${aEntregar} pedido(s)</b> já pedidos à marca, a entregar à cliente`, 'pedidos');
+  if(aEntregar) add('info', `<b>${aEntregar} pedido(s)</b> já pedidos ao fornecedor, a entregar à cliente`, 'pedidos');
   const pedAbertos = S.pedidos.filter(p=>saldoPedido(p)>0 && p.status==='entregue').length;
   if(pedAbertos) add('warn', `<b>${pedAbertos} pedido(s) entregue(s)</b> ainda não pagos pela cliente`, 'pedidos');
   let parcAtras = 0, parcProx = 0;
