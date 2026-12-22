@@ -115,7 +115,8 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   });
 
   // ── Peças: cada linha tem a foto da etiqueta e o valor. O total é a soma das linhas.
-  var pecas = [], leituraFila = Promise.resolve(), ocr = null;
+  var pecas = [], leituraFila = Promise.resolve(), ocr = null, debug = params.get('debug')==='1';
+  function dbg(p, t){ if(!debug) return; var d = p.el.querySelector('.dbg'); if(!d){ d = document.createElement('div'); d.className = 'dbg'; d.style.cssText = 'font-size:11px;color:var(--text2);word-break:break-all;margin-top:4px'; p.el.querySelector('.pc').appendChild(d); } d.textContent += t + ' | '; }
   function redimensionar(file, max, nome){
     return new Promise(function(ok, falha){
       var url = URL.createObjectURL(file), img = new Image();
@@ -175,10 +176,10 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
   function lerPreco(p){
     return carregarLeitor().then(function(w){
       return w.recognize(p.file).then(function(r){
-        var a = precos(r.data.text);
+        var a = precos(r.data.text); dbg(p, 'A:' + a.length + ' texto=' + JSON.stringify(r.data.text.replace(/\s+/g,' ').slice(0,120)));
         if(a.length===1) return a[0];
         return redimensionar(p.file, 1000).then(function(b){ return w.recognize(b); }).then(function(r2){
-          var a2 = precos(r2.data.text); return a2.length===1 ? a2[0] : 0;
+          var a2 = precos(r2.data.text); dbg(p, 'B:' + a2.length + ' texto=' + JSON.stringify(r2.data.text.replace(/\s+/g,' ').slice(0,120))); return a2.length===1 ? a2[0] : 0;
         });
       });
     });
@@ -191,7 +192,8 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
         if(p.removida) return;
         if(c && !p.editado){ p.cents = c; p.inp.value = moeda(c); p.dica.className = 'dica lido'; p.dica.textContent = 'Lido da etiqueta — confira'; }
         else if(!p.editado){ p.dica.className = 'dica nao'; p.dica.textContent = 'Não consegui ler: digite o valor'; }
-      }).catch(function(){
+      }).catch(function(e){
+        dbg(p, 'ERRO:' + (e && (e.message||e)));
         if(!p.removida && !p.editado){ p.dica.className = 'dica nao'; p.dica.textContent = 'Digite o valor'; }
       }).then(function(){ p.lendo = false; somar(); });
     });
