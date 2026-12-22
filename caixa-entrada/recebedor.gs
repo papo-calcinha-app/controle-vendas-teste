@@ -115,11 +115,12 @@ function doGet(e) {
     if (acao === 'aceitar' || acao === 'descartar') {
       const id = String(q.id || '');
       if (!/^[\w-]+$/.test(id)) return resp_({ ok: false, erro: 'id' });
-      const destino = sub_(acao === 'aceitar' ? 'Aceitos' : 'Descartados');
+      // Aceitar: guarda numa pasta. Descartar: vai para a lixeira do Drive (some sozinha em 30 dias; dá para recuperar até lá).
+      const destino = acao === 'aceitar' ? sub_('Aceitos') : null;
       const it = p.getFiles();
       while (it.hasNext()) {
         const f = it.next();
-        if (f.getName().indexOf(id) === 0) f.moveTo(destino);
+        if (f.getName().indexOf(id) === 0) { if (destino) f.moveTo(destino); else f.setTrashed(true); }
       }
       limparLista_();
       return resp_({ ok: true });

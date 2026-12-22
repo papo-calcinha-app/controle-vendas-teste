@@ -41,7 +41,7 @@ Precisa ser feito **logado na conta Google dela** (as fotos ficam no Drive dela)
 - Quem tem o link consegue mandar pedido. Mande só para as clientes. Se vazar, publique de novo
   (Implantar → Gerenciar implantações → Nova versão) ou crie uma nova implantação e gere um link novo.
 - A **senha** protege a leitura: sem ela ninguém vê os pedidos nem as fotos.
-- Os pedidos aceitos vão para a subpasta "Aceitos" e os descartados para "Descartados",
-  dentro da pasta "Pedidos recebidos (link)" no Drive dela.
+- Os pedidos aceitos vão para a subpasta "Aceitos", dentro da pasta "Pedidos recebidos (link)" no Drive dela.
+  Os descartados vão para a lixeira do Drive e somem sozinhos em 30 dias.
 - Se mudar o código do `recebedor.gs` depois, é preciso **publicar uma nova versão**
   (Implantar → Gerenciar implantações → lápis → Versão: Nova versão).

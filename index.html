@@ -6684,7 +6684,7 @@ function concluirRecebido(){
   go('vendas');
 }
 async function descartarRecebido(id){
-  if(!confirm('Descartar este pedido? Ele sai da caixa (as fotos ficam guardadas numa pasta no Google dela).')) return;
+  if(!confirm('Descartar este pedido? Ele sai da caixa e as fotos vão para a lixeira do Google (somem sozinhas em 30 dias).')) return;
   try{ await caixaChamar({acao:'descartar', id}); caixaLista = (caixaLista||[]).filter(x=>x.id!==id); renderCaixaModal(); renderCaixaCard(); }
   catch(e){ toast('Não consegui descartar. Tente de novo.'); }
 }
