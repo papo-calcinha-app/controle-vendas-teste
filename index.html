@@ -219,6 +219,14 @@ label.btn{display:flex}
 
 #ld-titulo,#cd-titulo,#cp-titulo{font-size:22px;line-height:1.2;margin:2px 0 12px}
 #cd-telefone-area a.btn{text-decoration:none;font-weight:600}
+/* Lançar venda: mesmo espaço entre todos os blocos, campos lado a lado alinhados */
+#screen-lancar .slabel{margin:20px 0 8px!important}
+#lancar-form>.slabel:first-child{margin-top:4px!important}
+#screen-lancar .valor-grande{margin-top:0;height:60px;box-sizing:border-box;padding:0 12px!important}
+#screen-lancar .field-input,#screen-lancar .field-select{height:50px;box-sizing:border-box}
+#screen-lancar textarea.field-input{height:auto}
+#screen-lancar details.mais>summary{margin-top:20px}
+#screen-lancar .tipo-btn{padding:12px 6px}
 /* ===== Paleta vinho/rosa: cabeçalho vinho, rótulos rosa-vivo, cartões rosados sem borda; formato no padrão do Reembolso ===== */
 :root{--bg:#fff;--bg2:#f8f1f3;--bg3:#efe0e5;--text:#3b1024;--text2:#7d5a68;--text3:#a58b96;--border:#eadadf;--border2:#d9c0c8;--primary:#8a2447;--primary-fg:#fff;--primary-bg:rgba(138,36,71,.09);--accent:#d9446b;--hdr:#6b1a38;--danger:#c0392b;--ok:#2e7d32;--warn:#b8860b;--ok-bg:rgba(46,125,50,.13);--warn-bg:rgba(184,134,11,.13);--danger-bg:rgba(192,57,43,.13);}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d0f16;--bg2:#2b1620;--bg3:#3a1e2b;--text:#f7e8ee;--text2:#c9a3b3;--text3:#8f6a7a;--border:#43222f;--border2:#5a3342;--primary:#f08aab;--primary-fg:#1d0f16;--primary-bg:rgba(240,138,171,.16);--accent:#ff7a9a;--hdr:#2a0f1b;--danger:#e57368;--ok:#6fcf73;--warn:#e0a930;--ok-bg:rgba(111,207,115,.16);--warn-bg:rgba(224,169,48,.16);--danger-bg:rgba(229,115,104,.16);}}
@@ -463,7 +471,7 @@ label.btn{display:flex}
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
         <div>
           <div class="slabel">Peças</div>
-          <input type="number" id="lancar-qtd" class="field-input valor-grande" min="1">
+          <input type="number" id="lancar-qtd" class="field-input valor-grande" min="1" inputmode="numeric" placeholder="1">
         </div>
         <div>
           <div class="slabel">Valor de etiqueta</div>
@@ -3697,7 +3705,7 @@ function renderLancar(){
   const sel = document.getElementById('lancar-lote-select');
   const anterior = sel.value;
   sel.innerHTML = abertos.length
-    ? abertos.map(l=>`<option value="${l.id}">${escapeHtml(l.nome)} (comissão ${l.comissaoPercentual}%)</option>`).join('')
+    ? abertos.map(l=>`<option value="${l.id}">${escapeHtml(l.nome)} </option>`).join('')
     : `<option value="">Nenhum lote aberto</option>`;
   if(abertos.some(l=>l.id===anterior)) sel.value = anterior;
 
@@ -3716,7 +3724,7 @@ function addVenda(){
   const loteId = document.getElementById('lancar-lote-select').value;
   const l = lote(loteId);
   if(!l){ toast('Selecione um lote'); return; }
-  const qtd = parseInt(document.getElementById('lancar-qtd').value||'0',10);
+  const qtd = parseInt(document.getElementById('lancar-qtd').value||'1',10);
   if(!qtd || qtd<=0){ toast('Informe a quantidade de peças'); return; }
 
   let clienteId=null, beneficiario='';
