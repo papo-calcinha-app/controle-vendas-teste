@@ -480,7 +480,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div id="screen-consorcio" class="screen">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <h2 class="screen-title" id="cs-titulo" style="min-width:0"></h2>
-      <div style="text-align:right;flex:none"><b id="cs-caixa" style="display:block;font-size:19px;font-family:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,monospace"></b><small style="font-size:11.5px;color:var(--text2)">caixa</small></div>
+      <div style="text-align:right;flex:none"><b id="cs-caixa" style="display:block;font-size:19px;font-family:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,monospace"></b><small style="font-size:11.5px;color:var(--text2)">lucro até agora</small></div>
     </div>
     <div id="cs-info" style="display:none"></div>
 
@@ -821,7 +821,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     </div>
     <div class="slabel" style="margin-top:16px">Receber por Pix</div>
     <div class="info-card" style="font-size:13px">
-      Aparece como "Cobrar por Pix" na venda. Fica salvo na conta conectada.
+      Aparece como "Cobrar por Pix" ao registrar um pagamento. Fica salvo na conta conectada.
       <input type="text" id="cfg-pix-chave" class="field-input mt8" placeholder="Chave Pix (e-mail, telefone, CPF...)" autocapitalize="off">
       <div style="display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:8px">
         <input type="text" id="cfg-pix-nome" class="field-input" placeholder="Nome de quem recebe">
@@ -985,6 +985,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <option value="outro">Outro</option>
     </select>
     <button class="btn btn-primary mt16" onclick="confirmarPagamento()">✅ Confirmar</button>
+    <button class="btn btn-ghost mt8" id="pg-btn-pix" onclick="pixDoPagamento()">Cobrar por Pix</button>
   </div>
 </div>
 
@@ -4563,7 +4564,7 @@ function pedidoCardHtml(p, semAcoes, ctx){
 let pagParcelaId = null;
 function abrirRecebiPedido(id){
   const p = pedido(id);
-  document.getElementById('pagamento-venda-id').value = p.id;
+  document.getElementById('pagamento-venda-id').value = p.id; document.getElementById('pg-btn-pix').style.display='none';
   document.getElementById('pagamento-data').value = hojeISO();
   const el = document.getElementById('pagamento-valor');
   const pr = proxParcela(p);
@@ -5319,7 +5320,7 @@ function removerParticipanteConfirmar(){
   if(r.pgs.length || r.sorteio){
     aviso += '\n\nIsso apaga também ' + (r.pgs.length ? r.pgs.length+' mensalidade(s) paga(s) ('+formatMoney(r.total)+')' : '') +
       (r.pgs.length && r.sorteio ? ' e ' : '') + (r.sorteio ? 'o sorteio dela' + (r.sorteio.entregue ? ' (prêmio já entregue)' : '') : '') +
-      ' e o caixa diminui.\nSe ela só desistiu, use "Desistiu do consórcio".';
+      ' e o lucro diminui.\nSe ela só desistiu, use "Desistiu do consórcio".';
   }
   if(!confirm(aviso)) return;
   S.consorcioPgtos = S.consorcioPgtos.filter(p=>!(p.consorcioId===c.id && p.participanteId===participanteOpcoesId));
@@ -6070,7 +6071,7 @@ function renderContas(){
 }
 function abrirModalPagamentoPedido(){
   const p = pedido(pedidoEditId);
-  document.getElementById('pagamento-venda-id').value = p.id;
+  document.getElementById('pagamento-venda-id').value = p.id; document.getElementById('pg-btn-pix').style.display='none';
   document.getElementById('pagamento-data').value = hojeISO();
   const el = document.getElementById('pagamento-valor');
   const pr0 = proxParcela(p);
@@ -6089,7 +6090,7 @@ function rcVoltar(){ recebiCliente = null; renderRecebi(); }
 function rcEscolher(id){ recebiCliente = id; renderRecebi(); }
 function abrirRecebiVenda(id){
   const v = S.vendas.find(x=>x.id===id);
-  document.getElementById('pagamento-venda-id').value = v.id;
+  document.getElementById('pagamento-venda-id').value = v.id; document.getElementById('pg-btn-pix').style.display='block';
   document.getElementById('pagamento-data').value = hojeISO();
   const el = document.getElementById('pagamento-valor');
   const valor = Math.max(0, saldoVenda(v));
@@ -6248,7 +6249,7 @@ function cardConsorcio(c){
     const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
     return `<div class="ciclo" style="--faixa:${atr?'var(--danger)':(c.encerrado?'var(--border2)':'var(--ok)')}" onclick="abrirDetalheConsorcio('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Caixa', formatMoney(cx.resultado),'var(--ok)')}
+      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Lucro até agora', formatMoney(cx.resultado),'var(--ok)')}
       ${acoesCard('consorcio', c.id, {enc:!!c.encerrado})}
     </div>`;
 }
@@ -6361,7 +6362,7 @@ function cardConsorcioResumo(c){
   const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
   return `<div class="ciclo" style="--faixa:${atr?'var(--danger)':(c.encerrado?'var(--border2)':'var(--ok)')}" onclick="abrirResumoConsorcio('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Caixa', formatMoney(cx.resultado),'var(--ok)')}
+      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Lucro até agora', formatMoney(cx.resultado),'var(--ok)')}
     </div>`;
 }
 function abrirResumoConsorcio(id){
@@ -6384,7 +6385,7 @@ function abrirResumoConsorcio(id){
       + rsLnH('Em atraso', atrasados.length ? atrasados.length+' pessoa(s)' : 'ninguém', atrasados.length?'var(--danger)':'')
       + '<div class="rs-sep"></div>'
       + rsLnH('Arrecadado', formatMoney(cx.arrecadado)) + rsLnH('Custo dos prêmios', formatMoney(cx.custoSorteados), 'var(--wine,#8e2a54)')
-      + rsLnH('Caixa', formatMoney(cx.resultado), cx.resultado<0?'var(--danger)':'var(--ok)') + rsLnH('Caixa previsto no fim', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)'), true)
+      + rsLnH('Lucro até agora', formatMoney(cx.resultado), cx.resultado<0?'var(--danger)':'var(--ok)') + rsLnH('Lucro previsto no fim', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)'), true)
     + '<div class="slabel mt16">Participantes ('+c.participantes.length+')</div>'
     + partsOrdenados.map(p=>{ const s=sorteios.find(x=>x.participanteId===p.id);
         const atr = atrasadosIds.has(p.id);
@@ -7036,9 +7037,16 @@ function pixPayload(cfg, cents){
   p += '6304';
   return p + pixCrc(p);
 }
-let pixCents = 0, pixEditando = false, pixCodigo = '';
-function abrirPix(){
-  const v = S.vendas.find(x=>x.id===vendaDetalheId); if(!v) return;
+let pixCents = 0, pixEditando = false, pixCodigo = '', pixVendaId = null;
+function pixDoPagamento(){
+  const id = document.getElementById('pagamento-venda-id').value;
+  if(!id) return;
+  closeModal('modal-pagamento');
+  abrirPix(id);
+}
+function abrirPix(id){
+  pixVendaId = id || vendaDetalheId;
+  const v = S.vendas.find(x=>x.id===pixVendaId); if(!v) return;
   pixCents = Math.max(0, saldoVenda(v));
   pixEditando = !(S.pix && S.pix.chave);
   renderPix(); openModal('modal-pix');
@@ -7081,14 +7089,14 @@ function salvarPix(){
   salvar(); pixEditando = false; renderPix();
 }
 function pixTelefoneCliente(){
-  const v = S.vendas.find(x=>x.id===vendaDetalheId); const c = v && v.clienteId ? cliente(v.clienteId) : null;
+  const v = S.vendas.find(x=>x.id===pixVendaId); const c = v && v.clienteId ? cliente(v.clienteId) : null;
   let d = c ? String(c.telefone||'').replace(/\D/g,'') : '';
   if(d.length<10) return '';
   return d.length<=11 ? '55'+d : d;
 }
 function enviarPixWhats(){
   const tel = pixTelefoneCliente(); if(!tel) return;
-  const v = S.vendas.find(x=>x.id===vendaDetalheId), c = cliente(v.clienteId), cfg = S.pix || {};
+  const v = S.vendas.find(x=>x.id===pixVendaId), c = cliente(v.clienteId), cfg = S.pix || {};
   const primeiro = String(c.nome||'').trim().split(/\s+/)[0];
   const texto = 'Olá' + (primeiro ? ', ' + primeiro : '') + '! Segue o Pix para pagamento' + (pixCents>0 ? ' de ' + formatMoney(pixCents) : '') + (cfg.nome ? ' (para ' + cfg.nome + ')' : '') + '.\n\nPara pagar: copie o código abaixo e cole em Pix > Copia e Cola, no app do seu banco:\n' + pixCodigo;
   window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(texto), '_blank');
@@ -7100,7 +7108,7 @@ function copiarPix(){
 }
 function abrirModalPagamento(){
   const v = S.vendas.find(x=>x.id===vendaDetalheId);
-  document.getElementById('pagamento-venda-id').value = v.id;
+  document.getElementById('pagamento-venda-id').value = v.id; document.getElementById('pg-btn-pix').style.display='block';
   document.getElementById('pagamento-data').value = hojeISO();
   const saldo = saldoVenda(v);
   const el = document.getElementById('pagamento-valor');
