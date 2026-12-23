@@ -5913,7 +5913,7 @@ function abrirSorteio(){
 // A sorteada é decidida antes de começar; a animação só revela.
 let roletaRot = 0;
 // Vezes que cada nome aparece: igual para todas, então a chance não muda.
-function repeticoesRoleta(qtd){ return (qtd>1 && qtd<5) ? Math.ceil(10/qtd) : 1; }
+function repeticoesRoleta(qtd){ return (qtd>1 && qtd<7) ? Math.ceil(10/qtd) : 1; }
 function montarRoleta(pessoas, c){
   const eleg = []; for(let r=0;r<repeticoesRoleta(pessoas.length);r++) eleg.push(...pessoas);
   const n = eleg.length, A = 360/n, fs = n<=8 ? 12 : n<=12 ? 11 : 9, deitado = n>5;   // muitas fatias: o nome vai do centro para a borda
@@ -5922,7 +5922,7 @@ function montarRoleta(pessoas, c){
   s += '<g id="sr-roda-g" style="transform:rotate(0deg)">';
   if(n===1){ s += '<circle r="100" style="fill:var(--sr-c0);stroke:var(--sr-t0)"/>'; }
   eleg.forEach((p,i)=>{
-    const k = (i%pessoas.length)%8, a1=(i*A-90)*Math.PI/180, a2=((i+1)*A-90)*Math.PI/180, m=((i*A+A/2)-90)*Math.PI/180;
+    const j = i%pessoas.length, k = (pessoas.length%8===1 && pessoas.length>1 && j===pessoas.length-1) ? 4 : j%8, a1=(i*A-90)*Math.PI/180, a2=((i+1)*A-90)*Math.PI/180, m=((i*A+A/2)-90)*Math.PI/180;
     const nome = nomeParticipante(c,p.id), curto = nome.length>18 ? nome.slice(0,17)+'…' : nome;
     const fn = Math.max(7, Math.min(fs, (deitado?76:68)/(curto.length*0.58))).toFixed(1);   // nome comprido diminui em vez de cortar
     const raio = deitado ? 57 : 64, tx=(raio*Math.cos(m)).toFixed(1), ty=(raio*Math.sin(m)).toFixed(1);
