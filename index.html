@@ -222,20 +222,7 @@ label.btn{display:flex}
 .thumb img{width:32px;height:32px;object-fit:cover;border-radius:6px}
 #vd-fotos-list .thumb{cursor:pointer}
 #vd-fotos-list .thumb img{width:56px;height:56px}
-#qr-video-wrap{display:none;position:fixed;inset:0;background:#000;z-index:600;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
-#qr-video-wrap.open{display:flex}
-#qr-video{width:100%;max-width:100%;height:100dvh;object-fit:cover}
-.qr-focus-ring{position:absolute;width:64px;height:64px;margin-left:-32px;margin-top:-32px;border:2px solid #fff;border-radius:50%;opacity:0;transform:scale(1.3);transition:opacity .25s,transform .25s;pointer-events:none;z-index:5}
-.qr-focus-ring.active{opacity:.9;transform:scale(1)}
-.qr-frame{position:absolute;width:240px;height:240px;border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.55)}
-.qr-frame::before,.qr-frame::after{content:'';position:absolute;width:40px;height:40px;border-color:#fff;border-style:solid}
-.qr-frame::before{top:0;left:0;border-width:4px 0 0 4px;border-radius:12px 0 0 0}
-.qr-frame::after{bottom:0;right:0;border-width:0 4px 4px 0;border-radius:0 0 12px 0}
-.qr-cancel{margin-top:20px;padding:12px 32px;background:#fff;color:#000;border:none;border-radius:8px;font-size:16px;cursor:pointer}
 .icon{display:block;flex-shrink:0;width:16px;height:16px}
-.qr-btn{flex-shrink:0;width:46px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2)}
-.qr-btn:active{background:var(--bg3)}
-.qr-btn .icon{width:18px;height:18px}
 .filtro-btn{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 13px;font-size:14px;font-family:inherit;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);cursor:pointer;text-align:left;overflow:hidden}
 .filtro-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filtro-btn.ativo{border-color:var(--primary);color:var(--primary)}
@@ -399,7 +386,6 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 17l4.5-4.5 3 3 3.2-3.2L19 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
 <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-1.6A1.5 1.5 0 0 1 9.8 4.6h4.4a1.5 1.5 0 0 1 1.3.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 12.5h5M9.5 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
-<symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="6" y="6" width="2" height="2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="16" y="6" width="2" height="2" fill="currentColor"/><rect x="3" y="13" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="6" y="16" width="2" height="2" fill="currentColor"/><rect x="14" y="14" width="3" height="3" fill="currentColor"/><rect x="19" y="14" width="2" height="2" fill="currentColor"/><rect x="14" y="19" width="2" height="2" fill="currentColor"/><rect x="18" y="18" width="3" height="3" fill="currentColor"/></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l.9-3.6L15.6 5.7a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L7.6 19.1 4 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.8 7.5l2.7 2.7" stroke="currentColor" stroke-width="1.6"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.3 10.5v6M13.7 10.5v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -580,36 +566,19 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         </div>
       </div>
 
-      <details class="mais"><summary><span>Foto, link e observação</span><small>opcional ▾</small></summary>
-      <input type="text" id="lancar-obs" class="field-input mt16" placeholder="Observações (opcional) — ex: sutiã rendado preto">
+      <input type="hidden" id="lancar-obs">
 
-      <div class="slabel" style="margin:16px 0 8px">Foto da etiqueta</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        <div class="drop" onclick="document.getElementById('lancar-foto-camera').click()">
-          <div class="di"><svg class="icon"><use href="#i-camera"/></svg></div>
-          <p>Câmera</p>
-        </div>
-        <div class="drop" onclick="document.getElementById('lancar-foto-galeria').click()">
-          <div class="di"><svg class="icon"><use href="#i-file"/></svg></div>
-          <p>Galeria</p>
-        </div>
-      </div>
-      <input type="file" id="lancar-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="attachFotoLancar(event)">
-      <input type="file" id="lancar-foto-galeria" accept="image/*" style="display:none" onchange="attachFotoLancar(event)">
+      <div class="slabel" style="margin:16px 0 8px">Foto de cada peça</div>
       <div id="lancar-fotos-list"></div>
-
-      <div id="lancar-link-input-row" style="display:flex;gap:8px;margin-top:8px">
-        <button type="button" onclick="iniciarQR('lancar')" id="lancar-qr-area" title="Escanear QR code da etiqueta" class="qr-btn">
-          <svg class="icon"><use href="#i-qr"/></svg>
-        </button>
-        <input type="text" id="lancar-link-manual" class="field-input" style="flex:1" placeholder="Ou cole o link aqui" oninput="setLinkProdutoManual('lancar', this.value)">
+      <div style="display:grid;grid-template-columns:5fr 3fr 3fr;gap:8px;margin-top:8px">
+        <input type="text" id="lancar-novo-valor" class="field-input" inputmode="numeric" placeholder="Valor da peça" oninput="mascaraValor(this)">
+        <button type="button" class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="lcAddFoto('lancar-foto-camera')"><svg class="icon" style="width:16px;height:16px"><use href="#i-camera"/></svg> Câmera</button>
+        <button type="button" class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="lcAddFoto('lancar-foto-galeria')"><svg class="icon" style="width:16px;height:16px"><use href="#i-file"/></svg> Galeria</button>
       </div>
-      <div id="lancar-link-show" style="display:none" class="thumb">
-        <span class="ti">🔗</span>
-        <span class="tn" id="lancar-link-text"></span>
-        <button class="tr" onclick="limparLinkProduto('lancar')">✕</button>
-      </div>
-      </details>
+      <div style="font-size:11px;color:var(--text2);margin-top:6px">Opcional. Cada foto soma 1 peça e o valor dela nos campos de cima.</div>
+      <input type="file" id="lancar-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="lcFotoEscolhida(event)">
+      <input type="file" id="lancar-foto-galeria" accept="image/*" style="display:none" onchange="lcFotoEscolhida(event)">
+      <input type="file" id="lancar-foto-trocar" accept="image/*" style="display:none" onchange="lcFotoTrocada(event)">
 
       <button class="btn btn-primary mt16" onclick="addVenda()">➕ Adicionar</button>
     </div>
@@ -1286,27 +1255,6 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div id="filtro-status-lista"></div>
     <button class="btn btn-ghost mt16" onclick="limparFiltroStatus()">Limpar seleção</button>
     <button class="btn btn-primary mt8" onclick="closeModal('modal-filtro-status')">Fechar</button>
-  </div>
-</div>
-
-<div id="qr-video-wrap">
-  <video id="qr-video" autoplay playsinline muted></video>
-  <div id="qr-focus-ring" class="qr-focus-ring"></div>
-  <div class="qr-frame">
-    <span style="position:absolute;top:0;right:0;width:40px;height:40px;border-top:4px solid #fff;border-right:4px solid #fff;border-radius:0 12px 0 0"></span>
-    <span style="position:absolute;bottom:0;left:0;width:40px;height:40px;border-bottom:4px solid #fff;border-left:4px solid #fff;border-radius:0 0 0 12px"></span>
-  </div>
-  <p style="position:absolute;bottom:216px;color:#fff;font-size:14px;text-align:center;padding:0 32px;opacity:.85">Se não focar sozinho, toque na tela sobre o QR</p>
-  <button class="qr-cancel" onclick="pararQR()" style="position:absolute;bottom:36px">✕ Cancelar</button>
-</div>
-
-<div class="modal-overlay" id="qr-confirm-modal">
-  <div class="modal">
-    <button class="modal-close" onclick="cancelarQRConfirm()" aria-label="Fechar">✕</button>
-    <div class="modal-title">Link encontrado</div>
-    <div style="background:var(--bg2);border-radius:var(--radius-sm);padding:12px;font-size:12px;word-break:break-all;color:var(--text);line-height:1.5;margin-bottom:16px" id="qr-confirm-text"></div>
-    <button class="btn btn-primary" onclick="aceitarQR()">✅ Confirmar e usar</button>
-    <button class="btn mt8" onclick="rejeitarQR()">🔄 Ler novamente</button>
   </div>
 </div>
 
@@ -3611,29 +3559,6 @@ var qrcode = function() {
 
 </script>
 <script>
-// ─── LEITOR DE QR SOB DEMANDA (mesmo esquema do Reembolso) ───
-// O zxing (~400 KB) só é baixado se o aparelho não tiver leitor nativo de QR.
-const LIBS={
-  zxing:'https://unpkg.com/@zxing/library@0.23.0/umd/index.min.js',
-};
-const libsCarregando={};
-function carregarLib(nome){
-  if(!libsCarregando[nome]){
-    libsCarregando[nome]=new Promise((ok,falha)=>{
-      const el=document.createElement('script');
-      el.src=LIBS[nome];
-      el.onload=ok;
-      el.onerror=()=>{ delete libsCarregando[nome]; el.remove(); falha(new Error('não consegui baixar um componente do app — confira a internet e tente de novo')); };
-      document.head.appendChild(el);
-    });
-  }
-  return libsCarregando[nome];
-}
-function precarregarLibs(){
-  const vai=()=>Object.keys(LIBS).forEach(n=>carregarLib(n).catch(()=>{}));
-  if('requestIdleCallback' in window) requestIdleCallback(vai,{timeout:4000}); else setTimeout(vai,1500);
-}
-precarregarLibs();
 const STORAGE_KEY='cvt_state';
 function nomeLingerie(){ return (S.produtosFixos && S.produtosFixos.lingerie && S.produtosFixos.lingerie.nome) || 'Morena Lingerie'; }
 function nomeCurtoLingerie(){ return nomeLingerie().replace(/^morena\s+/i,'').trim() || nomeLingerie(); }
@@ -3653,9 +3578,6 @@ let filtroVendasStatus=[];
 let deferredPrompt=null;
 let fotosAtuais=[];
 let linkProdutoAtual='';
-let qrContexto='lancar';
-let zxingReader=null;
-let qrStream=null;
 
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
 function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -3712,220 +3634,57 @@ function corrigirOrientacaoImagem(file){
     reader.readAsDataURL(file);
   });
 }
-function attachFotoLancar(e){
-  const f = e.target.files[0];
-  if(!f) return;
+// Peças do Nova venda: cada foto = 1 peça + o valor dela. Opcional: sem foto, ela digita só o total.
+let lcTrocarIdx = null;
+function lcAjustar(dq, dv){
+  const q = document.getElementById('lancar-qtd'), val = document.getElementById('lancar-valor');
+  const nq = Math.max(0, (parseInt(q.value||'0',10)) + dq);
+  q.value = nq || '';
+  const c = Math.max(0, parseInt(val.dataset.cents||'0',10) + dv);
+  val.dataset.cents = c; val.value = c ? formatMoney(c) : '';
+}
+function lcAddFoto(inputId){
+  const nv = document.getElementById('lancar-novo-valor');
+  if(!parseInt(nv.dataset.cents||'0',10)){ toast('Informe o valor da peça'); nv.focus(); return; }
+  document.getElementById(inputId).click();
+}
+function lcFotoEscolhida(e){
+  const f = e.target.files[0]; if(!f) return;
+  const nv = document.getElementById('lancar-novo-valor');
+  const cents = parseInt(nv.dataset.cents||'0',10);
   corrigirOrientacaoImagem(f).then(dataUrl=>{
-    fotosAtuais.push({ name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null });
-    renderFotosAtuais('lancar');
+    fotosAtuais.push({ name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null, valorCents:cents });
+    lcAjustar(1, cents);
+    nv.value=''; nv.dataset.cents=0;
+    renderFotosAtuais();
+  }).catch(()=>{ toast('Não foi possível carregar a foto'); });
+  e.target.value='';
+}
+function lcTrocarFoto(i){ lcTrocarIdx = i; document.getElementById('lancar-foto-trocar').click(); }
+function lcFotoTrocada(e){
+  const f = e.target.files[0], i = lcTrocarIdx; if(!f || i===null || !fotosAtuais[i]) return;
+  corrigirOrientacaoImagem(f).then(dataUrl=>{
+    Object.assign(fotosAtuais[i], { name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null });
+    renderFotosAtuais();
   }).catch(()=>{ toast('Não foi possível carregar a foto'); });
   e.target.value='';
 }
 function renderFotosAtuais(){
   const el = document.getElementById('lancar-fotos-list');
   el.innerHTML = fotosAtuais.map((f,i)=>`
-    <div class="thumb">
-      <img src="${f.data}" alt="">
-      <span class="tn">${escapeHtml(f.name)}</span>
-      <button class="tr" onclick="rmFotoAtual(${i})">✕</button>
+    <div class="thumb" onclick="zoomFotoUrl(this.querySelector('img').src)" style="cursor:pointer">
+      <img src="${f.data}" alt="" style="width:56px;height:56px">
+      <span class="tn">Peça ${i+1}${f.valorCents?' · '+formatMoney(f.valorCents):''}</span>
+      <button class="tr" style="color:var(--text2)" onclick="event.stopPropagation();lcTrocarFoto(${i})" title="Trocar a foto" aria-label="Trocar a foto">↻</button>
+      <button class="tr" onclick="event.stopPropagation();rmFotoAtual(${i})" title="Tirar a peça" aria-label="Tirar a peça">✕</button>
     </div>`).join('');
 }
-function rmFotoAtual(i){ fotosAtuais.splice(i,1); renderFotosAtuais(); }
-
-// ─── LINK DO PRODUTO / QR CODE ────────────────────────────────
-let qrNativeLoopId=null;
-// BarcodeDetector (Chrome/Edge — Android e desktop) usa o motor de detecção
-// nativo do sistema (ML Kit no Android), o MESMO que o app de Câmera e o Google
-// Lens usam — bem mais rápido que decodificar cada frame na mão via zxing, que
-// é sempre visivelmente mais lento que a câmera nativa. Não existe no Safari
-// (iPhone) até hoje, então lá o app continua caindo no zxing normalmente.
-async function suportaBarcodeNativo(){
-  if(!('BarcodeDetector' in window)) return false;
-  try{
-    const formatos=await BarcodeDetector.getSupportedFormats();
-    return formatos.includes('qr_code');
-  }catch(e){ return false; }
-}
-
-async function iniciarQR(contexto){
-  qrContexto=contexto;
-  document.getElementById('qr-video-wrap').classList.add('open');
-  try{
-    // Stream com máxima qualidade e foco contínuo
-    qrStream=await navigator.mediaDevices.getUserMedia({
-      video:{
-        facingMode:{ideal:'environment'},
-        width:{min:1280, ideal:1920, max:3840},
-        height:{min:720, ideal:1080, max:2160},
-        frameRate:{ideal:30},
-        advanced:[
-          {focusMode:'continuous'},
-          {exposureMode:'continuous'},
-          {whiteBalanceMode:'continuous'}
-        ]
-      }
-    });
-
-    // Aplica constraints na track diretamente
-    const track=qrStream.getVideoTracks()[0];
-    if(track){
-      try{
-        const caps=track.getCapabilities()||{};
-        const apply={};
-        if(caps.focusMode?.includes('continuous')) apply.focusMode='continuous';
-        if(caps.exposureMode?.includes('continuous')) apply.exposureMode='continuous';
-        if(caps.whiteBalanceMode?.includes('continuous')) apply.whiteBalanceMode='continuous';
-        // Zoom neutro (1x) — nunca abaixo disso: em aparelhos com múltiplas lentes,
-        // zoom < 1x costuma trocar para a lente ultra-wide, que tem foco ruim/fixo
-        // e é a causa mais comum de "não foca" ao ler QR code de perto.
-        if(caps.zoom) apply.zoom=Math.min(caps.zoom.max, Math.max(1, caps.zoom.min));
-        if(Object.keys(apply).length) await track.applyConstraints({advanced:[apply]});
-      }catch(e){console.warn('applyConstraints:',e)}
-    }
-
-    const video=document.getElementById('qr-video');
-    video.srcObject=qrStream;
-    video.setAttribute('playsinline','true');
-    await video.play();
-    video.onclick=focarQR;
-
-    if(await suportaBarcodeNativo()){
-      const detector=new BarcodeDetector({formats:['qr_code']});
-      const loopNativo=async()=>{
-        if(!qrStream) return; // pararQR() já encerrou a leitura
-        try{
-          const codes=await detector.detect(video);
-          if(codes.length && codes[0].rawValue){
-            pararQR();
-            confirmarQR(codes[0].rawValue);
-            return;
-          }
-        }catch(e){}
-        qrNativeLoopId=requestAnimationFrame(loopNativo);
-      };
-      qrNativeLoopId=requestAnimationFrame(loopNativo);
-      return;
-    }
-
-    // Sem leitor nativo (ex: iPhone): usa o zxing, baixado sob demanda.
-    if(!zxingReader){
-      await carregarLib('zxing');
-      const hints=new Map();
-      // Formatos aceitos para NF-e brasileira (QR code padrão)
-      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[
-        ZXing.BarcodeFormat.QR_CODE
-      ]);
-      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-      zxingReader=new ZXing.BrowserMultiFormatReader(hints);
-    }
-    if(!qrStream) return; // fechou a câmera enquanto o leitor baixava
-    await zxingReader.decodeFromStream(
-      qrStream,
-      video,
-      (result,err)=>{
-        if(result){
-          const txt=result.getText();
-          if(txt){pararQR();confirmarQR(txt);}
-        }
-      }
-    );
-  }catch(e){
-    console.error('QR error:',e);
-    pararQR();
-    toast('Câmera não disponível ou permissão negada. Cole o link manualmente.');
-  }
-}
-
-// Foco manual: muitos celulares Android ignoram o focusMode:'continuous' do getUserMedia.
-// Tocar na tela força um refoco (single-shot) no ponto tocado e volta ao contínuo em seguida.
-function focarQR(evt){
-  if(!qrStream)return;
-  const track=qrStream.getVideoTracks()[0];
-  if(!track||!track.getCapabilities)return;
-  const caps=track.getCapabilities()||{};
-  const video=document.getElementById('qr-video');
-  const rect=video.getBoundingClientRect();
-  const x=(evt.clientX-rect.left)/rect.width;
-  const y=(evt.clientY-rect.top)/rect.height;
-  mostrarAnelFoco(evt.clientX-rect.left, evt.clientY-rect.top);
-
-  if(!caps.focusMode||!caps.focusMode.includes('single-shot')){
-    // Sem foco manual — pelo menos reforça o contínuo
-    if(caps.focusMode?.includes('continuous')) track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
-    return;
-  }
-  const apply={focusMode:'single-shot'};
-  if(caps.pointsOfInterest) apply.pointsOfInterest=[{x,y}];
-  track.applyConstraints({advanced:[apply]}).then(()=>{
-    if(caps.focusMode.includes('continuous')){
-      setTimeout(()=>{track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});},1500);
-    }
-  }).catch(e=>console.warn('Foco manual falhou:',e));
-}
-
-function mostrarAnelFoco(x,y){
-  const ring=document.getElementById('qr-focus-ring');
-  if(!ring)return;
-  ring.style.left=x+'px';
-  ring.style.top=y+'px';
-  ring.classList.remove('active');
-  void ring.offsetWidth;
-  ring.classList.add('active');
-  clearTimeout(ring._t);
-  ring._t=setTimeout(()=>ring.classList.remove('active'),700);
-}
-
-function pararQR(){
-  if(qrNativeLoopId){ cancelAnimationFrame(qrNativeLoopId); qrNativeLoopId=null; }
-  if(zxingReader){
-    try{zxingReader.reset();}catch(e){}
-  }
-  // Sem isso, a câmera do getUserMedia continuava "aberta" em segundo plano a cada
-  // vez que a leitura era cancelada/repetida, podendo forçar o Android a entregar
-  // acesso compartilhado/degradado (sem foco automático completo) nas próximas vezes.
-  if(qrStream){
-    try{qrStream.getTracks().forEach(t=>t.stop());}catch(e){}
-    qrStream=null;
-  }
-  document.getElementById('qr-video-wrap').classList.remove('open');
-}
-
-function confirmarQR(txt){
-  document.getElementById('qr-confirm-text').textContent = txt;
-  document.getElementById('qr-confirm-modal').classList.add('open');
-  window._pendingQR = txt;
-}
-function aceitarQR(){
-  document.getElementById('qr-confirm-modal').classList.remove('open');
-  if(window._pendingQR) setLinkProdutoManual(qrContexto, window._pendingQR);
-  window._pendingQR = null;
-}
-function rejeitarQR(){
-  document.getElementById('qr-confirm-modal').classList.remove('open');
-  window._pendingQR = null;
-  setTimeout(()=>iniciarQR(qrContexto), 300);
-}
-function cancelarQRConfirm(){
-  document.getElementById('qr-confirm-modal').classList.remove('open');
-  window._pendingQR = null;
-}
-function setLinkProdutoManual(contexto, v){
-  if(!v || !v.trim().startsWith('http')) return;
-  if(contexto==='lancar'){
-    linkProdutoAtual = v.trim();
-    document.getElementById('lancar-link-text').textContent = linkProdutoAtual;
-    document.getElementById('lancar-link-show').style.display='flex';
-    document.getElementById('lancar-link-input-row').style.display='none';
-    document.getElementById('lancar-link-manual').value='';
-  }
-}
-function limparLinkProduto(contexto){
-  if(contexto==='lancar'){
-    linkProdutoAtual = '';
-    document.getElementById('lancar-link-show').style.display='none';
-    document.getElementById('lancar-link-input-row').style.display='flex';
-    document.getElementById('lancar-link-manual').value='';
-  }
+function rmFotoAtual(i){
+  const f = fotosAtuais[i]; if(!f) return;
+  if(!confirm('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?')) return;
+  fotosAtuais.splice(i,1);
+  lcAjustar(-1, -(f.valorCents||0));
+  renderFotosAtuais();
 }
 
 function toast(msg){
@@ -6707,7 +6466,8 @@ function addVenda(){
   const v=document.getElementById('lancar-valor'); v.value=''; v.dataset.cents='0';
   fotosAtuais = [];
   renderFotosAtuais('lancar');
-  limparLinkProduto('lancar');
+  { const nv=document.getElementById('lancar-novo-valor'); nv.value=''; nv.dataset.cents=0; }
+  linkProdutoAtual = '';
   renderLancar();
   if(veioDaCaixa) concluirRecebido();
 }
