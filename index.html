@@ -83,7 +83,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
 .screen.active{display:block}
 .slabel{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin:16px 0 6px}
 .slabel:first-child{margin-top:0}
-.valor-grande{margin-top:4px;font-size:28px!important;font-weight:700;text-align:center;padding:14px!important;font-family:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums}
+.valor-grande{margin-top:4px;font-size:28px!important;font-weight:700;text-align:center;padding:14px!important;font-family:inherit;font-variant-numeric:tabular-nums}
 details.mais>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:11px 13px;border:.5px solid var(--border2);border-radius:var(--radius-sm);font-size:14px;color:var(--text)}
 details.mais>summary::-webkit-details-marker{display:none}
 details.mais>summary small{color:var(--text2);font-size:12px}
@@ -143,13 +143,13 @@ details.mais[open]>summary{margin-bottom:4px}
 .ciclo-tit{font-size:15px;font-weight:600}
 .ciclo-sub{font-size:12px;color:var(--text2);margin-top:2px}
 .ciclo-val{text-align:right;flex-shrink:0}
-.ciclo-val b{display:block;font-size:15px;font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.ciclo-val b{display:block;font-size:15px;font-family:inherit;font-variant-numeric:tabular-nums}
 .ciclo-val small{font-size:10.5px;color:var(--text2)}
 .ciclo-meta{font-size:12px;color:var(--text2);margin-top:8px}
 .slabel:has(+ div:empty){display:none}
 .grade{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;background:var(--bg2);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
 .grade small{display:block;font-size:11px;color:var(--text2)}
-.grade b{font-size:15px;font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.grade b{font-size:15px;font-family:inherit;font-variant-numeric:tabular-nums}
 #modal-sorteio{align-items:stretch}
 details>summary::-webkit-details-marker{display:none}
 @keyframes piscar{50%{opacity:.2}}
@@ -296,7 +296,7 @@ button.event-chip{border:none;font-family:inherit;text-align:left;cursor:pointer
 .slabel{font-size:11px!important;font-weight:700;margin:20px 0 8px!important}
 .screen-title+.slabel,.modal-title+.slabel,.screen-title+div>.slabel:first-child{margin-top:0!important}
 .field-input,.field-select,textarea.field-input{height:auto;padding:11px 13px;font-size:15px}
-.field-input.valor-grande{margin-top:0;height:auto;padding:14px!important;font-size:28px!important;font-weight:700;text-align:center;font-family:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,monospace;font-variant-numeric:tabular-nums}
+.field-input.valor-grande{margin-top:0;height:auto;padding:14px!important;font-size:28px!important;font-weight:700;text-align:center;font-family:inherit;font-variant-numeric:tabular-nums}
 details.mais>summary{margin-top:20px;padding:11px 13px}
 .tipo-grid{margin:8px 0 4px;gap:8px}
 .tipo-btn{flex-direction:row;justify-content:center;gap:6px;padding:11px 8px;font-size:14px;white-space:nowrap}
@@ -494,7 +494,7 @@ a.btn{text-decoration:none}
   <div id="screen-consorcio" class="screen">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <h2 class="screen-title" id="cs-titulo" style="min-width:0"></h2>
-      <div style="text-align:right;flex:none"><b id="cs-caixa" style="display:block;font-size:19px;font-family:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Consolas,monospace"></b><small style="font-size:11.5px;color:var(--text2)">lucro até agora</small></div>
+      <div style="text-align:right;flex:none"><b id="cs-caixa" style="display:block;font-size:19px;font-family:inherit"></b><small style="font-size:11.5px;color:var(--text2)">lucro até agora</small></div>
     </div>
     <div id="cs-info" style="display:none"></div>
 
@@ -4357,7 +4357,7 @@ function lucroLote(loteId){
   return vendasDoLote(loteId).filter(v=>v.tipo==='venda').reduce((s,v)=>s+comissaoVenda(v),0);
 }
 function recebidoLote(loteId){ return vendasDoLote(loteId).filter(v=>v.tipo==='venda').reduce((s,v)=>s+valorPagoVenda(v.id),0); }
-function aReceberLote(loteId){ return valorVendidoLote(loteId) - recebidoLote(loteId); }
+function aReceberLote(loteId){ return vendasDoLote(loteId).filter(v=>v.tipo==='venda').reduce((s,v)=>s+Math.max(0,saldoVenda(v)),0); }
 
 function totalVendidoGeral(){ return S.lotes.reduce((s,l)=>s+valorVendidoLote(l.id),0); }
 function lucroGeral(){ return S.lotes.reduce((s,l)=>s+lucroLote(l.id),0); }
@@ -4779,6 +4779,21 @@ function renderParcelasPedido(p){
     return `<div class="pagamento-item"><span>${i+1}/${p.parcelas.length} · ${formatDate(x.venc)}</span><span style="color:${x.pago?'var(--ok)':atras?'var(--danger)':'inherit'}">${formatMoney(x.valorCents)} ${x.pago?'✓ recebida':atras?'atrasada':''}</span></div>`;
   }).join('');
 }
+// Mudou o valor da venda: o que falta é redividido nas parcelas ainda não recebidas.
+function ajustarParcelas(p){
+  if(!p.parcelas || !p.parcelas.length) return;
+  if(p.parcelas.reduce((s,x)=>s+x.valorCents,0)===p.valorVendaCents) return;
+  const pagas = p.parcelas.filter(x=>x.pago);
+  let abertas = p.parcelas.filter(x=>!x.pago);
+  const resto = p.valorVendaCents - pagas.reduce((s,x)=>s+x.valorCents,0);
+  if(resto<=0){ p.parcelas = pagas; return; }
+  if(!abertas.length){
+    abertas = [{ id:uid(), venc:addMesesISO(p.parcelas[p.parcelas.length-1].venc,1), valorCents:0, pago:false }];
+    p.parcelas = p.parcelas.concat(abertas);
+  }
+  const base = Math.floor(resto/abertas.length);
+  abertas.forEach((x,i)=>{ x.valorCents = i===abertas.length-1 ? resto-base*(abertas.length-1) : base; });
+}
 function salvarPedido(){
   const clienteId = document.getElementById('pd-cliente').value;
   if(!clienteId){ toast('Escolha a cliente na lista ou digite o nome para cadastrar'); return; }
@@ -4805,7 +4820,7 @@ function salvarPedido(){
   if(nParc>1 && dados.formaPagamento!=='cartao' && !(existente && existente.parcelas && existente.parcelas.length)){
     dados.parcelas = gerarParcelas(valorVendaCents, nParc, document.getElementById('pd-parc-data').value || addMesesISO(dados.data,1));
   }
-  if(existente){ Object.assign(existente, dados); toast('Pedido atualizado'); }
+  if(existente){ Object.assign(existente, dados); ajustarParcelas(existente); toast('Pedido atualizado'); }
   else {
     let cid = pedidoCompraPreset;
     if(cid==='__novo'){ cid = uid(); S.compras.push({ id:cid, marcaId, consorcioId:null, data:hojeISO(), observacoes:'', valorTotalCents:0, totalManual:false, status:'aberto', criadoEm:Date.now() }); }
@@ -5619,7 +5634,14 @@ function compra(id){ return S.compras.find(c=>c.id===id); }
 function itensDaCompra(compraId){ return S.pedidos.filter(p=>p.compraId===compraId); }
 function contasDaCompra(compraId){ return S.contas.filter(c=>c.compraId===compraId).sort((a,b)=>a.vencimento.localeCompare(b.vencimento)); }
 function contaAtrasada(c){ return !c.pago && c.vencimento < hojeISO(); }
-function totalContasAbertas(){ return S.contas.filter(c=>!c.pago).reduce((s,c)=>s+c.valorCents,0); }
+// Pedido sem forma de pagamento definida ainda é dinheiro a pagar.
+function comprasSemPlano(){ return S.compras.filter(c=>c.status!=='finalizado' && c.valorTotalCents>0 && !contasDaCompra(c.id).length); }
+function aPagarCompra(c){
+  const cs = contasDaCompra(c.id);
+  if(!cs.length) return c.status==='finalizado' ? 0 : (c.valorTotalCents||0);
+  return cs.filter(x=>!x.pago).reduce((s,x)=>s+x.valorCents,0);
+}
+function totalContasAbertas(){ return S.contas.filter(c=>!c.pago).reduce((s,c)=>s+c.valorCents,0) + comprasSemPlano().reduce((s,c)=>s+c.valorTotalCents,0); }
 function statusCompra(c){
   const cs = contasDaCompra(c.id);
   if(!cs.length) return 'sem-plano';
@@ -5945,6 +5967,8 @@ function renderContas(){
   const soma = l=>formatMoney(l.reduce((s,c)=>s+c.valorCents,0));
   document.getElementById('ct-total').textContent = formatMoney(totalContasAbertas());
   const blocos = [];
+  const semPlano = comprasSemPlano();
+  if(semPlano.length) blocos.push(`<div class="slabel">Sem forma de pagamento · ${formatMoney(semPlano.reduce((s,c)=>s+c.valorTotalCents,0))}</div>`+semPlano.map(compraCardHtml).join(''));
   if(atrasadas.length) blocos.push(`<div class="slabel" style="color:var(--danger)">Atrasadas · ${soma(atrasadas)}</div>`+atrasadas.map(contaCardHtml).join(''));
   if(aVencer.length) blocos.push(`<div class="slabel" style="margin-top:16px">A pagar · ${soma(aVencer)}</div>`+aVencer.map(contaCardHtml).join(''));
   if(pagas.length) blocos.push('<div class="slabel" style="margin-top:16px">Pagas recentemente</div>'+pagas.map(contaCardHtml).join(''));
@@ -6122,7 +6146,7 @@ function dadosCompra(c){
     vendido: ps.reduce((s,p)=>s+p.valorVendaCents,0),
     recebido: ps.reduce((s,p)=>s+valorPagoPedido(p),0),
     aReceber: ps.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0),
-    aPagar: S.contas.filter(x=>!x.pago && x.compraId===c.id).reduce((s,x)=>s+x.valorCents,0),
+    aPagar: aPagarCompra(c),
     pago: S.contas.filter(x=>x.pago && x.compraId===c.id).reduce((s,x)=>s+x.valorCents,0),
     lucro: c.valorTotalCents>0 ? ps.reduce((s,p)=>s+p.valorVendaCents,0)-c.valorTotalCents : ps.reduce((s,p)=>s+lucroPedido(p),0),
     mostrarLucro: c.valorTotalCents>0
@@ -6380,7 +6404,7 @@ function renderResumo(){
       const anoDe = d => (d||'').slice(0,4) || String(new Date().getFullYear());
       const itens = [
         ...pedEnc.map(c=>({ano:anoDe(c.data), t:c.data||'', html:cardCompraResumo(c), lucro:dadosCompra(c).lucro})),
-        ...lotesEnc.map(l=>({ano:anoDe((l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento), t:(l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento||'', html:cardLoteResumo(l), lucro:lucroLote(l.id)})),
+        ...lotesEnc.map(l=>({ano:anoDe((l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento), t:(l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento||'', html:cardLoteResumo(l), lucro:resumoLoteDados(l).lucroLiq})),
         ...consEnc.map(c=>({ano:anoDe(addMesesISO(c.inicio, c.duracaoMeses||0)), t:addMesesISO(c.inicio, c.duracaoMeses||0)||'', html:cardCons(c), lucro:caixaConsorcio(c).resultado}))
       ];
       const anos = [...new Set(itens.map(i=>i.ano))].sort().reverse();
@@ -7423,10 +7447,14 @@ function telefoneWhats(c){
   if(d.length<10) return '';
   return d.length<=11 ? '55'+d : d;
 }
+// Só o que já venceu: não se cobra mensalidade futura.
+function consorcioVencidoCliente(clienteId){
+  return S.consorcios.reduce((t,c)=>t+c.participantes.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+mesesEmAtraso(c,p.id).length*c.mensalidadeCents,0),0);
+}
 function chamarWhatsCliente(id){
   const c = cliente(id); if(!c) return;
   const tel = telefoneWhats(c); if(!tel) return;
-  const saldo = saldoClienteTotal(id);
+  const saldo = saldoClienteTotal(id) + consorcioVencidoCliente(id);
   const primeiro = String(c.nome||'').trim().split(/\s+/)[0];
   const texto = saldo>0
     ? 'Oi, '+primeiro+'! Passando para lembrar do pagamento de '+formatMoney(saldo)+'. Pode me avisar quando fizer? Obrigada!'
