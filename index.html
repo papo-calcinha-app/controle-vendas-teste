@@ -6229,6 +6229,8 @@ function renderTelaAtual(){
   renderTela(telaAtual);
   const m = document.getElementById('modal-lote-detalhe');
   if(m && m.classList.contains('open') && typeof loteDetalheId!=='undefined' && loteDetalheId) renderVendasDoLote();
+  const mrl = document.getElementById('modal-resumo-lote');
+  if(mrl && mrl.classList.contains('open') && document.getElementById('rl-corpo').dataset.lote && lote(document.getElementById('rl-corpo').dataset.lote)) abrirResumoLote(document.getElementById('rl-corpo').dataset.lote);
   const mc = document.getElementById('modal-compra');
   if(mc && mc.classList.contains('open') && compraEditId && compra(compraEditId)) renderItensCompra();
   const mcd = document.getElementById('modal-cliente-detalhe');
@@ -6388,6 +6390,7 @@ function abrirResumoLote(id){
   const pct = d.vendido>0 ? Math.min(100,Math.round(d.recebido*100/d.vendido)) : 0;
   const ln = (t,v,cor)=>'<div class="rs-ln"><span>'+t+'</span><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
   const info = (t,v)=>'<div class="rs-ln rs-fino"><span>'+t+'</span><span>'+v+'</span></div>';
+  loteDetalheId = id; document.getElementById('rl-corpo').dataset.lote = id;
   document.getElementById('rl-titulo').textContent = nomeLingerie()+' · '+l.nome;
   document.getElementById('rl-corpo').innerHTML =
     '<div class="slabel">Dados do lote</div><div class="rs-box">'
@@ -6429,6 +6432,7 @@ function abrirResumoConsorcio(id){
   const atrasadosIds = new Set(atrasados.map(x=>x.p.id));
   const ordemSorteio = pid => { const i = sorteios.findIndex(s=>s.participanteId===pid); return i<0 ? 1e6 : i; };
   const partsOrdenados = c.participantes.slice().sort((a,b)=>ordemSorteio(a.id)-ordemSorteio(b.id) || String(nomeDe(a.id)).localeCompare(String(nomeDe(b.id)),'pt-BR'));
+  document.getElementById('rl-corpo').dataset.lote = '';
   document.getElementById('rl-titulo').textContent = c.nome;
   document.getElementById('rl-corpo').innerHTML =
     rsBoxH('Dados do consórcio',
@@ -6467,6 +6471,7 @@ function abrirResumoCompra(id){
   const falta = ps.filter(p=>saldoPedido(p)>0);
   const aEntregar = ps.filter(p=>p.status!=='entregue').length;
   const pct = d.vendido>0 ? Math.min(100,Math.round(d.recebido*100/d.vendido)) : 0;
+  document.getElementById('rl-corpo').dataset.lote = '';
   document.getElementById('rl-titulo').textContent = m.nome+' · Pedido de '+formatDate(c.data).slice(0,5);
   document.getElementById('rl-corpo').innerHTML =
     rsBoxH('Dados do pedido',
@@ -7380,7 +7385,9 @@ function renderVendasDoLote(){
   const lista = todas.filter(v=> ldFiltro==='pendentes' ? pend(v) : ldFiltro==='pagas' ? statusPagamentoVenda(v)==='pago' : true);
   document.getElementById('ld-vendas').innerHTML = lista.length ? lista.map(v=>vendaCardHtml(v,'lote')).join('') : '<div class="empty-sm">'+(todas.length?'Nenhuma venda neste filtro.':'Nenhuma venda neste lote ainda.')+'</div>';
 }
-function abrirDetalheLote(id){
+// Uma tela só para o lote: tocar no card abre o resumo do lote (a antiga tela de detalhe ficou duplicada).
+function abrirDetalheLote(id){ loteDetalheId = id; abrirResumoLote(id); }
+function abrirDetalheLoteAntigo(id){
   loteDetalheId = id;
   const l = lote(id);
   const vendidas = pecasPorTipo(id,'venda');
