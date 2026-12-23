@@ -4080,7 +4080,7 @@ function closeModal(id, opts){
     if(!paginaAberta) go(telaAtual);
     return;
   }
-  if(id==='modal-sorteio') pararAnimacaoSorteio();
+  if(id==='modal-sorteio'){ pararAnimacaoSorteio(); liberarTela(); }
   const el=document.getElementById(id);
   const estavaAberto=el.classList.contains('open');
   el.classList.remove('open');
@@ -5716,6 +5716,25 @@ function nota(freq, inicio, dur, tipo, vol){
   o.connect(g); g.connect(mesaSom||audioCtx.destination);
   o.start(t); o.stop(t+dur+0.05);
 }
+// Tela acesa enquanto o sorteio está aberto (o celular apagava no meio do giro).
+let travaTela = null, querTelaAcesa = false;
+async function acenderTela(){
+  querTelaAcesa = true;
+  if(travaTela || !navigator.wakeLock) return;
+  try{
+    const t = await navigator.wakeLock.request('screen');
+    if(!querTelaAcesa){ t.release(); return; }
+    travaTela = t;
+    t.addEventListener('release', ()=>{ if(travaTela===t) travaTela = null; });
+  }catch(e){}   // bateria fraca ou aparelho sem suporte: segue sem travar
+}
+function liberarTela(){
+  querTelaAcesa = false;
+  if(travaTela){ travaTela.release().catch(()=>{}); travaTela = null; }
+}
+// ao voltar para o app o celular já soltou a trava: pede de novo
+document.addEventListener('visibilitychange', ()=>{ if(querTelaAcesa && document.visibilityState==='visible'){ travaTela = null; acenderTela(); } });
+
 // Trilha do sorteio: feita na hora pelo próprio app (sem arquivo de música).
 // Tudo passa por uma "mesa" para parar de uma vez ao fechar a tela.
 let mesaSom = null, ruidoBuf = null;
@@ -5861,6 +5880,7 @@ function abrirSorteio(){
   if(!eleg.length){ toast('Todos já foram sorteados'); return; }
   pararAnimacaoSorteio();
   sorteioPick = null;
+  acenderTela();
   document.getElementById('sr-titulo').textContent = `Sorteio · ${c.nome} · Mês ${mesVisto}`;
   document.getElementById('sr-concorrem-titulo').textContent = `Concorrem (${eleg.length})`;
   document.getElementById('sr-concorrem').innerHTML = eleg.map(p=>`<span class="badge badge-parcial" style="font-size:12px;padding:4px 10px">${escapeHtml(nomeParticipante(c,p.id))}</span>`).join('');
@@ -5929,7 +5949,7 @@ function iniciarSorteio(){
   rd.className = 'parada';
   btn.disabled = true;
   sorteioAnimando = true; sorteioPick = null;
-  pararConfete(); prepararAudio();
+  pararConfete(); prepararAudio(); acenderTela();
   const n = eleg.length, rp = repeticoesRoleta(n), A = 360/(n*rp);
   // a sorteada já está escolhida (idx); aqui só se escolhe em qual das fatias dela a roda para
   const alvo = idx + n*indiceAleatorio(rp);
