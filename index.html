@@ -305,6 +305,7 @@ button.event-chip{border:none;font-family:inherit;text-align:left;cursor:pointer
 .slabel{font-size:11px!important;font-weight:700;margin:20px 0 8px!important}
 .screen-title+.slabel,.modal-title+.slabel,.screen-title+div>.slabel:first-child{margin-top:0!important}
 .field-input,.field-select,textarea.field-input{height:auto;padding:11px 13px;font-size:15px}
+input.field-input[type=date]{height:44px}
 .field-input.valor-grande{margin-top:0;height:auto;padding:14px!important;font-size:28px!important;font-weight:700;text-align:center;font-family:inherit;font-variant-numeric:tabular-nums}
 details.mais>summary{margin-top:20px;padding:11px 13px}
 .tipo-grid{margin:8px 0 4px;gap:8px}
@@ -698,7 +699,7 @@ body .par .btn.btn{margin:0!important}
   </div>
 
   <div class="screen" id="modal-cliente-detalhe">
-      <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button id="cd-btn-zap" class="zap" onclick="chamarWhatsCliente(clienteDetalheId)" title="Chamar no WhatsApp" aria-label="WhatsApp" style="display:none"><svg class="icon" style="width:18px;height:18px"><use href="#i-whats"/></svg></button><button onclick="editarClienteAtual()" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirClienteAtual()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
+      <span class="exp-actions" style="float:right;margin:0"><button id="cd-btn-zap" class="zap" onclick="chamarWhatsCliente(clienteDetalheId)" title="Chamar no WhatsApp" aria-label="WhatsApp" style="display:none"><svg class="icon" style="width:18px;height:18px"><use href="#i-whats"/></svg></button><button onclick="editarClienteAtual()" title="Editar" aria-label="Editar"><svg class="icon"><use href="#i-pencil"/></svg></button><button class="danger" onclick="excluirClienteAtual()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <div id="cd-cabecalho">
         <h2 class="screen-title" id="cd-titulo" style="margin-bottom:2px"></h2>
         <div id="cd-tel-linha" class="vc-info" style="margin:0 0 4px;font-size:13px"></div>
@@ -753,7 +754,7 @@ body .par .btn.btn{margin:0!important}
   </div>
 
   <div class="screen" id="modal-venda">
-      <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
+      <span class="exp-actions" style="float:right;margin:0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <h2 class="screen-title" id="vd-titulo"></h2>
       <div id="vd-produto"></div>
       <select id="vd-lote-select" style="display:none"></select>
@@ -1158,7 +1159,7 @@ body .par .btn.btn{margin:0!important}
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
       <div class="slabel" style="margin:0">Mensalidades</div>
-      <button class="btn btn-sm btn-ghost" style="width:auto" onclick="marcarMesesAteAgora()">Marcar vencidas</button>
+      <button class="btn btn-sm btn-ghost" style="width:auto;margin:0" onclick="marcarMesesAteAgora()">Marcar vencidas</button>
     </div>
     <div id="pp-meses" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px"></div>
 
@@ -3648,7 +3649,7 @@ function hojeISO(){
   const d=new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
-function formatMoney(cents){ const n=(cents||0)/100; return 'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function formatMoney(cents){ const n=(cents||0)/100; return (n<0?'-':'')+'R$ '+Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 
 function mascaraValor(el){
   let digits = el.value.replace(/\D/g,'');
@@ -6376,7 +6377,7 @@ function cardConsorcioResumo(c){
   const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
   return `<div class="ciclo" style="--faixa:${atr?'var(--danger)':(c.encerrado?'var(--border2)':'var(--ok)')}" onclick="abrirResumoConsorcio('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Lucro até agora', formatMoney(cx.resultado),'var(--ok)')}
+      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Lucro até agora', formatMoney(cx.resultado), cx.resultado<0?'var(--danger)':'var(--ok)')}
     </div>`;
 }
 function abrirResumoConsorcio(id){
