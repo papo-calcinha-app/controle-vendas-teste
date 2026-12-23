@@ -316,6 +316,11 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .drop .di svg{width:22px;height:22px;margin:0 auto;color:var(--primary);display:block}
 .drop p{font-size:13px;color:var(--text2);margin:2px 0 0;line-height:1.4}
 #lancar-qtd::placeholder, #pd-qtd::placeholder, #vd-qtd::placeholder{font-size:17px;font-weight:600}
+/* sem as setinhas do campo numérico: elas ocupam a direita e tiram o texto do centro */
+#lancar-qtd, #pd-qtd, #vd-qtd{-moz-appearance:textfield;appearance:textfield;text-align:center}
+/* vazio, o texto menor assenta na linha do número grande: sobe para o meio */
+#lancar-qtd:placeholder-shown, #pd-qtd:placeholder-shown, #vd-qtd:placeholder-shown{padding-top:10px!important;padding-bottom:18px!important}
+#lancar-qtd::-webkit-inner-spin-button, #pd-qtd::-webkit-inner-spin-button, #vd-qtd::-webkit-inner-spin-button, #lancar-qtd::-webkit-outer-spin-button, #pd-qtd::-webkit-outer-spin-button, #vd-qtd::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .btn:not(.btn-sm){padding:13px;font-size:15px;border:.5px solid var(--border2)}
 .btn-primary{border-color:var(--primary)}
 .modal{padding:20px 16px 40px}
