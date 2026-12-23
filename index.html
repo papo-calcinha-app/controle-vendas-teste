@@ -146,9 +146,9 @@ details.mais[open]>summary{margin-bottom:4px}
 .ja-pagou{display:flex;align-items:center;gap:10px;margin:12px 0 8px;font-size:14px;cursor:pointer}
 .ja-pagou input{width:20px;height:20px;margin:0;accent-color:var(--primary,#8a2342)}
 .nome-peca{width:100%;border:0;background:transparent;padding:0;font:inherit;font-size:12px;color:var(--text2);text-overflow:ellipsis}
-.mf-linha{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.mf-linha{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:8px}
 .filtro-cli.mf{position:relative;margin:0}
-.mf-chip{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:99px;padding:6px 11px;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+.mf-chip{border:1px solid var(--primary-bg);background:var(--primary-bg);color:var(--primary);font-weight:500!important;border-radius:99px;padding:6px 8px;font-family:inherit;font-size:11.5px;white-space:nowrap;cursor:pointer}
 .mf .ev-sel-menu{position:absolute;top:calc(100% + 4px);left:50%;right:auto;transform:translateX(-50%);width:max-content;min-width:150px;max-width:220px;z-index:30}
 .mf:first-child .ev-sel-menu{left:0;transform:none}
 .mf:last-child .ev-sel-menu{left:auto;right:0;transform:none}
@@ -739,6 +739,7 @@ body .par .btn.btn{margin:0!important}
           <button class="btn btn-sm" style="width:auto;min-width:110px;margin:0" onclick="cancelarEdicaoFicha()">Cancelar</button>
           <button class="btn btn-sm btn-primary" style="width:auto;min-width:110px;margin:0" onclick="salvarEdicaoFicha()">Salvar</button>
         </div>
+        <button type="button" id="cd-juntar" onclick="abrirJuntarCliente()" style="display:block;margin:14px auto 0;background:none;border:0;padding:4px 8px;font:inherit;font-size:13px;color:var(--primary);text-decoration:underline;cursor:pointer">Juntar com outra cliente</button>
       </div>
       <div id="cd-telefone-area"></div>
       <div class="total-bar mt8"><span>A receber</span><strong id="cd-saldo">R$ 0,00</strong></div>
@@ -1025,6 +1026,17 @@ body .par .btn.btn{margin:0!important}
       <textarea id="cliente-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
       <button type="submit" class="btn btn-primary mt16">Salvar</button>
     </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-juntar">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-juntar')" aria-label="Fechar">✕</button>
+    <div class="modal-title">Juntar clientes</div>
+    <div class="slabel" id="juntar-pergunta"></div>
+    <select id="juntar-outra" class="field-input" onchange="previaJuntar()"></select>
+    <div id="juntar-previa" style="font-size:13px;line-height:1.5;margin-top:12px"></div>
+    <button type="button" class="btn btn-primary mt16" id="juntar-ok" onclick="juntarClientes()">Juntar</button>
   </div>
 </div>
 
@@ -4059,6 +4071,7 @@ window.addEventListener('popstate', ()=>{
 const MARCAS_PADRAO = ['Boticário','Natura','Tata Martelo','Hapukk','Epulari'];
 function estadoPadrao(){ return { versao:1, lotes:[], clientes:[], vendas:[], pagamentos:[], pedidos:[], marcas:[], compras:[], contas:[], consorcios:[], consorcioPgtos:[], sorteios:[] }; }
 function normalizarEstado(){
+  (S.clientes||[]).forEach(c=>(c.juntadas||[]).forEach(velho=>{ if(!(S.clientes||[]).some(x=>x.id===velho)) trocarClienteId(S, velho, c.id); }));
   // Morena Lingerie (lotes) e Consórcios são produtos como as marcas: têm nome editável e podem ser excluídos (ocultos) quando vazios.
   if(!S.produtosFixos || typeof S.produtosFixos!=='object') S.produtosFixos = {};
   if(!S.produtosFixos.lingerie) S.produtosFixos.lingerie = { nome:'Morena Lingerie', oculto:false };
@@ -7061,7 +7074,7 @@ function renderCaixaModal(){
   }
   const lista = caixaLista || [];
   const itens = lista.map(p=>{
-    const cli = S.clientes.find(x=>chaveTelefone(x.telefone)===chaveTelefone(p.telefone));
+    const cli = clienteDoTelefone(p.telefone);
     // mesmo telefone, valor e peças em até 1 hora: provavelmente a cliente enviou duas vezes
     const rep = lista.some(o=>o.id!==p.id && chaveTelefone(o.telefone)===chaveTelefone(p.telefone) && o.valorCents===p.valorCents && o.pecas===p.pecas && Math.abs(o.criadoEm-p.criadoEm)<3600000);
     const fs_ = caixaFotos[p.id];
@@ -7189,7 +7202,7 @@ async function aceitarRecebido(id){
   }catch(e){ caixaBusy = false; toast('Não consegui buscar as fotos. Tente de novo.'); return; }
   caixaBusy = false;
   // cliente: acha pelo telefone; se não existe, cadastra
-  let cli = S.clientes.find(x=>chaveTelefone(x.telefone)===chaveTelefone(p.telefone));
+  let cli = clienteDoTelefone(p.telefone);
   if(!cli){ cli = { id:uid(), criadoEm:Date.now(), nome:p.nome, telefone:formatarTelefone(p.telefone), observacoes:'' }; S.clientes.push(cli); salvar(); }
   closeModal('modal-caixa');
   go('lancar'); setTipoVenda('venda');
@@ -8057,13 +8070,13 @@ function melhoresBarraHtml(){
   // um seletor pequeno: mostra o escolhido e abre a lista
   const seletor = (opcoes, atual, funcao)=>{
     const sel = opcoes.find(o=>o[0]===atual) || opcoes[0];
-    return '<div class="filtro-cli mf"><button type="button" class="mf-chip" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+escapeHtml(sel[1])+' ▾</button><div class="ev-sel-menu" role="listbox" hidden>'
+    return '<div class="filtro-cli mf"><button type="button" class="mf-chip" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+escapeHtml(sel[2]||sel[1])+' ▾</button><div class="ev-sel-menu" role="listbox" hidden>'
       + opcoes.map(o=>'<button type="button" class="ev-sel-item'+(o[0]===atual?' sel':'')+'" role="option" onclick="'+funcao+'(\''+o[0]+'\')"><span>'+escapeHtml(o[1])+'</span></button>').join('')+'</div></div>';
   };
   return '<div class="mf-linha">'
-    + seletor([['','Todos os produtos']].concat(prods), melhoresProd, 'setMelhoresProd')
-    + seletor([['valor','Por valor'],['compras','Por quantidade']], melhoresPor, 'setMelhoresPor')
-    + seletor([['','Todos os anos']].concat(anos.map(x=>[x,x])), melhoresAno, 'setMelhoresAno')
+    + seletor([['','Todos os produtos','Todos produtos']].concat(prods), melhoresProd, 'setMelhoresProd')
+    + seletor([['valor','Por valor'],['compras','Por compras']], melhoresPor, 'setMelhoresPor')
+    + seletor([['','Todos os anos','Todos anos']].concat(anos.map(x=>[x,x])), melhoresAno, 'setMelhoresAno')
     + '</div>';
 }
 function clienteMelhorHtml(c, pos, t){
@@ -8346,6 +8359,13 @@ function formatarTelefone(s){
 function mascaraTelefone(el){ el.value = formatarTelefone(el.value); }
 function telefoneValido(s){ const n = soDigitosTel(s).length; return n===10 || n===11; }
 function chaveTelefone(s){ return soDigitosTel(s); }
+// a cliente dona do número, contando os que vieram de um cadastro juntado
+function clienteDoTelefone(tel, menosId){
+  const k = chaveTelefone(tel);
+  if(!k) return null;
+  const outras = S.clientes.filter(c=>c.id!==menosId);
+  return outras.find(c=>chaveTelefone(c.telefone)===k) || outras.find(c=>(c.outrosTelefones||[]).some(t=>chaveTelefone(t)===k)) || null;
+}
 let clientePendente = null, clienteRepetidoId = null;
 
 function abrirNovoCliente(contexto, nomeInicial){
@@ -8390,7 +8410,7 @@ function salvarEdicaoFicha(){
   if(!nome){ toast('Informe o nome'); return; }
   const tel = document.getElementById('cd-ed-tel').value.trim();
   if(tel && !telefoneValido(tel)){ toast('Telefone incompleto: informe DDD + número'); document.getElementById('cd-ed-tel').focus(); return; }
-  const outra = tel ? S.clientes.find(x=>x.id!==c.id && chaveTelefone(x.telefone)===chaveTelefone(tel)) : null;
+  const outra = tel ? clienteDoTelefone(tel, c.id) : null;
   if(outra){ toast('Esse telefone já está salvo em '+outra.nome); return; }
   c.nome = nome;
   c.telefone = tel ? formatarTelefone(tel) : '';
@@ -8428,7 +8448,7 @@ function salvarCliente(){
     observacoes: document.getElementById('cliente-obs').value.trim()
   };
   // mesmo telefone em outra cliente? deixa escolher em vez de duplicar
-  const outra = tel ? S.clientes.find(c=>c.id!==clienteEditId && chaveTelefone(c.telefone)===chaveTelefone(tel)) : null;
+  const outra = tel ? clienteDoTelefone(tel, clienteEditId) : null;
   if(outra){
     clientePendente = dados; clienteRepetidoId = outra.id;
     document.getElementById('tr-info').innerHTML =
@@ -8485,6 +8505,7 @@ function abrirDetalheCliente(id){
   document.getElementById('cd-titulo').textContent = c.nome;
   document.getElementById('cd-tel-linha').innerHTML = c.telefone && c.telefone.trim() ? escapeHtml(formatarTelefone(c.telefone)||c.telefone) : '<span style="color:var(--warn)">sem telefone</span>';
   cancelarEdicaoFicha();
+  document.getElementById('cd-juntar').style.display = S.clientes.length>1 ? 'block' : 'none';
   document.getElementById('cd-btn-zap').style.display = telefoneWhats(c) ? 'flex' : 'none';
   const vendas = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
   const pedidosCli = S.pedidos.filter(p=>p.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
@@ -8501,8 +8522,7 @@ function abrirDetalheCliente(id){
   // consórcios em que ela participa
   const blocosCons = [];
   S.consorcios.forEach(cons=>{
-    const part = cons.participantes.find(p=>p.clienteId===id);
-    if(!part) return;
+    cons.participantes.filter(p=>p.clienteId===id).forEach(part=>{
     const r = resumoParticipante(cons, part.id);
     const atrasos = mesesEmAtraso(cons, part.id);
     let prox = null;
@@ -8512,9 +8532,61 @@ function abrirDetalheCliente(id){
       Pagou <b>${r.pgs.length}</b> de ${cons.duracaoMeses} mensalidades · ${formatMoney(r.total)}${atrasos.length?` · <span style="color:var(--danger)">atraso: mês ${atrasos.join(', ')}</span>`:''}${prox?' · '+textoProxima(prox):''}<br>
       ${r.sorteio ? `🏆 Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'<b>entregue</b>':'<b>ainda não entregue</b>'}${r.sorteio.pedidoCents>0?` · pedido de ${formatMoney(r.sorteio.pedidoCents)}`:''}` : 'Ainda não foi sorteada'}
     </div>`);
+    });
   });
   document.getElementById('cd-consorcios').innerHTML = blocosCons.join('');
   if(!document.getElementById('modal-cliente-detalhe').classList.contains('open')) openModal('modal-cliente-detalhe');
+}
+// Junta um cadastro repetido na cliente da ficha aberta.
+let juntarFicaId = null;
+function abrirJuntarCliente(){
+  juntarFicaId = clienteDetalheId;
+  const fica = cliente(juntarFicaId);
+  const outras = S.clientes.filter(c=>c.id!==juntarFicaId).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  document.getElementById('juntar-pergunta').textContent = 'Qual é o cadastro repetido de '+fica.nome+'?';
+  document.getElementById('juntar-outra').innerHTML = '<option value="">Escolha a cliente</option>'
+    + outras.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.nome+(c.telefone?' · '+c.telefone:''))+'</option>').join('');
+  previaJuntar();
+  openModal('modal-juntar');
+}
+function previaJuntar(){
+  const fica = cliente(juntarFicaId), sai = cliente(document.getElementById('juntar-outra').value);
+  const el = document.getElementById('juntar-previa');
+  document.getElementById('juntar-ok').disabled = !sai;
+  if(!sai){ el.innerHTML = ''; return; }
+  const t = totalComprasCliente(sai.id), saldo = saldoGeralCliente(sai.id);
+  el.innerHTML = 'Vão para <b>'+escapeHtml(fica.nome)+'</b>: '+t.n+(t.n===1?' compra':' compras')+', '+formatMoney(t.total)
+    + (saldo>0 ? ' (a receber '+formatMoney(saldo)+')' : '')
+    + '.<br>O cadastro <b>'+escapeHtml(sai.nome)+'</b> deixa de existir.<br>Isso não dá para desfazer.';
+}
+// troca o id antigo pelo novo em tudo o que aponta para a cliente (vendas, pedidos, consórcios...)
+function trocarClienteId(obj, de, para){
+  if(!obj || typeof obj!=='object') return;
+  if(obj.clienteId===de) obj.clienteId = para;
+  Object.values(obj).forEach(x=>trocarClienteId(x, de, para));
+}
+function juntarClientes(){
+  const fica = cliente(juntarFicaId), sai = cliente(document.getElementById('juntar-outra').value);
+  if(!fica || !sai || fica===sai) return;
+  if(!confirm('Juntar "'+sai.nome+'" em "'+fica.nome+'"? Isso não dá para desfazer.')) return;
+  if(!(fica.telefone||'').trim()) fica.telefone = sai.telefone||'';
+  const extras = [sai.telefone, ...(fica.outrosTelefones||[]), ...(sai.outrosTelefones||[])]
+    .filter(t=>chaveTelefone(t) && chaveTelefone(t)!==chaveTelefone(fica.telefone));
+  if(extras.length) fica.outrosTelefones = [...new Set(extras)];
+  const obs = [fica.observacoes];
+  if(sai.nome.trim().toLowerCase()!==fica.nome.trim().toLowerCase()) obs.push('Também conhecida como: '+sai.nome);
+  obs.push(sai.observacoes);
+  (fica.outrosTelefones||[]).forEach(t=>{ if(!obs.some(o=>String(o||'').includes(t))) obs.push('Outro telefone: '+t); });
+  fica.observacoes = [...new Set(obs.filter(Boolean))].join('\n');
+  trocarClienteId(S, sai.id, fica.id);
+  // guarda o id antigo: se outro aparelho ainda lançar algo nele, volta para a cliente certa
+  fica.juntadas = [...(fica.juntadas||[]), sai.id, ...(sai.juntadas||[])];
+  S.clientes = S.clientes.filter(c=>c.id!==sai.id);
+  salvar();
+  closeModal('modal-juntar');
+  toast('Clientes juntadas');
+  abrirDetalheCliente(fica.id);
+  renderTelaAtual();
 }
 function recebiDaFicha(){ recebiCliente = clienteDetalheId; renderRecebi(); openModal('modal-recebi'); }
 function excluirClienteAtual(){
