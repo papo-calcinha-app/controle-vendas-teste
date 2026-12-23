@@ -305,7 +305,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .drop .di{font-size:28px;margin-bottom:0}
 .drop .di svg{width:22px;height:22px;margin:0 auto;color:var(--primary);display:block}
 .drop p{font-size:13px;color:var(--text2);margin:2px 0 0;line-height:1.4}
-#lancar-qtd::placeholder{font-size:17px;font-weight:600}
+#lancar-qtd::placeholder, #pd-qtd::placeholder, #vd-qtd::placeholder{font-size:17px;font-weight:600}
 .btn:not(.btn-sm){padding:13px;font-size:15px;border:.5px solid var(--border2)}
 .btn-primary{border-color:var(--primary)}
 .modal{padding:20px 16px 40px}
@@ -405,6 +405,13 @@ body .topo-novo .btn{margin:0!important}
 .formas button.sel{background:var(--bg);color:var(--primary);font-weight:600}
 .linha-foto .btn{width:100%!important;min-height:44px;margin:0!important;align-self:stretch}
 body .linha-foto .btn{width:100%!important;margin:0!important}
+.bloco-link{display:block;width:100%;margin-top:8px;border:none;border-radius:14px;background:var(--bg3);color:var(--primary);font:inherit;font-size:13.5px;font-weight:600;padding:10px;cursor:pointer}
+#cp-itens-area .slabel{display:block!important}
+body .par .btn.btn{margin:0!important}
+#cp-lista-contas .pagamento-item{gap:10px}
+#cp-lista-contas .pagamento-item span:first-child{flex:1}
+#pd-qtd::placeholder{font-size:16px;font-weight:600}
+.chip-select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .link-pix{display:block;margin:10px auto 0;background:none;border:none;padding:4px 8px;color:var(--primary);font:inherit;font-size:13px;cursor:pointer}
 .link-pix[hidden], #pg-faltar[hidden]{display:none}
 .pf .fv{white-space:nowrap}
@@ -596,11 +603,6 @@ body .linha-foto .btn{width:100%!important;margin:0!important}
         <button type="button" class="tipo-btn" id="tipo-btn-presente" onclick="setTipoVenda('presente')"><svg class="icon" style="width:18px;height:18px"><use href="#i-gift"/></svg><span>Presente</span></button>
       </div>
 
-      <div style="position:relative;margin-top:12px">
-        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
-        <input type="date" id="lancar-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
-      </div>
-
       <div id="campo-cliente" style="margin-top:12px">
         <div style="display:flex;gap:8px">
           <select id="lancar-cliente-select" class="field-select" data-busca="lancar" style="flex:1"></select>
@@ -608,6 +610,11 @@ body .linha-foto .btn{width:100%!important;margin:0!important}
       </div>
       <div id="campo-beneficiario" style="display:none;margin-top:12px">
         <input type="text" id="lancar-beneficiario" class="field-input" placeholder="Presente para (opcional) — ex: irmã, mãe">
+      </div>
+
+      <div style="position:relative;margin-top:12px">
+        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
+        <input type="date" id="lancar-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
@@ -623,7 +630,7 @@ body .linha-foto .btn{width:100%!important;margin:0!important}
 
       <div class="slabel" style="margin:16px 0 8px">Foto de cada peça</div>
       <div id="lancar-fotos-list"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <div class="par">
         <button type="button" class="btn btn-ghost" style="padding:11px 0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="document.getElementById('lancar-foto-camera').click()"><svg class="icon" style="width:16px;height:16px"><use href="#i-camera"/></svg> Câmera</button>
         <button type="button" class="btn btn-ghost" style="padding:11px 0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="document.getElementById('lancar-foto-galeria').click()"><svg class="icon" style="width:16px;height:16px"><use href="#i-file"/></svg> Galeria</button>
       </div>
@@ -706,8 +713,11 @@ body .linha-foto .btn{width:100%!important;margin:0!important}
   <div class="screen" id="modal-compra">
       <h2 class="screen-title" id="cp-titulo">Novo pedido ao fornecedor</h2>
   
-      <div id="cp-marca-wrap"><div class="slabel">Fornecedor</div>
-      <select id="cp-marca" class="field-select" onchange="aoMudarMarcaCompra()"></select></div>
+      <div id="cp-marca-wrap"><select id="cp-marca" class="field-select" aria-label="Fornecedor" onchange="aoMudarMarcaCompra()"></select></div>
+      <div style="position:relative;margin-top:12px">
+        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
+        <input type="date" id="cp-data" class="field-input" aria-label="Data do pedido" style="text-align:center;padding-left:40px;padding-right:40px">
+      </div>
   
       <div id="cp-consorcio-area" style="display:none !important">
         <div class="slabel" style="margin-top:12px">Para quê é este pedido?</div>
@@ -716,25 +726,16 @@ body .linha-foto .btn{width:100%!important;margin:0!important}
       <div id="cp-itens-area">
         <div class="slabel" style="margin-top:12px">Vendas neste pedido</div>
         <div id="cp-itens"></div>
-        <button class="btn btn-primary mt8" onclick="lancarVendaNoPedido()">＋ Lançar venda neste pedido</button>
+        <button type="button" class="bloco-link" onclick="lancarVendaNoPedido()">＋ Lançar venda neste pedido</button>
       </div>
   
-      <div style="display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:12px">
-        <div>
-          <div class="slabel">Valor total</div>
-          <input type="text" id="cp-total" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);aoDigitarTotalCompra()">
-        </div>
-        <div>
-          <div class="slabel">Data</div>
-          <input type="date" id="cp-data" class="field-input">
-        </div>
-      </div>
+      <div class="slabel" style="margin-top:16px">Valor do pedido</div>
+      <input type="text" id="cp-total" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);aoDigitarTotalCompra()">
       <div id="cp-resumo" style="margin-top:8px"></div>
       <input type="text" id="cp-obs" class="field-input mt8" placeholder="Observações (opcional)">
   
       <div class="slabel" style="margin-top:20px">Pagamento ao fornecedor</div>
       <div id="cp-lista-contas"></div>
-      <button class="btn mt8" onclick="abrirPlanoPagamento()">Pago ao fornecedor</button>
   
       <button class="btn btn-primary mt16" onclick="salvarCompra()">Salvar</button>
       <span id="cp-btn-excluir" style="display:none"></span><span id="cp-btn-finalizar" style="display:none"></span>
@@ -743,34 +744,43 @@ body .linha-foto .btn{width:100%!important;margin:0!important}
   <div class="screen" id="modal-venda">
       <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <h2 class="screen-title" id="vd-titulo"></h2>
-      <div id="vd-lote-chip"></div>
+      <div class="tipo-grid" id="vd-produto" style="grid-template-columns:1fr 1fr;margin:0 0 4px">
+        <button type="button" class="tipo-btn sel">Lingerie</button>
+        <button type="button" class="tipo-btn" onclick="trocarParaOutro()">Outro produto</button>
+      </div>
+      <div id="vd-lote-chip" style="margin-top:12px"></div>
       <select id="vd-lote-select" style="display:none"></select>
+      <div class="slabel">Tipo</div>
+      <div class="tipo-grid" id="vd-tipos">
+        <button type="button" class="tipo-btn" data-t="venda" onclick="setVdTipo('venda')"><svg class="icon" style="width:18px;height:18px"><use href="#i-bag"/></svg><span>Venda</span></button>
+        <button type="button" class="tipo-btn" data-t="uso_proprio" onclick="setVdTipo('uso_proprio')"><svg class="icon" style="width:18px;height:18px"><use href="#i-hanger"/></svg><span>Uso próprio</span></button>
+        <button type="button" class="tipo-btn" data-t="presente" onclick="setVdTipo('presente')"><svg class="icon" style="width:18px;height:18px"><use href="#i-gift"/></svg><span>Presente</span></button>
+      </div>
+      <div id="vd-cliente-wrap" style="display:flex;margin-top:12px"><select id="vd-cliente" class="field-select" data-busca="venda" style="flex:1"></select></div>
+      <div id="vd-benef-wrap" style="display:none;margin-top:12px"><input type="text" id="vd-beneficiario" class="field-input" placeholder="Presente para (opcional) — ex: irmã, mãe"></div>
       <div style="position:relative;margin-top:12px">
         <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
         <input type="date" id="vd-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
       </div>
-      <div id="vd-cliente-wrap" style="display:flex;margin-top:12px"><select id="vd-cliente" class="field-select" data-busca="venda" style="flex:1"></select></div>
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
         <input type="number" id="vd-qtd" class="field-input valor-grande" min="1" inputmode="numeric" placeholder="Peças">
         <input type="text" id="vd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
       </div>
-      <input type="text" id="vd-obs" class="field-input mt8" placeholder="Observações (opcional)">
-      <div class="slabel" style="margin-top:16px">Peças</div>
+      <input type="hidden" id="vd-obs">
+      <div class="slabel" style="margin:16px 0 8px">Foto de cada peça</div>
       <div id="vd-fotos-list"></div>
-      <div class="linha-foto" style="display:grid;grid-template-columns:5fr 3fr 3fr;gap:8px;margin-top:8px">
-        <input type="text" id="vd-novo-valor" class="field-input" inputmode="numeric" placeholder="Valor da peça" oninput="mascaraValor(this)">
-        <button class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="vdAddFoto('vd-foto-camera')"><svg class="icon" style="width:16px;height:16px"><use href="#i-camera"/></svg> Câmera</button>
-        <button class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="vdAddFoto('vd-foto-galeria')"><svg class="icon" style="width:16px;height:16px"><use href="#i-file"/></svg> Galeria</button>
+      <div class="par">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('vd-foto-camera').click()"><svg class="icon" style="width:16px;height:16px"><use href="#i-camera"/></svg> Câmera</button>
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('vd-foto-galeria').click()"><svg class="icon" style="width:16px;height:16px"><use href="#i-file"/></svg> Galeria</button>
       </div>
+      <div style="font-size:11px;color:var(--text2);margin-top:6px">Opcional. O valor é lido da etiqueta: confira. Cada foto soma 1 peça e o valor dela nos campos de cima.</div>
       <input type="file" id="vd-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="vdFotoEscolhida(event)">
-      <input type="file" id="vd-foto-galeria" accept="image/*" style="display:none" onchange="vdFotoEscolhida(event)">
+      <input type="file" id="vd-foto-galeria" accept="image/*" multiple style="display:none" onchange="vdFotoEscolhida(event)">
       <input type="file" id="vd-foto-trocar" accept="image/*" style="display:none" onchange="vdFotoTrocada(event)">
       <div id="vd-link-area"></div>
-      <div id="vd-resumo-pagamento" class="total-bar mt16" style="gap:10px">
-        <div style="min-width:0">
-          <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
-          <div><strong id="vd-total"></strong> · <span id="vd-pago"></span> · <span id="vd-saldo"></span></div>
-        </div>
+      <div id="vd-resumo-pagamento" class="rs-box mt16">
+        <div class="rs-ln"><span>Recebido</span><b id="vd-pago" style="color:var(--ok)"></b></div>
+        <div class="rs-ln"><span>A receber</span><b id="vd-saldo" style="color:var(--warn)"></b></div>
       </div>
       <div class="slabel" style="margin-top:16px">Pagamentos</div>
       <div id="vd-lista-pagamentos"></div>
@@ -779,71 +789,67 @@ body .linha-foto .btn{width:100%!important;margin:0!important}
 
   <div class="screen" id="modal-pedido">
       <h2 class="screen-title" id="pd-titulo">Nova venda</h2>
-      <div id="pd-compra-info" style="margin-bottom:8px"></div>
-  
+      <div class="tipo-grid" id="pd-produto" style="grid-template-columns:1fr 1fr;margin:0 0 4px">
+        <button type="button" class="tipo-btn" onclick="trocarParaLingerie()">Lingerie</button>
+        <button type="button" class="tipo-btn sel">Outro produto</button>
+      </div>
+      <div id="pd-compra-info" style="margin-top:12px"></div>
+      <div class="slabel">Tipo</div>
+      <div class="tipo-grid" id="pd-tipos">
+        <button type="button" class="tipo-btn" data-t="venda" onclick="setPdTipo('venda')"><svg class="icon" style="width:18px;height:18px"><use href="#i-bag"/></svg><span>Venda</span></button>
+        <button type="button" class="tipo-btn" data-t="uso_proprio" onclick="setPdTipo('uso_proprio')"><svg class="icon" style="width:18px;height:18px"><use href="#i-hanger"/></svg><span>Uso próprio</span></button>
+        <button type="button" class="tipo-btn" data-t="presente" onclick="setPdTipo('presente')"><svg class="icon" style="width:18px;height:18px"><use href="#i-gift"/></svg><span>Presente</span></button>
+      </div>
+      <div id="pd-cliente-wrap" style="display:flex;margin-top:12px"><select id="pd-cliente" class="field-select" data-busca="pedido" style="flex:1"></select></div>
+      <div id="pd-benef-wrap" style="display:none;margin-top:12px"><input type="text" id="pd-beneficiario" class="field-input" placeholder="Presente para (opcional) — ex: irmã, mãe"></div>
       <div style="position:relative;margin-top:12px">
         <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
-        <input type="date" id="pd-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
+        <input type="date" id="pd-data" class="field-input" aria-label="Data" style="text-align:center;padding-left:40px;padding-right:40px">
       </div>
-      <div style="display:flex;gap:8px;margin-top:12px">
-        <select id="pd-cliente" class="field-select" data-busca="pedido" style="flex:1"></select>
-      </div>
-  
-      <div id="pd-marca-wrap" style="margin-top:8px">
-      <select id="pd-marca" class="field-select" onchange="aoMudarMarcaPedido()"></select></div>
-  
+      <div id="pd-marca-wrap" style="display:none"><select id="pd-marca" class="field-select" onchange="aoMudarMarcaPedido()"></select></div>
       <label style="display:none"><input type="checkbox" id="pd-brinde"></label>
-      <input type="text" id="pd-descricao" class="field-input mt8" placeholder="O que ela pediu? Ex: Egeo Choc + creme">
-  
+      <input type="hidden" id="pd-descricao"><input type="hidden" id="pd-obs">
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
-        <div>
-          <input type="number" id="pd-qtd" class="field-input valor-grande" min="1" step="1" inputmode="numeric" placeholder="Qtd" style="text-align:center">
-        </div>
-        <div>
-          <input type="text" id="pd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);atualizarParcelasPreview()">
-        </div>
+        <div><input type="number" id="pd-qtd" class="field-input valor-grande" min="1" step="1" inputmode="numeric" placeholder="Peças"></div>
+        <div><input type="text" id="pd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);atualizarParcelasPreview()"></div>
       </div>
       <div style="display:none"><input type="number" id="pd-margem"><input type="text" id="pd-custo"><div id="pd-lucro-info"></div></div>
-  
+      <div class="slabel" style="margin:16px 0 8px">Foto de cada peça</div>
+      <div id="pd-fotos-list"></div>
+      <div class="par">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('pd-foto-camera').click()"><svg class="icon" style="width:16px;height:16px"><use href="#i-camera"/></svg> Câmera</button>
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('pd-foto-galeria').click()"><svg class="icon" style="width:16px;height:16px"><use href="#i-file"/></svg> Galeria</button>
+      </div>
+      <div style="font-size:11px;color:var(--text2);margin-top:6px">Opcional. O valor é lido da etiqueta: confira. Cada foto soma 1 peça e o valor dela nos campos de cima.</div>
+      <input type="file" id="pd-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="pdFotoEscolhida(event)">
+      <input type="file" id="pd-foto-galeria" accept="image/*" multiple style="display:none" onchange="pdFotoEscolhida(event)">
+      <input type="file" id="pd-foto-trocar" accept="image/*" style="display:none" onchange="pdFotoTrocada(event)">
+
       <div id="pd-mais">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
-        <div>
-          <div class="slabel">Entrega</div>
-          <select id="pd-status" class="field-select">
-            <option value="aberto">A entregar</option>
-            <option value="entregue">Entregue</option>
-          </select>
-        </div>
-        <div>
-          <div class="slabel">Pagamento</div>
-          <select id="pd-forma" class="field-select" onchange="aoMudarFormaPedido()">
-            <option value="" hidden>Escolha</option>
-            <option value="pix">Pix</option>
-            <option value="dinheiro">Dinheiro</option>
-            <option value="cartao">Cartão</option>
-            <option value="outro" hidden>Outro</option>
-          </select>
-        </div>
-      </div>
-      <div id="pd-parc-campos" style="display:none">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-          <div><div class="slabel">Parcelas</div><input type="number" id="pd-parcelas" class="field-input" min="1" max="24" value="1" oninput="atualizarParcelasPreview()"></div>
-          <div><div class="slabel">1º vencimento</div><input type="date" id="pd-parc-data" class="field-input"></div>
-        </div>
-        <div id="pd-parc-preview" style="font-size:12px;color:var(--text2);margin-top:6px"></div>
-      </div>
-      <div id="pd-parc-lista"></div>
-      <input type="text" id="pd-obs" class="field-input mt8" placeholder="Observações (opcional)">
-      </div>
-  
-      <div id="pd-area-pagamento" style="display:none">
-        <div id="pd-resumo-pagamento" class="total-bar mt16">
-          <div>
-            <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
-            <div><strong id="pd-total"></strong> · <span id="pd-pago"></span> · <span id="pd-saldo"></span></div>
+        <div id="pd-pag-bloco">
+          <div class="slabel" style="margin:16px 0 8px">Pagamento</div>
+          <div class="formas" id="pd-formas"><button type="button" data-f="pix" onclick="escolherFormaPedido('pix')">Pix</button><button type="button" data-f="dinheiro" onclick="escolherFormaPedido('dinheiro')">Dinheiro</button><button type="button" data-f="cartao" onclick="escolherFormaPedido('cartao')">Cartão</button></div>
+          <select id="pd-forma" hidden style="display:none" onchange="aoMudarFormaPedido()"><option value=""></option><option value="pix">Pix</option><option value="dinheiro">Dinheiro</option><option value="cartao">Cartão</option><option value="outro">Outro</option></select>
+          <div id="pd-parc-campos" style="display:none">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+              <select id="pd-parcelas" class="field-select" aria-label="Parcelas" onchange="atualizarParcelasPreview()"><option value="1">1 parcela</option><option value="2">2 parcelas</option><option value="3">3 parcelas</option><option value="4">4 parcelas</option><option value="5">5 parcelas</option><option value="6">6 parcelas</option><option value="7">7 parcelas</option><option value="8">8 parcelas</option><option value="9">9 parcelas</option><option value="10">10 parcelas</option><option value="11">11 parcelas</option><option value="12">12 parcelas</option><option value="13">13 parcelas</option><option value="14">14 parcelas</option><option value="15">15 parcelas</option><option value="16">16 parcelas</option><option value="17">17 parcelas</option><option value="18">18 parcelas</option><option value="19">19 parcelas</option><option value="20">20 parcelas</option><option value="21">21 parcelas</option><option value="22">22 parcelas</option><option value="23">23 parcelas</option><option value="24">24 parcelas</option></select>
+              <input type="date" id="pd-parc-data" class="field-input" aria-label="1º vencimento">
+            </div>
+            <div id="pd-parc-preview" style="font-size:12px;color:var(--text2);margin-top:6px"></div>
           </div>
+          <div id="pd-parc-lista"></div>
         </div>
-        <button class="btn btn-primary mt8" onclick="abrirModalPagamentoPedido()"><svg class="icon"><use href="#i-wallet"/></svg> Registrar pagamento da cliente</button>
+        <div class="slabel" style="margin:16px 0 8px">Entrega</div>
+        <div class="formas" id="pd-entregas"><button type="button" data-f="aberto" onclick="escolherEntrega('aberto')">A entregar</button><button type="button" data-f="entregue" onclick="escolherEntrega('entregue')">Entregue</button></div>
+        <select id="pd-status" hidden style="display:none"><option value="aberto">A entregar</option><option value="entregue">Entregue</option></select>
+      </div>
+
+      <div id="pd-area-pagamento" style="display:none">
+        <div id="pd-resumo-pagamento" class="rs-box mt16">
+          <div class="rs-ln"><span>Recebido</span><b id="pd-pago" style="color:var(--ok)"></b></div>
+          <div class="rs-ln"><span>A receber</span><b id="pd-saldo" style="color:var(--warn)"></b></div>
+        </div>
+        <button type="button" class="link-pix" onclick="abrirModalPagamentoPedido()">Registrar pagamento</button>
         <div class="slabel" style="margin-top:16px">Pagamentos</div>
         <div id="pd-lista-pagamentos"></div>
       </div>
@@ -3943,7 +3949,8 @@ function estadoParaPersistir(){
     vendas: S.vendas.map(v=>({
       ...v,
       fotos: (v.fotos||[]).map(f=>({name:f.name, type:f.type, driveId:f.driveId||null, driveLink:f.driveLink||null, valorCents:f.valorCents||null}))
-    }))
+    })),
+    pedidos: S.pedidos.map(p=> p.fotos ? {...p, fotos: p.fotos.map(f=>({name:f.name, type:f.type, driveId:f.driveId||null, driveLink:f.driveLink||null, valorCents:f.valorCents||null}))} : p)
   };
 }
 function salvar(){
@@ -4125,7 +4132,7 @@ async function getPastaFotosId(){
 }
 async function processarFotosParaSalvar(){
   const pastaId = await getPastaFotosId();
-  for(const v of S.vendas){
+  for(const v of S.vendas.concat(S.pedidos)){
     if(!v.fotos || !v.fotos.length) continue;
     for(const foto of v.fotos){
       if(foto.driveId) continue;
@@ -4456,6 +4463,7 @@ function valorPagoPedido(p){ return valorPagoVenda(p.id); }
 function saldoPedido(p){ return p.valorVendaCents - valorPagoPedido(p); }
 function lucroPedido(p){ return p.valorVendaCents - (p.custoCents||0); }
 function statusPagamentoPedido(p){
+  if(p.tipo && p.tipo!=='venda') return 'interno';
   const pago = valorPagoPedido(p);
   if(pago<=0) return 'pendente';
   if(pago>=p.valorVendaCents) return 'pago';
@@ -4486,13 +4494,13 @@ function pedidoCardHtml(p, semAcoes, ctx){
     if(saldo>0) botoes.push(`<button class="tag-btn btn-sim r" aria-label="Registrar pagamento" title="Registrar pagamento" onclick="abrirRecebiPedido('${p.id}')">R$</button>`);
   }
   // Na aba Vendas, se só há entrega (já pago), reserva o lugar do R$ para a caixa não mudar de coluna.
-  if(!semAcoes && ctx==='vendas' && saldo<=0) botoes.push('<span class="rs-pago" aria-label="Pago" title="Pago">R$</span>');
+  if(!semAcoes && ctx==='vendas' && saldo<=0 && status!=='interno') botoes.push('<span class="rs-pago" aria-label="Pago" title="Pago">R$</span>');
   const btns = (!semAcoes ? botoes.map(b=>b.replace('class="tag-btn','class="tag-btn-solo').replace(/onclick="/,'onclick="event.stopPropagation();')).join('') : '') || (status==='pago' ? '<span class="badge badge-pago">Pago</span>' : '');
   const pr = proxParcela(p); let parc = '';
   if(pr && saldo>0){ const i2=p.parcelas.indexOf(pr)+1, d2=diasAte(pr.venc); parc = ' · <span style="color:'+(d2<0?'var(--danger)':d2<=7?'var(--warn)':'var(--text2)')+'">parcela '+i2+'/'+p.parcelas.length+' '+(d2<0?'venceu':'vence')+' '+formatDate(pr.venc).slice(0,5)+'</span>'; }
-  const nome = ctx==='cliente' ? (m?escapeHtml(m.nome):'—') : ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):'Cliente removida')+'</span>'+(vendasComTag?'<span class="vtag">'+(m?escapeHtml(m.nome):'—')+'</span>':'')+'</span>' : (cli?escapeHtml(cli.nome):'Cliente removida')+(ctx==='pedido'?'':' · '+(m?escapeHtml(m.nome):'—'));
+  const nome = ctx==='cliente' ? (m?escapeHtml(m.nome):'—') : ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):(p.tipo==='uso_proprio' ? 'Uso próprio' : p.tipo==='presente' ? 'Presente'+(p.beneficiario?' · '+escapeHtml(p.beneficiario):'') : 'Cliente removida'))+'</span>'+(vendasComTag?'<span class="vtag">'+(m?escapeHtml(m.nome):'—')+'</span>':'')+'</span>' : (cli?escapeHtml(cli.nome):(p.tipo==='uso_proprio' ? 'Uso próprio' : p.tipo==='presente' ? 'Presente'+(p.beneficiario?' · '+escapeHtml(p.beneficiario):'') : 'Cliente removida'))+(ctx==='pedido'?'':' · '+(m?escapeHtml(m.nome):'—'));
   return `<div class="cliente-row" style="--faixa:${faixa==='st-ok'?'var(--ok)':faixa==='st-warn'?'var(--warn)':'var(--border2)'}" onclick="abrirEditarPedido('${p.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)}${saldo>0&&status!=='pendente'?' · '+(ctx==='vendas'?'<span class="vfalta">a receber '+formatMoney(saldo)+'</span>':'a receber '+formatMoney(saldo)):''}${chip?' · '+chip:''}${parc}</div></div>
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents || (status==='interno' ? p.custoCents||0 : 0))}${saldo>0&&status!=='pendente'?' · '+(ctx==='vendas'?'<span class="vfalta">a receber '+formatMoney(saldo)+'</span>':'a receber '+formatMoney(saldo)):''}${chip?' · '+chip:''}${parc}</div></div>
     <div style="display:flex;gap:6px;flex-shrink:0">${btns}</div>
   </div>`;
 }
@@ -4578,6 +4586,7 @@ function preencherSelectsPedido(clienteId, marcaId){
 }
 let pedidoCompraPreset = null;
 function abrirNovoPedido(marcaId, compraId){
+  troca = null;
   pedidoEditId = null;
   pedidoCompraPreset = compraId || null;
   document.getElementById('pd-titulo').textContent = 'Nova venda';
@@ -4585,7 +4594,9 @@ function abrirNovoPedido(marcaId, compraId){
   preencherSelectsPedido(null, marcaId || null);
   document.getElementById('pd-descricao').value='';
   setDinheiro('pd-valor',0); setDinheiro('pd-custo',0);
-  document.getElementById('pd-qtd').value = 1;
+  document.getElementById('pd-qtd').value = '';
+  document.getElementById('pd-beneficiario').value = '';
+  pdFotos = []; pdRenderFotos(); setPdTipo('venda');
   document.getElementById('pd-margem').value = '';
   document.getElementById('pd-data').value = hojeISO();
   document.getElementById('pd-status').value = 'aberto';
@@ -4596,67 +4607,96 @@ function abrirNovoPedido(marcaId, compraId){
   document.getElementById('pd-forma').value = 'pix';
   document.getElementById('pd-parcelas').value = 1;
   document.getElementById('pd-parc-data').value = addMesesISO(hojeISO(),1);
-  renderParcelasPedido(null); aoMudarFormaPedido();
+  renderParcelasPedido(null); escolherFormaPedido('pix'); escolherEntrega('aberto');
   document.getElementById('pd-marca').disabled = false;
-  document.getElementById('pd-marca-wrap').style.display = pedidoCompraPreset ? 'none' : 'block';
+  { const m = document.getElementById('pd-marca').value, a = pedidosAbertosDaMarca(m)[0]; pdCompraSel = pedidoCompraPreset && pedidoCompraPreset!=='__novo' ? pedidoCompraPreset : (a ? a.id : '__novo'); }
   renderCompraInfoPedido();
   atualizarLucroPedidoInfo();
   openModal('modal-pedido');
 }
-function abrirEditarPedido(id){
-  const p = pedido(id);
-  pedidoEditId = id;
+function abrirEditarPedido(id, rascunho){
+  const p = rascunho || pedido(id);
+  if(!rascunho) troca = null;
+  pedidoEditId = rascunho ? null : id;
   pedidoCompraPreset = null;
   document.getElementById('pd-titulo').textContent = 'Editar venda';
   { const dm=document.getElementById('pd-mais'); if(dm) dm.open=true; }
   preencherSelectsPedido(p.clienteId, p.marcaId);
   document.getElementById('pd-descricao').value = p.descricao||'';
-  setDinheiro('pd-valor', p.valorVendaCents);
+  setDinheiro('pd-valor', (p.tipo && p.tipo!=='venda') ? (p.custoCents||0) : p.valorVendaCents);
   setDinheiro('pd-custo', p.custoCents||0);
   document.getElementById('pd-qtd').value = p.quantidade || 1;
   document.getElementById('pd-margem').value = p.margemPercentual!=null ? p.margemPercentual : '';
   document.getElementById('pd-data').value = p.data;
   document.getElementById('pd-status').value = p.status==='entregue' ? 'entregue':'aberto';
+  marcarFaixa('pd-entregas', p.status==='entregue' ? 'entregue':'aberto');
+  document.getElementById('pd-beneficiario').value = p.beneficiario || '';
+  pdFotos = (p.fotos||[]).map(f=>({...f}));
   document.getElementById('pd-obs').value = p.observacoes||'';
-  document.getElementById('pd-area-pagamento').style.display='block';
-  document.getElementById('pd-btn-excluir').style.display='';
+  document.getElementById('pd-area-pagamento').style.display = rascunho ? 'none' : 'block';
+  document.getElementById('pd-btn-excluir').style.display = rascunho ? 'none' : '';
   document.getElementById('pd-brinde').checked = !!p.brinde;
   document.getElementById('pd-forma').value = p.formaPagamento || '';
   document.getElementById('pd-parcelas').value = 1;
   document.getElementById('pd-parc-data').value = addMesesISO(p.data||hojeISO(),1);
-  renderParcelasPedido(p); aoMudarFormaPedido();
-  document.getElementById('pd-marca').disabled = !!p.compraId;
-  document.getElementById('pd-marca-wrap').style.display = p.compraId ? 'none' : 'block';
+  renderParcelasPedido(p); marcarFaixa('pd-formas', p.formaPagamento||''); aoMudarFormaPedido(); setPdTipo(p.tipo||'venda'); pdRenderFotos();
+  { const a = pedidosAbertosDaMarca(p.marcaId)[0]; pdCompraSel = rascunho ? (a ? a.id : '__novo') : (p.compraId || ''); }
   renderPagamentosPedido();
   renderCompraInfoPedido();
   atualizarLucroPedidoInfo();
   openModal('modal-pedido');
 }
+// Escolha do pedido ao fornecedor, no lugar do lote da lingerie.
+let pdCompraSel = '__novo';
+function pedidosAbertosDaMarca(marcaId){
+  return S.compras.filter(c=>c.marcaId===marcaId && c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm);
+}
 function renderCompraInfoPedido(){
-  const p = pedidoEditId ? pedido(pedidoEditId) : null;
-  const el = document.getElementById('pd-compra-info');
-  const c = p && p.compraId ? compra(p.compraId) : null;
-  const mm = marca(document.getElementById('pd-marca').value) || (p ? marca(p.marcaId) : null);
-  const mn = mm ? '<b>'+escapeHtml(mm.nome)+'</b> · ' : '';
-  const nm = mm ? mm.nome : '';
-  el.innerHTML = c
-    ? seloHtml(nm, 'Pedido de '+formatDate(c.data).slice(0,5), 'abrirCompraDoPedido()')
-    : (pedidoCompraPreset ? seloHtml(nm, pedidoCompraPreset==='__novo' ? 'novo pedido' : 'Pedido de '+formatDate((compra(pedidoCompraPreset)||{data:''}).data).slice(0,5), '') : '');
-  return;
-  el.innerHTML = c
-    ? `<div class="info-card" style="font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${mn}Pedido de ${formatDate(c.data).slice(0,5)}</span><button class="btn btn-sm" style="width:auto" onclick="abrirCompraDoPedido()">Ver pedido</button></div>`
-    : (pedidoCompraPreset ? `<div class="info-card" style="font-size:13px">${mn}${pedidoCompraPreset==='__novo' ? 'entra em um <b>novo pedido</b> (criado ao salvar)' : 'entra no <b>pedido de '+formatDate((compra(pedidoCompraPreset)||{data:''}).data).slice(0,5)+'</b>'}</div>` : '');
+  const marcaAtual = document.getElementById('pd-marca').value;
+  const rotulo = id => id==='__novo' ? 'novo pedido' : id ? 'pedido de '+formatDate((compra(id)||{data:hojeISO()}).data).slice(0,5) : 'sem pedido';
+  const opcoes = [];
+  S.marcas.forEach(m=>{
+    const ids = pedidosAbertosDaMarca(m.id).map(c=>c.id);
+    if(m.id===marcaAtual && !ids.includes(pdCompraSel)) ids.unshift(pdCompraSel);
+    if(!ids.length) ids.push('__novo');
+    ids.forEach(id=>opcoes.push({v:m.id+'|'+id, t:m.nome+' · '+rotulo(id)}));
+  });
+  const atual = marcaAtual+'|'+pdCompraSel, mm = marca(marcaAtual);
+  document.getElementById('pd-compra-info').innerHTML = '<div class="ev-sel"><span class="event-chip"><b>'+escapeHtml(mm?mm.nome:'Produto')+'</b> · '+rotulo(pdCompraSel)
+    + ' <svg class="icon ev-sel-seta" style="width:11px;height:11px;flex-shrink:0"><use href="#i-chevron"/></svg></span><select class="chip-select" aria-label="Pedido ao fornecedor" onchange="escolherPedidoChip(this)">'
+    + opcoes.map(o=>'<option value="'+o.v+'"'+(o.v===atual?' selected':'')+'>'+escapeHtml(o.t)+'</option>').join('')
+    + '<option value="__nova|">＋ Outro fornecedor...</option></select></div>';
 }
-function abrirCompraDoPedido(){
-  const p = pedido(pedidoEditId);
-  if(!p || !p.compraId) return;
-  closeModal('modal-pedido', {silent:true});
-  abrirEditarCompra(p.compraId);
+function escolherPedidoChip(sel){
+  const [m,c] = sel.value.split('|');
+  document.getElementById('pd-marca').value = m;
+  if(m==='__nova'){ aoMudarMarcaPedido(); renderCompraInfoPedido(); return; }
+  marcaAnteriorId = m; pdCompraSel = c;
+  renderCompraInfoPedido();
 }
+// devolve o id do pedido ao fornecedor escolhido, criando quando for "novo pedido"
+function resolverCompraPedido(marcaId){
+  if(!pdCompraSel) return null;
+  if(pdCompraSel!=='__novo') return pdCompraSel;
+  const id = uid();
+  S.compras.push({ id, marcaId, consorcioId:null, data:hojeISO(), observacoes:'', valorTotalCents:0, totalManual:false, status:'aberto', criadoEm:Date.now() });
+  return id;
+}
+let pdTipo = 'venda';
+function setPdTipo(tipo){
+  pdTipo = tipo;
+  document.querySelectorAll('#pd-tipos .tipo-btn').forEach(b=>b.classList.toggle('sel', b.dataset.t===tipo));
+  document.getElementById('pd-cliente-wrap').style.display = tipo==='venda' ? 'flex' : 'none';
+  document.getElementById('pd-benef-wrap').style.display = tipo==='presente' ? 'block' : 'none';
+  document.getElementById('pd-pag-bloco').style.display = tipo==='venda' ? '' : 'none';
+}
+function marcarFaixa(faixa, valor){ document.querySelectorAll('#'+faixa+' button').forEach(b=>b.classList.toggle('sel', b.dataset.f===valor)); }
+function escolherFormaPedido(f){ document.getElementById('pd-forma').value = f; marcarFaixa('pd-formas', f); aoMudarFormaPedido(); }
+function escolherEntrega(s){ document.getElementById('pd-status').value = s; marcarFaixa('pd-entregas', s); }
 function renderPagamentosPedido(){
   const p = pedido(pedidoEditId);
   if(!p) return;
-  document.getElementById('pd-total').textContent = formatMoney(p.valorVendaCents);
+  document.getElementById('pd-resumo-pagamento').style.display = valorPagoPedido(p)>0 ? '' : 'none';
   document.getElementById('pd-pago').textContent = formatMoney(valorPagoPedido(p));
   document.getElementById('pd-saldo').textContent = formatMoney(saldoPedido(p));
   const pagamentos = pagamentosDaVenda(p.id).sort((a,b)=>b.criadoEm-a.criadoEm);
@@ -4682,6 +4722,7 @@ function atualizarLucroPedidoInfo(){
 }
 function aoMudarMarcaPedido(){
   const sel = document.getElementById('pd-marca');
+  if(sel.value!=='__nova' && sel.value!==marcaAnteriorId){ const a = pedidosAbertosDaMarca(sel.value)[0]; pdCompraSel = a ? a.id : '__novo'; marcaAnteriorId = sel.value; renderCompraInfoPedido(); }
   if(sel.value==='__nova'){
     sel.value = marcaAnteriorId;
     document.getElementById('marca-nome').value='';
@@ -4813,7 +4854,7 @@ function aoMudarFormaPedido(){
   const forma = document.getElementById('pd-forma').value;
   const mostra = forma!=='cartao' && !(p && p.parcelas && p.parcelas.length);
   document.getElementById('pd-parc-campos').style.display = mostra ? 'block' : 'none';
-  if(forma==='cartao') document.getElementById('pd-parcelas').value = 1;
+  if(forma==='cartao') document.getElementById('pd-parcelas').value = '1';
   atualizarParcelasPreview();
 }
 function atualizarParcelasPreview(){
@@ -4850,37 +4891,62 @@ function ajustarParcelas(p){
   abertas.forEach((x,i)=>{ x.valorCents = i===abertas.length-1 ? resto-base*(abertas.length-1) : base; });
 }
 function salvarPedido(){
-  const clienteId = document.getElementById('pd-cliente').value;
-  if(!clienteId){ toast('Escolha a cliente na lista ou digite o nome para cadastrar'); return; }
+  const venda = pdTipo==='venda';
+  const clienteId = venda ? document.getElementById('pd-cliente').value : null;
+  if(venda && !clienteId){ toast('Escolha a cliente na lista ou digite o nome para cadastrar'); return; }
   const marcaId = document.getElementById('pd-marca').value;
   if(!marcaId || marcaId==='__nova'){ toast('Selecione o fornecedor'); return; }
-  const valorVendaCents = getCents('pd-valor');
-  if(!valorVendaCents){ toast('Informe o valor total'); return; }
+  const valor = getCents('pd-valor');
+  if(!valor){ toast('Informe o valor'); return; }
+  if(pdFotos.some(f=>f.lendo)){ toast('Aguarde a leitura da etiqueta'); return; }
+  const idAtual = pedidoEditId || (troca && troca.id);
+  if(!venda && idAtual && pagamentosDaVenda(idAtual).length){ toast('Esta venda tem pagamento. Exclua o pagamento antes de mudar o tipo.'); return; }
+  // uso próprio e presente: o valor é o que ela paga ao fornecedor (entra só como custo)
+  const valorVendaCents = venda ? valor : 0;
   const margem = parseFloat(document.getElementById('pd-margem').value);
   const qtd = Math.max(1, parseInt(document.getElementById('pd-qtd').value)||1);
   const dados = {
     clienteId, marcaId,
     descricao: document.getElementById('pd-descricao').value.trim(),
     valorVendaCents, quantidade: qtd,
-    custoCents: getCents('pd-custo'),
+    custoCents: venda ? getCents('pd-custo') : valor,
+    tipo: pdTipo,
+    beneficiario: pdTipo==='presente' ? document.getElementById('pd-beneficiario').value.trim() : '',
+    fotos: pdFotos.map(({lendo,dica,editado,...f})=>f),
     margemPercentual: isNaN(margem) ? null : margem,
     data: document.getElementById('pd-data').value || hojeISO(),
     status: document.getElementById('pd-status').value,
     observacoes: document.getElementById('pd-obs').value.trim(),
     brinde: document.getElementById('pd-brinde').checked,
-    formaPagamento: document.getElementById('pd-forma').value
+    formaPagamento: venda ? document.getElementById('pd-forma').value : ''
   };
+  if(!venda) dados.parcelas = null;
+  const virando = troca && troca.para==='pedido' ? troca : null;
   const existente = pedidoEditId ? pedido(pedidoEditId) : null;
   const nParc = parseInt(document.getElementById('pd-parcelas').value)||1;
-  if(nParc>1 && dados.formaPagamento!=='cartao' && !(existente && existente.parcelas && existente.parcelas.length)){
+  if(venda && nParc>1 && dados.formaPagamento!=='cartao' && !(existente && existente.parcelas && existente.parcelas.length)){
     dados.parcelas = gerarParcelas(valorVendaCents, nParc, document.getElementById('pd-parc-data').value || addMesesISO(dados.data,1));
   }
-  if(existente){ Object.assign(existente, dados); ajustarParcelas(existente); toast('Pedido atualizado'); }
+  if(virando){
+    const era = virando.venda;
+    const cid = resolverCompraPedido(marcaId);
+    const base = {...era};
+    ['tipo','loteId','quantidadePecas','valorTotalCents','beneficiario','fotos'].forEach(k=>delete base[k]);
+    const novo = {...base, ...dados, compraId:cid};
+    S.vendas = S.vendas.filter(x=>x.id!==era.id);
+    S.pedidos.push(novo);
+    recalcularPedidoFornecedor(cid);
+    troca = null; toast('Venda atualizada');
+  }
+  else if(existente){
+    const antes = existente.compraId;
+    Object.assign(existente, dados); existente.compraId = resolverCompraPedido(marcaId); ajustarParcelas(existente);
+    recalcularPedidoFornecedor(antes); recalcularPedidoFornecedor(existente.compraId); toast('Venda atualizada');
+  }
   else {
-    let cid = pedidoCompraPreset;
-    if(cid==='__novo'){ cid = uid(); S.compras.push({ id:cid, marcaId, consorcioId:null, data:hojeISO(), observacoes:'', valorTotalCents:0, totalManual:false, status:'aberto', criadoEm:Date.now() }); }
+    const cid = resolverCompraPedido(marcaId);
     S.pedidos.push({ id:uid(), criadoEm:Date.now(), compraId:cid||null, ...dados });
-    if(cid){ const cp = compra(cid); if(cp && !cp.totalManual) cp.valorTotalCents = itensDaCompra(cid).reduce((s,p)=>s+(p.custoCents||0),0); }
+    recalcularPedidoFornecedor(cid);
     toast('Venda lançada'); pedidoCompraPreset = null;
   }
   salvar();
@@ -4890,7 +4956,7 @@ function salvarPedido(){
 function excluirPedido(id){
   id = id || pedidoEditId;
   const p0 = pedido(id); const pg0 = S.pagamentos.filter(p=>p.vendaId===id).length;
-  if(!confirm('Excluir esta venda'+(p0?' de '+formatMoney(p0.valorVendaCents):'')+(pg0?' e '+pg0+' pagamento(s)':'')+'? Não pode ser desfeito.')) return;
+  if(!confirm('Excluir esta venda'+(p0?' de '+formatMoney(p0.valorVendaCents||p0.custoCents||0):'')+(pg0?' e '+pg0+' pagamento(s)':'')+'? Não pode ser desfeito.')) return;
   S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==id);
   S.pedidos = S.pedidos.filter(p=>p.id!==id);
   salvar();
@@ -5739,7 +5805,7 @@ function descricaoConta(c){
   return (c.totalParcelas>1 ? c.parcela+'/'+c.totalParcelas+' · ' : '') + formatDate(c.vencimento) + ' · ' + FORMAS_CONTA[c.forma] + (c.obs?(' '+escapeHtml(c.obs)):'');
 }
 function nomesClientesCompra(compraId){
-  const nomes = itensDaCompra(compraId).map(p=>{ const c=cliente(p.clienteId); return c ? c.nome.split(' ')[0] : '?'; });
+  const nomes = itensDaCompra(compraId).map(p=>{ const c=cliente(p.clienteId); return c ? c.nome.split(' ')[0] : p.tipo==='uso_proprio' ? 'uso próprio' : p.tipo==='presente' ? 'presente' : '?'; });
   return nomes.length<=2 ? nomes.join(', ') : nomes.slice(0,2).join(', ')+' +'+(nomes.length-2);
 }
 
@@ -5831,12 +5897,9 @@ function renderItensCompra(){
   compraSel = new Set(itens.map(p=>p.id));
   document.getElementById('cp-itens').innerHTML = itens.length
     ? itens.map(p=>pedidoCardHtml(p,false,'pedido')).join('')
-    : '<div class="empty-sm">Nenhuma venda ainda. Toque em Lançar venda.</div>';
+    : '';
   atualizarResumoCompra();
   const c = compraEditId ? compra(compraEditId) : null;
-  const fin = document.getElementById('cp-btn-finalizar');
-  fin.style.display = c ? 'block' : 'none';
-  fin.textContent = c && c.status==='finalizado' ? 'Reabrir pedido' : 'Encerrar pedido';
 }
 // Lançar uma venda já dentro deste pedido (salva o pedido antes, se ainda for novo)
 function lancarVendaNoPedido(){
@@ -5869,7 +5932,7 @@ function atualizarResumoCompra(){
   const sel = S.pedidos.filter(p=>compraSel.has(p.id));
   const custo = sel.reduce((s,p)=>s+(p.custoCents||0),0);
   const venda = sel.reduce((s,p)=>s+p.valorVendaCents,0);
-  if(!compraTotalManual) setDinheiro('cp-total', custo);
+  if(!compraTotalManual) setDinheiro('cp-total', custoAutomatico(sel));
   const total = getCents('cp-total');
   let txt = '';
   // se o pagamento já foi definido e o valor mudou depois, avisa para refazer
@@ -5881,8 +5944,8 @@ function atualizarResumoCompra(){
   const rec = sel.reduce((s,p)=>s+valorPagoPedido(p),0), aRec = sel.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
   const pagoCt = cs.filter(c=>c.pago).reduce((s,c)=>s+c.valorCents,0);
   const dd = { vendido:venda, recebido:rec, aReceber:aRec, aPagar: cs.length ? cs.filter(c=>!c.pago).reduce((s,c)=>s+c.valorCents,0) : total, pago:pagoCt, lucro:venda-total, mostrarLucro: total>0 };
-  el.innerHTML = (sel.length ? '<div class="info-card" style="font-size:14px;color:var(--text)">'+linhasProduto(dd, !!(cfin && cfin.status==='finalizado'))+'</div>' : '<div style="font-size:12px;color:var(--text2)">Lance as vendas das clientes dentro deste pedido</div>')
-    + (diverge ? '<div style="font-size:12px;color:var(--warn);margin-top:6px">⚠️ As parcelas somam '+formatMoney(somaContas)+', diferente do valor do pedido. Toque em "Pago ao fornecedor" para refazer.</div>' : '');
+  el.innerHTML = (sel.length ? '<div class="info-card" style="font-size:14px;color:var(--text)">'+linhasProduto(dd, !!(cfin && cfin.status==='finalizado'))+'</div>' : '')
+    + (diverge ? '<div style="font-size:12px;color:var(--warn);margin-top:6px">⚠️ As parcelas somam '+formatMoney(somaContas)+', diferente do valor do pedido. Toque em "Alterar pagamento" para refazer.</div>' : '');
   el.style.whiteSpace = 'normal';
   el.style.color = '';
 }
@@ -5931,8 +5994,8 @@ function excluirCompra(){
 function renderContasCompra(){
   const lista = compraEditId ? contasDaCompra(compraEditId) : [];
   document.getElementById('cp-lista-contas').innerHTML = lista.length
-    ? lista.map(c=>`<div class="pagamento-item"><span>${descricaoConta(c)}</span><span>${formatMoney(c.valorCents)}</span><button class="btn btn-sm ${c.pago?'':'btn-primary'}" style="width:auto;margin-left:8px" onclick="alternarContaPaga('${c.id}')">${c.pago?'✓ Paga':'Paguei'}</button></div>`).join('')
-    : '<div class="empty-sm">Ainda não definido</div>';
+    ? lista.map(c=>`<div class="pagamento-item"><span>${descricaoConta(c)}</span><span>${formatMoney(c.valorCents)}</span><button class="btn btn-sm ${c.pago?'':'btn-primary'}" style="width:auto;margin-left:8px" onclick="alternarContaPaga('${c.id}')">${c.pago?'✓ Paga':'Paguei'}</button></div>`).join('') + '<button type="button" class="link-pix" onclick="abrirPlanoPagamento()">Alterar pagamento</button>'
+    : '<div class="rs-box"><div class="rs-ln" style="align-items:center"><span>Ainda não definido</span><button type="button" class="link-pix" style="margin:0;font-weight:600" onclick="abrirPlanoPagamento()">Definir</button></div></div>';
 }
 function alternarContaPaga(id){
   const c = S.contas.find(x=>x.id===id);
@@ -6047,7 +6110,7 @@ function renderContas(){
   if(atrasadas.length) blocos.push(`<div class="slabel" style="color:var(--danger)">Atrasadas · ${soma(atrasadas)}</div>`+atrasadas.map(contaCardHtml).join(''));
   if(aVencer.length) blocos.push(`<div class="slabel" style="margin-top:16px">A pagar · ${soma(aVencer)}</div>`+aVencer.map(contaCardHtml).join(''));
   if(pagas.length) blocos.push('<div class="slabel" style="margin-top:16px">Pagas recentemente</div>'+pagas.map(contaCardHtml).join(''));
-  document.getElementById('lista-contas').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhuma conta ainda. Abra um pedido ao fornecedor e toque em "Pago ao fornecedor".</div>';
+  document.getElementById('lista-contas').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhuma conta ainda. Abra um pedido ao fornecedor e defina o pagamento.</div>';
 }
 function abrirModalPagamentoPedido(){
   const p = pedido(pedidoEditId);
@@ -6111,6 +6174,7 @@ function renderRecebi(){
 // Para uma marca (Boticário, Natura...), "Outro produto" no topo pergunta qual.
 function abrirNovaVenda(){ go('lancar'); window.scrollTo(0,0); }
 function abrirOutroProduto(){
+  trocandoVenda = false;
   document.getElementById('nv-titulo').textContent = 'Qual produto?';
   const ultima = localStorage.getItem('cvt_ultima_venda') || '';
   const opcoes = S.marcas.map(m=>({id:m.id, nome:m.nome, sub:''}));
@@ -6120,6 +6184,7 @@ function abrirOutroProduto(){
   openModal('modal-nova-venda');
 }
 function escolherNovaVenda(id){
+  if(trocandoVenda){ trocandoVenda = false; closeModal('modal-nova-venda', {silent:true}); virarOutroProduto(id); return; }
   localStorage.setItem('cvt_ultima_venda', id);
   closeModal('modal-nova-venda', {silent:true});
   if(id==='lingerie'){
@@ -6846,12 +6911,12 @@ async function fotoDriveUrl(driveId){
   return url;
 }
 function carregarFotosDrive(){
-  document.querySelectorAll('#vd-fotos-list .thumb[data-drive]').forEach(async el=>{
+  document.querySelectorAll('#vd-fotos-list .thumb[data-drive], #pd-fotos-list .thumb[data-drive]').forEach(async el=>{
     const id = el.dataset.drive, link = el.dataset.link;
     try{
       if(!id) throw new Error('sem id');
       const url = await fotoDriveUrl(id);
-      el.querySelector('.ti').outerHTML = '<img src="'+url+'" alt="">';
+      el.querySelector('.ti').outerHTML = '<img src="'+url+'" alt="" style="width:56px;height:56px;cursor:pointer" onclick="zoomFotoUrl(this.src)">';
       el.onclick = ()=>zoomFotoUrl(url);
     }catch(e){
       // sem conexão ou sem login: deixa o link como último recurso
@@ -6967,17 +7032,21 @@ function toggleFiltroStatus(status){
 function limparFiltroLote(){ filtroVendasLotes=[]; renderVendas(); }
 function limparFiltroStatus(){ filtroVendasStatus=[]; renderVendas(); }
 
-function abrirDetalheVenda(id){
+function abrirDetalheVenda(id, rascunho){
   vendaDetalheId = id;
-  const v = S.vendas.find(x=>x.id===id);
+  if(!rascunho) troca = null;
+  const v = rascunho || S.vendas.find(x=>x.id===id);
+  vdTipo = v.tipo;
+  document.getElementById('vd-beneficiario').value = v.beneficiario || '';
   const l = lote(v.loteId);
   const cli = v.clienteId ? cliente(v.clienteId) : null;
   const ehVenda = v.tipo==='venda';
   // venda: o nome da cliente vira o campo de trocar; uso próprio/presente: só o título
   document.getElementById('vd-titulo').style.display = '';
-  document.getElementById('vd-titulo').textContent = ehVenda ? 'Editar venda' : (v.tipo==='uso_proprio'?'Uso próprio':'Presente');
-  document.getElementById('vd-cliente-wrap').style.display = ehVenda ? 'flex' : 'none';
-  if(ehVenda) renderVdClientes(v.clienteId);
+  document.getElementById('vd-titulo').textContent = 'Editar venda';
+  renderVdClientes(v.clienteId);
+  setVdTipo(v.tipo, true);
+  document.querySelector('#modal-venda .exp-actions').style.display = rascunho ? 'none' : '';
   const lotesOp = S.lotes.filter(x=>x.status==='aberto' || x.id===v.loteId);
   document.getElementById('vd-lote-select').innerHTML = lotesOp.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nome)+'</option>').join('');
   document.getElementById('vd-lote-select').value = v.loteId;
@@ -6989,17 +7058,15 @@ function abrirDetalheVenda(id){
   valorEl.dataset.cents = v.valorTotalCents;
   valorEl.value = formatMoney(v.valorTotalCents);
   vdFotos = (v.fotos||[]).map(f=>({...f}));
-  document.getElementById('vd-novo-valor').value=''; document.getElementById('vd-novo-valor').dataset.cents=0;
   vdRenderFotos();
   document.getElementById('vd-link-area').innerHTML = v.linkProduto
     ? `<a class="btn btn-ghost mt8" href="${escapeHtml(v.linkProduto)}" target="_blank"><svg class="icon"><use href="#i-link"/></svg> Ver produto no site do fornecedor</a>`
     : '';
-  document.getElementById('vd-resumo-pagamento').style.display = v.tipo==='venda' ? 'flex':'none';
+  document.getElementById('vd-resumo-pagamento').style.display = (!rascunho && ehVenda && valorPagoVenda(v.id)>0) ? '':'none';
   const pago = valorPagoVenda(v.id);
-  document.getElementById('vd-total').textContent = formatMoney(v.valorTotalCents);
   document.getElementById('vd-pago').textContent = formatMoney(pago);
   document.getElementById('vd-saldo').textContent = formatMoney(saldoVenda(v));
-  const pagamentos = pagamentosDaVenda(v.id).sort((a,b)=>b.criadoEm-a.criadoEm);
+  const pagamentos = rascunho ? [] : pagamentosDaVenda(v.id).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('vd-lista-pagamentos').innerHTML = pagamentos.length
     ? pagamentos.map(p=>`<div class="pagamento-item"><span>${formatDate(p.data)}${p.forma?(' · '+p.forma):''}</span><span>${formatMoney(p.valorCents)}</span><button class="tr" onclick="excluirPagamento('${p.id}')">✕</button></div>`).join('')
     : '';
@@ -7017,17 +7084,98 @@ function duplicarVenda(){
   renderTelaAtual();
   abrirDetalheVenda(copia.id);
 }
+// ---- Editar venda: tipo e troca Lingerie <-> outro produto ----
+// A venda mantém o mesmo id, então os pagamentos acompanham. Nada muda antes do Salvar.
+let troca = null, trocandoVenda = false, vdTipo = 'venda';
+function setVdTipo(tipo){
+  vdTipo = tipo;
+  document.querySelectorAll('#vd-tipos .tipo-btn').forEach(b=>b.classList.toggle('sel', b.dataset.t===tipo));
+  document.getElementById('vd-cliente-wrap').style.display = tipo==='venda' ? 'flex' : 'none';
+  document.getElementById('vd-benef-wrap').style.display = tipo==='presente' ? 'block' : 'none';
+}
+// troca a página aberta sem mexer no "voltar" do celular
+function trocarPagina(de, para){
+  if(paginaAberta!==de) return;
+  document.getElementById(de).classList.remove('open','active');
+  document.getElementById(para).classList.add('open','active');
+  paginaAberta = para;
+}
+function trocarParaOutro(){ abrirOutroProduto(); trocandoVenda = true; }
+function virarOutroProduto(marcaId){
+  const v = S.vendas.find(x=>x.id===vendaDetalheId); if(!v) return;
+  const cli = document.getElementById('vd-cliente').value || v.clienteId || '';
+  const rascunho = { id:v.id, clienteId:cli, marcaId, descricao:v.descricao||'', tipo:vdTipo, fotos:vdFotos, beneficiario:document.getElementById('vd-beneficiario').value,
+    valorVendaCents:vdTipo==='venda'?getCents('vd-valor'):0, custoCents:vdTipo==='venda'?0:getCents('vd-valor'), quantidade:parseInt(document.getElementById('vd-qtd').value||'1',10),
+    data:document.getElementById('vd-data').value||v.data, status:'entregue', formaPagamento:'', observacoes:v.observacoes||'' };
+  troca = { para:'pedido', id:v.id, venda:v };
+  trocarPagina('modal-venda','modal-pedido');
+  abrirEditarPedido(v.id, rascunho);
+}
+function trocarParaLingerie(){
+  const id = pedidoEditId || (troca && troca.id);
+  if(!id){ closeModal('modal-pedido'); go('lancar'); return; }   // venda nova: é a tela de lingerie
+  const jaEra = S.vendas.find(x=>x.id===id);
+  if(jaEra){ trocarPagina('modal-pedido','modal-venda'); abrirDetalheVenda(id); return; }   // desistiu da troca
+  const p = pedido(id);
+  const aberto = S.lotes.find(l=>l.status==='aberto');
+  if(!aberto){ toast('Abra um lote para lançar vendas de lingerie'); return; }
+  const rascunho = {...p, tipo:pdTipo, loteId:aberto.id, quantidadePecas:p.quantidade||1,
+    valorTotalCents:getCents('pd-valor')||p.valorVendaCents, clienteId:document.getElementById('pd-cliente').value||p.clienteId,
+    data:document.getElementById('pd-data').value||p.data, fotos:pdFotos, beneficiario:document.getElementById('pd-beneficiario').value};
+  troca = { para:'venda', id, rascunho };
+  trocarPagina('modal-pedido','modal-venda');
+  abrirDetalheVenda(id, rascunho);
+}
+// Total sugerido do pedido ao fornecedor: só quando se conhece o custo de tudo.
+// Havendo venda sem custo, o total fica em branco para ela digitar (senão pareceria
+// que o pedido inteiro é só o uso próprio/presente).
+function custoAutomatico(itens){
+  if(itens.some(p=>(!p.tipo || p.tipo==='venda') && !p.custoCents)) return 0;
+  return itens.reduce((s,p)=>s+(p.custoCents||0),0);
+}
+function recalcularPedidoFornecedor(compraId){
+  const c = compraId ? compra(compraId) : null;
+  if(c && !c.totalManual) c.valorTotalCents = custoAutomatico(itensDaCompra(compraId));
+}
 // Peças da venda: cada peça = uma foto + o valor dela. Editar aqui só vale depois do Salvar.
 let vdFotos = [], vdTrocarIdx = null;
 function vdRenderFotos(){
   document.getElementById('vd-fotos-list').innerHTML = vdFotos.map((f,i)=>{
-    const rot = 'Peça '+(i+1)+(f.valorCents?' · '+formatMoney(f.valorCents):'');
-    const acoes = '<button class="tr" style="color:var(--text2)" onclick="event.stopPropagation();vdTrocarFoto('+i+')" title="Trocar a foto" aria-label="Trocar a foto">↻</button><button class="tr" onclick="event.stopPropagation();vdRemoverFoto('+i+')" title="Tirar a peça" aria-label="Tirar a peça">✕</button>';
-    return f.data
-      ? '<div class="thumb" onclick="zoomFotoUrl(this.querySelector(\'img\').src)"><img src="'+f.data+'" alt=""><span class="tn">'+rot+'</span>'+acoes+'</div>'
-      : '<div class="thumb" data-drive="'+escapeHtml(f.driveId||'')+'" data-link="'+escapeHtml(f.driveLink||'')+'"><span class="ti"><svg class="icon"><use href="#i-image"/></svg></span><span class="tn">'+rot+'</span>'+acoes+'</div>';
+    const img = f.data
+      ? '<img src="'+f.data+'" alt="" style="width:56px;height:56px;cursor:pointer" onclick="zoomFotoUrl(this.src)">'
+      : '<span class="ti"><svg class="icon"><use href="#i-image"/></svg></span>';
+    const drive = f.data ? '' : ' data-drive="'+escapeHtml(f.driveId||'')+'" data-link="'+escapeHtml(f.driveLink||'')+'"';
+    return '<div class="thumb" style="align-items:center"'+drive+'>'+img
+      + '<div style="flex:1;min-width:0"><div class="tn" style="font-size:12px;color:var(--text2)">Peça '+(i+1)+'</div>'
+      + '<input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da peça '+(i+1)+'" value="'+(f.valorCents?formatMoney(f.valorCents):'')+'" oninput="vdValorPeca('+i+',this)" style="padding:7px 10px;margin-top:2px">'
+      + '<div class="dica" style="font-size:11px;color:var(--text2);margin-top:2px">'+(f.dica||'')+'</div></div>'
+      + '<button class="tr" style="color:var(--text2)" onclick="vdTrocarFoto('+i+')" title="Trocar a foto" aria-label="Trocar a foto">↻</button>'
+      + '<button class="tr" onclick="vdRemoverFoto('+i+')" title="Tirar a peça" aria-label="Tirar a peça">✕</button></div>';
   }).join('');
   carregarFotosDrive();
+}
+function vdValorPeca(i, el){
+  const f=vdFotos[i]; if(!f) return;
+  const n=parseInt(el.value.replace(/\D/g,'')||'0',10);
+  vdAjustar(0, n-(f.valorCents||0)); f.valorCents=n; f.editado=true; f.dica='';
+  el.value = n ? formatMoney(n) : '';
+  const d=el.parentElement.querySelector('.dica'); if(d) d.textContent='';
+}
+// mesma leitura da etiqueta da Nova venda
+function vdAgendarLeitura(f){
+  f.lendo=true; f.dica='Lendo o preço…';
+  lcFila=lcFila.then(async()=>{
+    if(vdFotos.indexOf(f)<0) return;
+    try{
+      const c=await lcLerPreco(f.data);
+      if(vdFotos.indexOf(f)>=0 && !f.editado){
+        if(c){ vdAjustar(0, c-(f.valorCents||0)); f.valorCents=c; f.dica='Lido da etiqueta — confira'; }
+        else f.dica='Não consegui ler: digite o valor';
+      }
+    }catch(e){ if(!f.editado) f.dica='Digite o valor'; }
+    f.lendo=false;
+    if(vdFotos.indexOf(f)>=0) vdRenderFotos();
+  });
 }
 // soma/subtrai peças e valor nos campos de cima, para o total sempre bater com a lista
 function vdAjustar(dq, dv){
@@ -7036,20 +7184,17 @@ function vdAjustar(dq, dv){
   const c = Math.max(0, parseInt(val.dataset.cents||'0',10) + dv);
   val.dataset.cents = c; val.value = formatMoney(c);
 }
-function vdAddFoto(inputId){
-  if(!parseInt(document.getElementById('vd-novo-valor').dataset.cents||'0',10)){ toast('Informe o valor da peça'); document.getElementById('vd-novo-valor').focus(); return; }
-  document.getElementById(inputId).click();
-}
 function vdFotoEscolhida(e){
-  const f = e.target.files[0]; if(!f) return;
-  const cents = parseInt(document.getElementById('vd-novo-valor').dataset.cents||'0',10);
-  corrigirOrientacaoImagem(f).then(data=>{
-    vdFotos.push({ name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null, valorCents:cents });
-    vdAjustar(1, cents);
-    document.getElementById('vd-novo-valor').value=''; document.getElementById('vd-novo-valor').dataset.cents=0;
-    vdRenderFotos();
-  }).catch(()=>toast('Não foi possível carregar a foto'));
-  e.target.value='';
+  const files=[...e.target.files]; e.target.value='';
+  files.forEach(f0=>{
+    corrigirOrientacaoImagem(f0).then(data=>{
+      const f={ name: f0.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null, valorCents:0 };
+      vdFotos.push(f);
+      vdAjustar(1, 0);
+      vdAgendarLeitura(f);
+      vdRenderFotos();
+    }).catch(()=>toast('Não foi possível carregar a foto'));
+  });
 }
 function vdTrocarFoto(i){ vdTrocarIdx = i; document.getElementById('vd-foto-trocar').click(); }
 function vdFotoTrocada(e){
@@ -7066,6 +7211,81 @@ function vdRemoverFoto(i){
   vdFotos.splice(i,1);
   vdAjustar(-1, -(f.valorCents||0));
   vdRenderFotos();
+}
+let pdFotos = [], pdTrocarIdx = null;
+function pdRenderFotos(){
+  document.getElementById('pd-fotos-list').innerHTML = pdFotos.map((f,i)=>{
+    const img = f.data
+      ? '<img src="'+f.data+'" alt="" style="width:56px;height:56px;cursor:pointer" onclick="zoomFotoUrl(this.src)">'
+      : '<span class="ti"><svg class="icon"><use href="#i-image"/></svg></span>';
+    const drive = f.data ? '' : ' data-drive="'+escapeHtml(f.driveId||'')+'" data-link="'+escapeHtml(f.driveLink||'')+'"';
+    return '<div class="thumb" style="align-items:center"'+drive+'>'+img
+      + '<div style="flex:1;min-width:0"><div class="tn" style="font-size:12px;color:var(--text2)">Peça '+(i+1)+'</div>'
+      + '<input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da peça '+(i+1)+'" value="'+(f.valorCents?formatMoney(f.valorCents):'')+'" oninput="pdValorPeca('+i+',this)" style="padding:7px 10px;margin-top:2px">'
+      + '<div class="dica" style="font-size:11px;color:var(--text2);margin-top:2px">'+(f.dica||'')+'</div></div>'
+      + '<button class="tr" style="color:var(--text2)" onclick="pdTrocarFoto('+i+')" title="Trocar a foto" aria-label="Trocar a foto">↻</button>'
+      + '<button class="tr" onclick="pdRemoverFoto('+i+')" title="Tirar a peça" aria-label="Tirar a peça">✕</button></div>';
+  }).join('');
+  carregarFotosDrive();
+}
+function pdValorPeca(i, el){
+  const f=pdFotos[i]; if(!f) return;
+  const n=parseInt(el.value.replace(/\D/g,'')||'0',10);
+  pdAjustar(0, n-(f.valorCents||0)); f.valorCents=n; f.editado=true; f.dica='';
+  el.value = n ? formatMoney(n) : '';
+  const d=el.parentElement.querySelector('.dica'); if(d) d.textContent='';
+}
+// mesma leitura da etiqueta da Nova venda
+function pdAgendarLeitura(f){
+  f.lendo=true; f.dica='Lendo o preço…';
+  lcFila=lcFila.then(async()=>{
+    if(pdFotos.indexOf(f)<0) return;
+    try{
+      const c=await lcLerPreco(f.data);
+      if(pdFotos.indexOf(f)>=0 && !f.editado){
+        if(c){ pdAjustar(0, c-(f.valorCents||0)); f.valorCents=c; f.dica='Lido da etiqueta — confira'; }
+        else f.dica='Não consegui ler: digite o valor';
+      }
+    }catch(e){ if(!f.editado) f.dica='Digite o valor'; }
+    f.lendo=false;
+    if(pdFotos.indexOf(f)>=0) pdRenderFotos();
+  });
+}
+// soma/subtrai peças e valor nos campos de cima, para o total sempre bater com a lista
+function pdAjustar(dq, dv){
+  const q = document.getElementById('pd-qtd'), val = document.getElementById('pd-valor');
+  q.value = Math.max(0, (parseInt(q.value||'0',10)) + dq);
+  const c = Math.max(0, parseInt(val.dataset.cents||'0',10) + dv);
+  val.dataset.cents = c; val.value = formatMoney(c);
+  atualizarParcelasPreview();
+}
+function pdFotoEscolhida(e){
+  const files=[...e.target.files]; e.target.value='';
+  files.forEach(f0=>{
+    corrigirOrientacaoImagem(f0).then(data=>{
+      const f={ name: f0.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null, valorCents:0 };
+      pdFotos.push(f);
+      pdAjustar(1, 0);
+      pdAgendarLeitura(f);
+      pdRenderFotos();
+    }).catch(()=>toast('Não foi possível carregar a foto'));
+  });
+}
+function pdTrocarFoto(i){ pdTrocarIdx = i; document.getElementById('pd-foto-trocar').click(); }
+function pdFotoTrocada(e){
+  const f = e.target.files[0], i = pdTrocarIdx; if(!f || i===null || !pdFotos[i]) return;
+  corrigirOrientacaoImagem(f).then(data=>{
+    Object.assign(pdFotos[i], { name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null });
+    pdRenderFotos();
+  }).catch(()=>toast('Não foi possível carregar a foto'));
+  e.target.value='';
+}
+function pdRemoverFoto(i){
+  const f = pdFotos[i]; if(!f) return;
+  if(!confirm('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?')) return;
+  pdFotos.splice(i,1);
+  pdAjustar(-1, -(f.valorCents||0));
+  pdRenderFotos();
 }
 // Seletor de lote igual ao do Nova venda: um selo que abre uma lista pequena logo abaixo.
 function renderVdChipLote(){
@@ -7100,8 +7320,10 @@ function renderVdClientes(idSel){
   if(S.clientes.some(c=>c.id===idSel)) sel.value = idSel;
 }
 function salvarEdicaoVenda(){
-  const v = S.vendas.find(x=>x.id===vendaDetalheId);
-  if(v.tipo==='venda' && !document.getElementById('vd-cliente').value){ toast('Escolha a cliente'); return; }
+  const virando = troca && troca.para==='venda' && troca.id===vendaDetalheId ? troca : null;
+  const v = virando ? virando.rascunho : S.vendas.find(x=>x.id===vendaDetalheId);
+  if(vdTipo!=='venda' && pagamentosDaVenda(v.id).length){ toast('Esta venda tem pagamento. Exclua o pagamento antes de mudar o tipo.'); return; }
+  if(vdTipo==='venda' && !document.getElementById('vd-cliente').value){ toast('Escolha a cliente'); return; }
   const loteNovo = document.getElementById('vd-lote-select').value || v.loteId;
   const qtdNova = parseInt(document.getElementById('vd-qtd').value||'0',10);
   const lt = lote(loteNovo);
@@ -7109,9 +7331,21 @@ function salvarEdicaoVenda(){
     const outras = vendasDoLote(lt.id).filter(x=>x.id!==v.id).reduce((s,x)=>s+x.quantidadePecas,0);
     if(outras+qtdNova > lt.quantidadeTotalPecas && !confirm('Esse lote só tem '+Math.max(0,lt.quantidadeTotalPecas-outras)+' peça(s) livre(s) e a venda tem '+qtdNova+'. Salvar mesmo assim?')) return;
   }
-  if(v.tipo==='venda') v.clienteId = document.getElementById('vd-cliente').value;
+  if(!document.getElementById('vd-data').value){ toast('Escolha a data da venda'); return; }
+  if(virando){
+    const era = pedido(v.id);
+    if((era.compraId || (era.parcelas||[]).length) && !confirm('Passar para Lingerie? A venda sai do pedido ao fornecedor e as parcelas deixam de existir.')) return;
+    S.pedidos = S.pedidos.filter(x=>x.id!==v.id);
+    ['marcaId','compraId','valorVendaCents','quantidade','status','parcelas','custoCents','margemPercentual','brinde','formaPagamento'].forEach(k=>delete v[k]);
+    S.vendas.push(v);
+    recalcularPedidoFornecedor(era.compraId);
+    troca = null;
+  }
+  v.tipo = vdTipo;
+  v.clienteId = vdTipo==='venda' ? document.getElementById('vd-cliente').value : null;
+  v.beneficiario = vdTipo==='presente' ? document.getElementById('vd-beneficiario').value.trim() : '';
   v.loteId = loteNovo;
-  v.fotos = vdFotos.map(f=>({...f}));
+  v.fotos = vdFotos.map(({lendo,dica,editado,...f})=>f);
   v.quantidadePecas = parseInt(document.getElementById('vd-qtd').value||'0',10);
   const dataNova = document.getElementById('vd-data').value;
   if(!dataNova){ toast('Escolha a data da venda'); return; }   // data vazia quebrava a lista
