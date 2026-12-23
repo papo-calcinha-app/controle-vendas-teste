@@ -6496,7 +6496,7 @@ function cardLote(l, curto){
   const devTxt = dev===null ? '' : dev<0 ? `Devolução venceu há ${-dev} dia(s)` : dev===0 ? 'Devolução hoje' : `Devolução em ${dev} dia(s)`;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="${curto?`abrirDetalheLote('${l.id}')`:`go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)`}">
       <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(nomeLingerie())+' · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">${estoqueRestanteLote(l)} em estoque</span>`}</div>
-      ${linhaCard('Vendido', formatMoney(d.vendido))}${linhaCard('Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')}${linhaCard(enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')}
+      ${curto?'':linhaCard('Vendido', formatMoney(d.vendido))+linhaCard('Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')+linhaCard(enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
       ${acoesCard('lote', l.id, {enc})}
     </div>`;
