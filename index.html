@@ -146,7 +146,6 @@ details.mais[open]>summary{margin-bottom:4px}
 .ja-pagou{display:flex;align-items:center;gap:10px;margin:12px 0 8px;font-size:14px;cursor:pointer}
 .ja-pagou input{width:20px;height:20px;margin:0;accent-color:var(--primary,#8a2342)}
 .nome-peca{width:100%;border:0;background:transparent;padding:0;font:inherit;font-size:12px;color:var(--text2);text-overflow:ellipsis}
-.vc-prod{font-size:11.5px;color:var(--text2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
 .btn-zap{flex:none;width:40px;height:40px;border-radius:50%;border:none;background:rgba(46,125,50,.14);color:#2e7d32;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #lista-clientes .cliente-row{padding-left:19px}
 .lote-card{padding-left:19px}
@@ -3829,6 +3828,13 @@ function lcPrecos(t){
       });
     }).then(function(n){ if(typeof fonte!=='string') URL.revokeObjectURL(url); return n || tipoNoTexto(dados.text); }, function(){ return tipoNoTexto(dados.text); });
   }
+// peça com foto e sem preço não deixa salvar (vale também na edição)
+function pecaSemValor(fotos){
+  const i = fotos.findIndex(f=>!(f.valorCents>0));
+  if(i<0) return false;
+  toast(fotos[i].lendo ? 'Aguarde a leitura da etiqueta' : 'Falta o valor da peça '+(i+1));
+  return true;
+}
 function campoNomePeca(lista,i,f){
   return '<input type="text" class="nome-peca" placeholder="Peça '+(i+1)+'" aria-label="Produto da peça '+(i+1)+'" value="'+escapeHtml(f.produto||'')+'" oninput="nomearPeca(\''+lista+'\','+i+',this.value)">';
 }
@@ -3836,14 +3842,6 @@ function nomearPeca(lista,i,v){
   const f = (lista==='vdFotos' ? vdFotos : lista==='pdFotos' ? pdFotos : fotosAtuais)[i];
   if(f){ f.produto = v; f.produtoEditado = true; }
 }
-// linha do cartão com o que a cliente levou (nomes lidos das etiquetas)
-function linhaProdutos(fotos){
-  const n = {};
-  (fotos||[]).forEach(f=>{ const p=(f.produto||'').trim(); if(p) n[p]=(n[p]||0)+1; });
-  const t = Object.keys(n).map(p=>(n[p]>1?n[p]+'× ':'')+p).join(', ');
-  return t ? '<div class="vc-prod">'+escapeHtml(t)+'</div>' : '';
-}
-// pedido aceito pelo link: lê os nomes depois, sem segurar o lançamento
 // Nomes das peças de um pedido recebido: lidos aqui (o recebedor só guarda fotos e valores)
 let caixaNomes = {};
 function lerNomesCaixa(id, dados){
@@ -4660,7 +4658,7 @@ function pedidoCardHtml(p, semAcoes, ctx){
   const nome = ctx==='cliente' ? (m?escapeHtml(m.nome):'—') : ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):(p.tipo==='uso_proprio' ? 'Uso próprio' : p.tipo==='presente' ? 'Presente'+(p.beneficiario?' · '+escapeHtml(p.beneficiario):'') : 'Cliente removida'))+'</span>'+(vendasComTag?'<span class="vtag">'+(m?escapeHtml(m.nome):'—')+'</span>':'')+'</span>' : (cli?escapeHtml(cli.nome):(p.tipo==='uso_proprio' ? 'Uso próprio' : p.tipo==='presente' ? 'Presente'+(p.beneficiario?' · '+escapeHtml(p.beneficiario):'') : 'Cliente removida'))+(ctx==='pedido'?'':' · '+(m?escapeHtml(m.nome):'—'));
   const atrasP = saldo>0 && (p.parcelas||[]).some(x=>!x.pago && x.venc < hojeISO());
   return `<div class="cliente-row" style="--faixa:${atrasP?'var(--danger)':status==='interno'?'var(--border2)':faixa==='st-ok'?'var(--ok)':faixa==='st-warn'?'var(--warn)':'var(--border2)'}" onclick="abrirEditarPedido('${p.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents || (status==='interno' ? p.custoCents||0 : 0))}${saldo>0&&status!=='pendente'?' · '+(ctx==='vendas'?'<span class="vfalta">a receber '+formatMoney(saldo)+'</span>':'a receber '+formatMoney(saldo)):''}${chip?' · '+chip:''}${parc}</div>${linhaProdutos(p.fotos)}</div>
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents || (status==='interno' ? p.custoCents||0 : 0))}${saldo>0&&status!=='pendente'?' · '+(ctx==='vendas'?'<span class="vfalta">a receber '+formatMoney(saldo)+'</span>':'a receber '+formatMoney(saldo)):''}${chip?' · '+chip:''}${parc}</div></div>
     <div style="display:flex;gap:6px;flex-shrink:0">${btns}</div>
   </div>`;
 }
@@ -5043,6 +5041,7 @@ function salvarPedido(){
   if(venda && !clienteId){ toast('Escolha a cliente na lista ou digite o nome para cadastrar'); return; }
   const marcaId = document.getElementById('pd-marca').value;
   if(!marcaId || marcaId==='__nova'){ toast('Selecione o fornecedor'); return; }
+  if(pecaSemValor(pdFotos)) return;
   const valor = getCents('pd-valor');
   if(!valor){ toast('Informe o valor'); return; }
   if(pdFotos.some(f=>f.lendo)){ toast('Aguarde a leitura da etiqueta'); return; }
@@ -6895,6 +6894,7 @@ function addVenda(){
     beneficiario = document.getElementById('lancar-beneficiario').value.trim();
   }
 
+  if(pecaSemValor(fotosAtuais)) return;
   const valorCents = parseInt(document.getElementById('lancar-valor').dataset.cents||'0',10);
   if(!valorCents){ toast('Informe o valor de etiqueta do produto'); return; }
 
@@ -6962,7 +6962,7 @@ function vendaCardHtml(v, ctx){
   const atras = vendaAtrasada(v);
   const faixaV = v.tipo!=='venda' ? 'var(--border2)' : atras ? 'var(--danger)' : pend ? 'var(--warn)' : 'var(--ok)';
   return `<div class="cliente-row" style="--faixa:${faixaV}" onclick="abrirDetalheVenda('${v.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${ctx==='vendas'&&v.tipo==='venda'?'':marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${pl(v.quantidadePecas,'peça','peças')} · ${formatMoney(v.valorTotalCents)}${ctx==='vendas'?(l&&vendasComLote?' · '+escapeHtml(nomeLoteCurto(l.nome)):''):' · '+formatDate(v.data).slice(0,5)}${status==='parcial'?(ctx==='vendas' ? ' · <span class="vfalta">a receber '+formatMoney(saldoVenda(v))+'</span>' : ' · parcial'):''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}${atras?' · <span style="color:var(--danger)">venceu '+formatDate(vencimentoVenda(v)).slice(0,5)+'</span>':''}</div>${linhaProdutos(v.fotos)}</div>
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${ctx==='vendas'&&v.tipo==='venda'?'':marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${pl(v.quantidadePecas,'peça','peças')} · ${formatMoney(v.valorTotalCents)}${ctx==='vendas'?(l&&vendasComLote?' · '+escapeHtml(nomeLoteCurto(l.nome)):''):' · '+formatDate(v.data).slice(0,5)}${status==='parcial'?(ctx==='vendas' ? ' · <span class="vfalta">a receber '+formatMoney(saldoVenda(v))+'</span>' : ' · parcial'):''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}${atras?' · <span style="color:var(--danger)">venceu '+formatDate(vencimentoVenda(v)).slice(0,5)+'</span>':''}</div></div>
     ${dir}
   </div>`;
 }
@@ -7543,6 +7543,7 @@ function salvarEdicaoVenda(){
     if(outras+qtdNova > lt.quantidadeTotalPecas && !confirm('Esse lote só tem '+pl(Math.max(0,lt.quantidadeTotalPecas-outras),'peça livre','peças livres')+' e a venda tem '+qtdNova+'. Salvar mesmo assim?')) return;
   }
   if(!document.getElementById('vd-data').value){ toast('Escolha a data da venda'); return; }
+  if(pecaSemValor(vdFotos)) return;
   if(virando){
     const era = pedido(v.id);
     if((era.compraId || (era.parcelas||[]).length) && !confirm('Passar para Lingerie? A venda sai do pedido ao fornecedor e as parcelas deixam de existir.')) return;
@@ -8018,16 +8019,38 @@ function participacoesConsorcio(){
   }));
   return r;
 }
-function totalComprasCliente(id, ano){
-  const itens = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).map(v=>({v:v.valorTotalCents||0,d:v.data||''}))
-    .concat(S.pedidos.filter(p=>p.clienteId===id).map(p=>({v:p.valorVendaCents||0,d:p.data||''})))
-    .concat(participacoesConsorcio().filter(x=>x.p.clienteId===id).map(x=>({v:x.total,d:x.data})));
-  const lista = ano ? itens.filter(i=>String(i.d).slice(0,4)===String(ano)) : itens;
+function totalComprasCliente(id, ano, prod){
+  const itens = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).map(v=>({v:v.valorTotalCents||0,d:v.data||'',k:'lingerie'}))
+    .concat(S.pedidos.filter(p=>p.clienteId===id).map(p=>({v:p.valorVendaCents||0,d:p.data||'',k:p.marcaId})))
+    .concat(participacoesConsorcio().filter(x=>x.p.clienteId===id).map(x=>({v:x.total,d:x.data,k:'consorcio'})));
+  const lista = itens.filter(i=>(!ano || String(i.d).slice(0,4)===String(ano)) && (!prod || i.k===prod));
   return { n: lista.length, total: lista.reduce((s,i)=>s+i.v,0), ultima: lista.map(i=>i.d).filter(Boolean).sort().pop()||'' };
 }
 let melhoresPor = 'valor', melhoresAno = true;
 function setMelhoresPor(x){ melhoresPor = x; renderClientes(); }
 function alternarMelhoresAno(){ melhoresAno = !melhoresAno; renderClientes(); }
+let melhoresProd = '';
+function setMelhoresProd(x){ melhoresProd = x; renderClientes(); }
+// só os produtos que têm alguma venda para cliente
+function produtosComVenda(){
+  const l = [];
+  if(S.vendas.some(v=>v.tipo==='venda' && v.clienteId)) l.push(['lingerie','Lingerie']);
+  S.marcas.forEach(m=>{ if(S.pedidos.some(p=>p.marcaId===m.id && p.clienteId)) l.push([m.id,m.nome]); });
+  if(participacoesConsorcio().length) l.push(['consorcio','Consórcio']);
+  return l;
+}
+function melhoresBarraHtml(){
+  const prods = produtosComVenda();
+  if(melhoresProd && !prods.some(p=>p[0]===melhoresProd)) melhoresProd = '';
+  const sel = prods.find(p=>p[0]===melhoresProd);
+  const item = (id,rot)=>'<button type="button" class="ev-sel-item'+(id===melhoresProd?' sel':'')+'" role="option" onclick="setMelhoresProd(\''+id+'\')"><span>'+escapeHtml(rot)+'</span></button>';
+  return '<div class="ev-sel prod-wrap filtro-cli" style="margin:6px 0 0"><div class="sub-tabs">'
+    + '<button class="'+(melhoresPor==='valor'?'active':'')+'" onclick="setMelhoresPor(\'valor\')">Por valor</button>'
+    + '<button class="'+(melhoresPor==='compras'?'active':'')+'" onclick="setMelhoresPor(\'compras\')">Por compras</button>'
+    + '<button onclick="alternarMelhoresAno()">'+(melhoresAno?'Em '+new Date().getFullYear():'Sempre')+' ▾</button>'
+    + '<button class="'+(sel?'active':'')+'" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+escapeHtml(sel?sel[1]:'Produtos')+' ▾</button>'
+    + '</div><div class="ev-sel-menu" role="listbox" hidden>'+item('','Todos os produtos')+prods.map(p=>item(p[0],p[1])).join('')+'</div></div>';
+}
 function clienteMelhorHtml(c, pos, t){
   const medalha = pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'';
   const saldo = saldoGeralCliente(c.id);
@@ -8204,7 +8227,7 @@ function renderClientes(){
     ? `<div style="background:var(--warn-bg,rgba(186,117,23,.12));border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:10px"><div style="font-size:12px;color:var(--warn)">A receber de ${devedoras.length} ${devedoras.length===1?'cliente':'clientes'}</div><div style="font-size:22px;font-weight:700;color:var(--warn)">${formatMoney(totalDevido)}</div></div>`
     : '';
   document.getElementById('aviso-clientes').innerHTML = S.clientes.length
-    ? faixa + `${filtros}${filtroClientes==='melhores'?`<div class="sub-tabs" style="margin-top:6px"><button class="${melhoresPor==='valor'?'active':''}" onclick="setMelhoresPor('valor')">Por valor</button><button class="${melhoresPor==='compras'?'active':''}" onclick="setMelhoresPor('compras')">Por compras</button><button onclick="alternarMelhoresAno()">${melhoresAno?'Em '+new Date().getFullYear():'Sempre'} ▾</button></div>`:''}`
+    ? faixa + `${filtros}${filtroClientes==='melhores'?melhoresBarraHtml():''}`
     : '';
   const campoBusca = document.getElementById('busca-clientes');
   campoBusca.style.display = S.clientes.length ? 'block' : 'none';
@@ -8212,7 +8235,7 @@ function renderClientes(){
   const ok = c => (filtroClientes==='devem' ? dev(c) : filtroClientes==='emdia' ? !dev(c) : filtroClientes==='semtel' ? semTelefone(c) : filtroClientes==='atrasadas' ? atrasadoCliente(c.id)>0 : true) && clienteCombinaBusca(c,q);
   if(filtroClientes==='melhores'){
     const ano = melhoresAno ? new Date().getFullYear() : null;
-    const rank = S.clientes.filter(c=>clienteCombinaBusca(c,q)).map(c=>({c,t:totalComprasCliente(c.id,ano)})).filter(x=>x.t.n>0)
+    const rank = S.clientes.filter(c=>clienteCombinaBusca(c,q)).map(c=>({c,t:totalComprasCliente(c.id,ano,melhoresProd)})).filter(x=>x.t.n>0)
       .sort((a,b)=> melhoresPor==='valor' ? (b.t.total-a.t.total)||(b.t.n-a.t.n) : (b.t.n-a.t.n)||(b.t.total-a.t.total));
     if(rank.length) mostrarQtdFiltro('aviso-clientes', pl(rank.length,'cliente','clientes'));
     document.getElementById('lista-clientes').innerHTML = rank.length ? rank.map((x,i)=>clienteMelhorHtml(x.c,i+1,x.t)).join('') : '<div class="empty">Nenhuma compra '+(melhoresAno?'neste ano':'registrada')+'.</div>';
