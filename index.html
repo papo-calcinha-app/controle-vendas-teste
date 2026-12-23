@@ -6358,7 +6358,7 @@ function resumoLoteNumeros(l, x, conta){
   const ln = (op,t,v,cor)=>'<div class="rs-ln"><span>'+(op?'<i class="rs-op">'+op+'</i>':'')+t+'</span><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
   return ln('', 'Vendido', formatMoney(x.d.vendido))
     + (conta && x.custoInterno>0 ? ln('', repasseFornecedorLote(l.id,'presente')>0 ? 'Uso próprio e presente' : 'Uso próprio', formatMoney(x.custoInterno)) : '')
-    + ln('', 'Repasse ao fornecedor'+(x.bonusEstimado>0 ? ' (−'+l.bonusPontualidadePercentual+'% bônus)' : ''), formatMoney(x.repasse), 'var(--wine,#8e2a54)')
+    + ln('', 'Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')
     + ln('', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)');
 }
 function cardLoteResumo(l){
@@ -6384,8 +6384,10 @@ function abrirResumoLote(id){
   document.getElementById('rl-corpo').innerHTML =
     '<div class="slabel">Dados do lote</div><div class="rs-box">'
       + info('Fornecedor', escapeHtml(l.fornecedor||nomeLingerie())) + (l.dataRecebimento?info('Retirado em', formatDate(l.dataRecebimento)):'')
-      + (l.dataDevolucao?info('Devolução prevista', formatDate(l.dataDevolucao)+(x.devTxt&&!x.enc?' · '+x.devTxt:'')):'')
-      + info('Total de peças', String(l.quantidadeTotalPecas)) + info('Comissão', l.comissaoPercentual+'%') + '</div>'
+      + (l.dataDevolucao?info('Devolução prevista', formatDate(l.dataDevolucao)):'')
+      + (l.dataDevolucao && x.devTxt && !x.enc ? '<div class="rs-ln rs-fino"><span>Prazo para devolver</span><span'+(x.corDev?' style="color:'+x.corDev+';font-weight:600"':'')+'>'+x.devTxt+'</span></div>' : '')
+      + info('Total de peças', String(l.quantidadeTotalPecas)) + info('Comissão', l.comissaoPercentual+'%')
+      + (l.bonusPontualidadePercentual>0 ? info('Desconto por devolver no prazo', l.bonusPontualidadePercentual+'%') : '') + '</div>'
     + '<div class="slabel mt16">Números do lote</div><div class="rs-box">'
       + ln('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + ln('Uso próprio', String(pecasPorTipo(id,'uso_proprio'))) + ln('Presente', String(pecasPorTipo(id,'presente'))) + ln('Ainda em estoque', String(estoqueRestanteLote(l)))
       + '<div class="rs-sep"></div>' + resumoLoteNumeros(l,x,true) + '</div>'
