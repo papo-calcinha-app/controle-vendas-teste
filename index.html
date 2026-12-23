@@ -492,13 +492,12 @@ a.btn{text-decoration:none}
   </div>
 
   <div id="screen-consorcio" class="screen">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-      <h2 class="screen-title" id="cs-titulo" style="min-width:0"></h2>
-      <div style="text-align:right;flex:none"><b id="cs-caixa" style="display:block;font-size:19px;font-family:inherit"></b><small style="font-size:11.5px;color:var(--text2)">lucro até agora</small></div>
-    </div>
-    <div id="cs-info" style="display:none"></div>
+    <h2 class="screen-title" id="cs-titulo" style="min-width:0"></h2>
+    <div class="slabel">Números do consórcio</div>
+    <div class="rs-box" id="cs-numeros"></div>
+    <div class="slabel">Mensalidades</div>
 
-    <div id="cs-mes-nav" style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 14px;background:var(--bg2);border-radius:14px;padding:4px">
+    <div id="cs-mes-nav" style="display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;background:var(--bg2);border-radius:16px;padding:4px">
       <button type="button" onclick="mudarMesConsorcio(-1)" aria-label="Mês anterior" style="width:44px;height:44px;border:none;background:none;font-size:28px;line-height:1;color:var(--text2);cursor:pointer;padding:0">‹</button>
       <div id="cs-mes-txt" style="text-align:center;min-width:0"><div id="cs-mes-titulo" style="font-size:17px;font-weight:700;line-height:1.2"></div><div id="cs-mes-venc" style="font-size:12.5px;color:var(--text2);margin-top:2px"></div></div>
       <button type="button" onclick="mudarMesConsorcio(1)" aria-label="Próximo mês" style="width:44px;height:44px;border:none;background:none;font-size:28px;line-height:1;color:var(--text2);cursor:pointer;padding:0">›</button>
@@ -506,10 +505,10 @@ a.btn{text-decoration:none}
 
     <div id="cs-corpo">
       <div id="cs-mensalidades"></div>
-      <div id="cs-marcar-todos" style="text-align:center;margin-top:12px"><a href="#" onclick="marcarTodosPagosMes();return false" style="font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none">Marcar todos como pagos</a></div>
+      <div id="cs-marcar-todos"><button type="button" class="btn mt8" onclick="marcarTodosPagosMes()">Marcar todos como pagos</button></div>
 
-      <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:4px">
-        <div class="slabel" id="cs-sorteios-titulo" style="font-size:16px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--text);margin:12px 0 8px">Sorteio do mês</div>
+      <div>
+        <div class="slabel" id="cs-sorteios-titulo">Prêmio do mês</div>
         <div id="cs-sorteios"></div>
         <span id="cd-btn-encerrar" style="display:none"></span>
         <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()"><svg class="icon"><use href="#i-dice"/></svg> Sortear</button>
@@ -4374,6 +4373,15 @@ function saldoClienteTotal(clienteId){
 // Consórcio conta como uma compra: total = mensalidade × meses; pago = mensalidades pagas; falta = o resto.
 // devido = o que já entra em "A receber": mensalidades vencidas até hoje, ou tudo o que falta se ela já recebeu o prêmio.
 // Quem desistiu só conta o que já pagou (não deve mais nada).
+// O que já entra em "A receber" de uma participante: mensalidades vencidas até hoje, ou tudo o que falta se ela já recebeu o prêmio.
+function devidoParticipante(cons, p){
+  if(p.desistiu) return 0;
+  const r = resumoParticipante(cons, p.id);
+  if(r.sorteio && r.sorteio.entregue) return Math.max(0, cons.mensalidadeCents*cons.duracaoMeses - r.total);
+  let v = 0;
+  for(let m=1;m<=cons.duracaoMeses;m++) if(!pgtoConsorcio(cons, p.id, m) && vencimentoMes(cons, m) <= hojeISO()) v += cons.mensalidadeCents;
+  return v;
+}
 function consorcioDaCliente(clienteId){
   const r = { n:0, total:0, pago:0, falta:0, devido:0, atrasado:0, proxima:null };
   S.consorcios.forEach(cons=>{
@@ -4382,15 +4390,13 @@ function consorcioDaCliente(clienteId){
       const total = p.desistiu ? pg : Math.max(pg, cons.mensalidadeCents*cons.duracaoMeses);
       r.n++; r.total += total; r.pago += pg; r.falta += Math.max(0, total-pg);
       if(p.desistiu) return;
-      const sorteio = resumoParticipante(cons, p.id).sorteio;
-      let venceu = 0;
       for(let m=1;m<=cons.duracaoMeses;m++){
         if(pgtoConsorcio(cons, p.id, m)) continue;
         const data = vencimentoMes(cons, m);
-        if(data <= hojeISO()){ venceu += cons.mensalidadeCents; if(data < hojeISO()) r.atrasado += cons.mensalidadeCents; }
-        else if(!r.proxima || data < r.proxima.data) r.proxima = { data, valor: cons.mensalidadeCents };
+        if(data < hojeISO()) r.atrasado += cons.mensalidadeCents;
+        else if(data > hojeISO() && (!r.proxima || data < r.proxima.data)) r.proxima = { data, valor: cons.mensalidadeCents };
       }
-      r.devido += (sorteio && sorteio.entregue) ? Math.max(0, total-pg) : venceu;
+      r.devido += devidoParticipante(cons, p);
     });
   });
   return r;
@@ -5084,7 +5090,14 @@ function renderConsorcioDetalhe(){
   document.getElementById('cd-btn-encerrar').textContent = c.encerrado ? 'Reabrir consórcio' : 'Encerrar consórcio';
   const m = marca(c.marcaId), cx = caixaConsorcio(c);
   document.getElementById('cs-titulo').textContent = c.nome;
-  const cEl = document.getElementById('cs-caixa'); cEl.textContent = formatMoney(cx.resultado); cEl.style.color = cx.resultado<0 ? 'var(--danger)' : 'var(--ok)';
+  const aReceber = c.participantes.reduce((s,p)=>s+devidoParticipante(c,p),0);
+  document.getElementById('cs-numeros').innerHTML =
+      rsLnH('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)
+    + rsLnH('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')
+    + '<div class="rs-sep"></div>'
+    + rsLnH('Recebido', formatMoney(cx.arrecadado), 'var(--ok)')
+    + rsLnH('A receber', formatMoney(aReceber), aReceber>0?'var(--warn)':'')
+    + rsLnH('Lucro previsto', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)');
 
   const venc = vencimentoMes(c, mesVisto);
   const nomeMes = new Date(venc+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ',' ');
@@ -5096,42 +5109,38 @@ function renderConsorcioDetalhe(){
   document.getElementById('cs-marcar-todos').style.display = (ativos.length && pagos<ativos.length) ? '' : 'none';
   document.getElementById('cs-mes-venc').textContent = `mês ${mesVisto} de ${c.duracaoMeses}` + (ativos.length ? ` · ${pagos} de ${ativos.length} pagaram` : '');
   const sorteadas = sorteiosDoConsorcio(c);
-  const pill = (pago)=> pago
-    ? 'background:var(--ok-bg);color:var(--ok);border:1.5px solid var(--ok)'
-    : 'background:none;color:var(--text2);border:1.5px solid var(--border)';
-  const linhaPart = p=>{
-    const pg = pgtoConsorcio(c,p.id,mesVisto);
-    const atrasos = mesesEmAtraso(c,p.id);
-    const ganhou = sorteadas.find(s=>s.participanteId===p.id);
-    const status = pg ? `pagou em ${formatDate(pg.data)}` : (venc < hojeISO() ? '<span style="color:var(--danger)">atrasada</span>' : 'vence em '+formatDate(venc));
-    return `<div class="pagamento-item"><span style="flex:1;cursor:pointer" onclick="abrirOpcoesParticipante('${p.id}')"><b>${escapeHtml(nomeParticipante(c,p.id))}</b>${ganhou?` <span class="badge badge-pago">🏆 mês ${ganhou.mes}</span>`:''}${pg?'<span style="display:none">':'<br><span style="font-size:11px;color:var(--text2)">'}${status}${atrasos.length && !pg?` · atraso: mês ${atrasos.join(', ')}`:''}</span></span>
-      <button class="btn btn-sm" style="width:auto;padding:5px 12px;font-size:12.5px;${pill(pg)}" onclick="alternarMensalidade('${p.id}')">${pg?'✓ Pago':'○ A pagar'}</button></div>`;
-  };
-  // Grade de pílulas do mesmo tamanho (2 colunas, nunca passam da tela): o sinal marca/desmarca o pagamento, o nome abre a ficha.
-  const cartinha = p=>{
+  const pill = (ok)=> ok
+    ? 'background:var(--ok-bg);color:var(--ok);border:1.3px solid var(--ok)'
+    : 'background:var(--bg3);color:var(--text);border:1.3px solid transparent';
+  const cartao = p=>{
     const pg = pgtoConsorcio(c,p.id,mesVisto), atras = !pg && venc < hojeISO();
+    const devidos = mesesEmAtraso(c,p.id), outros = devidos.filter(m=>m!==mesVisto);
     const ganhou = sorteadas.find(s=>s.participanteId===p.id);
-    const cor = pg ? 'var(--ok)' : atras ? 'var(--danger)' : 'var(--text2)';
-    const borda = pg ? 'var(--ok)' : atras ? 'var(--danger)' : 'var(--border)';
-    return `<div style="display:flex;align-items:center;min-width:0;height:38px;border:1.5px solid ${borda};border-radius:19px;${pg?'background:var(--ok-bg);':''}color:${cor}">
-      <button type="button" onclick="alternarMensalidade('${p.id}')" aria-label="${pg?'Desmarcar pagamento':'Marcar como pago'}" style="flex:none;width:34px;height:100%;border:none;background:none;color:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:0 0 0 4px">${pg?'✓':'○'}</button>
-      <span onclick="abrirOpcoesParticipante('${p.id}')" style="flex:1;min-width:0;display:flex;align-items:center;gap:4px;cursor:pointer;font-weight:600;font-size:13.5px;padding-right:10px;${pg?'':'color:var(--text)'}"><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))}</span>${ganhou?'<span style="flex:none">🏆</span>':''}</span>
+    const atrasoTxt = lista => (lista.length>1?'meses ':'mês ')+lista.join(', ');
+    const info = atras
+      ? '<span style="color:var(--danger)">atrasado '+formatMoney(devidos.length*c.mensalidadeCents)+' · '+atrasoTxt(devidos)+'</span>'
+      : (pg ? 'pagou em '+formatDate(pg.data).slice(0,5) : 'vence em '+formatDate(venc).slice(0,5))
+        + (outros.length ? ' · <span style="color:var(--danger)">atraso: '+atrasoTxt(outros)+'</span>' : '');
+    return `<div class="cliente-row" style="--faixa:${pg?'var(--ok)':atras?'var(--danger)':'var(--border2)'}" onclick="abrirOpcoesParticipante('${p.id}')">
+      <div style="min-width:0;flex:1"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))}${ganhou?' 🏆':''}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${info}</div></div>
+      ${pg ? `<button type="button" class="rs-pago" style="cursor:pointer;font-family:inherit" aria-label="Desmarcar pagamento" title="Pago" onclick="event.stopPropagation();alternarMensalidade('${p.id}')">R$</button>`
+           : `<button type="button" class="tag-btn-solo btn-sim r" aria-label="Marcar como pago" title="Marcar como pago" onclick="event.stopPropagation();alternarMensalidade('${p.id}')">R$</button>`}
     </div>`;
   };
-  const cartinhaDesist = p=>`<div onclick="abrirOpcoesParticipante('${p.id}')" style="display:flex;align-items:center;min-width:0;height:38px;padding:0 12px;border:1.5px dashed var(--border);border-radius:19px;opacity:.55;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))} · desistiu</div>`;
+  const cartaoDesist = p=>`<div class="cliente-row" style="opacity:.55" onclick="abrirOpcoesParticipante('${p.id}')"><div style="min-width:0;flex:1"><div class="vc-nome" style="font-size:14.5px">${escapeHtml(nomeParticipante(c,p.id))}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">desistiu</div></div></div>`;
   document.getElementById('cs-mensalidades').innerHTML = (ativos.length || desist.length)
-    ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${ativos.map(cartinha).join('')}${desist.map(cartinhaDesist).join('')}${ativos.length<vagasConsorcio(c)?'<button type="button" onclick="abrirAddParticipante()" style="height:38px;border:1.5px dashed var(--border);border-radius:19px;background:none;color:var(--text2);font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer">＋ Adicionar</button>':''}</div>`
-    : '<div style="text-align:center;padding:14px 0 4px"><div style="font-size:14px;color:var(--text2);margin-bottom:10px">Quem participa deste consórcio?</div><button type="button" class="btn btn-primary" onclick="abrirAddParticipante()">＋ Adicionar participante</button></div>';
+    ? ativos.map(cartao).join('') + desist.map(cartaoDesist).join('') + (ativos.length<vagasConsorcio(c) ? '<button type="button" class="btn" onclick="abrirAddParticipante()"><svg class="icon"><use href="#i-plus"/></svg> Adicionar participante</button>' : '')
+    : '<div class="empty-sm">Quem participa deste consórcio?</div><button type="button" class="btn btn-primary" onclick="abrirAddParticipante()"><svg class="icon"><use href="#i-plus"/></svg> Adicionar participante</button>';
 
   // Premiada(s) do mês que está aberto, uma linha por sorteio. (As anteriores já aparecem com 🏆 na lista de participantes.)
   const feitos = sorteiosDoMes(c, mesVisto);
   const todas = feitos;
-  document.getElementById('cs-sorteios-titulo').textContent = `${c.sorteiosPorMes>1?'Premiadas':'Premiada'} do mês ${mesVisto} · ${feitos.length} de ${c.sorteiosPorMes}`;
+  document.getElementById('cs-sorteios-titulo').textContent = `${c.sorteiosPorMes>1?'Prêmios':'Prêmio'} do mês ${mesVisto} · ${feitos.length} de ${c.sorteiosPorMes} sorteado${feitos.length===1?'':'s'}`;
   document.getElementById('cs-sorteios').innerHTML = todas.length
-    ? todas.map(s=>`<details style="border:1.5px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden">
+    ? todas.map(s=>`<details style="background:var(--bg2);border-radius:16px;margin-bottom:10px;overflow:hidden">
         <summary style="display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px;cursor:pointer;list-style:none">
           <b style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🏆 ${escapeHtml(nomeParticipante(c,s.participanteId))}</b>
-          <button class="btn btn-sm" style="flex:none;width:auto;padding:5px 12px;font-size:12.5px;${pill(s.entregue)}" onclick="event.stopPropagation();event.preventDefault();alternarEntregaPremio('${s.id}')">${s.entregue?'✓ Entregue':'○ A entregar'}</button>
+          <button class="btn btn-sm" style="flex:none;width:auto;padding:5px 12px;font-size:12.5px;${pill(s.entregue)}" onclick="event.stopPropagation();event.preventDefault();alternarEntregaPremio('${s.id}')">${s.entregue?'✓ Entregue':'Entregar'}</button>
         </summary>
         <div style="padding:2px 12px 12px;border-top:1px solid var(--border)">
           <div style="font-size:12px;color:var(--text2);margin:8px 0 0">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?' · entregue em '+formatDate(s.dataEntrega):''}</div>
@@ -5486,18 +5495,21 @@ function abrirSorteio(){
 let roletaRot = 0;
 const ROLETA_COR = ['#FBEAF0','#EEEDFE','#FAEEDA','#E1F5EE','#FAECE7','#E6F1FB','#EAF3DE','#FCEBEB'];
 const ROLETA_BORDA = ['#993556','#534AB7','#854F0B','#0F6E56','#993C1D','#185FA5','#3B6D11','#A32D2D'];
-function montarRoleta(eleg, c){
-  const n = eleg.length, A = 360/n, fs = n<=8 ? 13 : n<=12 ? 11 : 9;
+// Vezes que cada nome aparece: igual para todas, então a chance não muda.
+function repeticoesRoleta(qtd){ return (qtd>1 && qtd<5) ? Math.ceil(10/qtd) : 1; }
+function montarRoleta(pessoas, c){
+  const eleg = []; for(let r=0;r<repeticoesRoleta(pessoas.length);r++) eleg.push(...pessoas);
+  const n = eleg.length, A = 360/n, fs = n<=8 ? 12 : n<=12 ? 11 : 9, deitado = n>5;   // muitas fatias: o nome vai do centro para a borda
   let s = '<svg viewBox="-112 -127 224 239" style="width:min(80vw,310px);height:auto"><circle r="106" fill="#fff" stroke="#993556" stroke-width="2"/>';
   for(let L=0;L<20;L++){ const al=(L*18)*Math.PI/180; s += '<circle class="sr-luz" cx="'+(103*Math.cos(al)).toFixed(1)+'" cy="'+(103*Math.sin(al)).toFixed(1)+'" r="3" fill="'+(L%2?'#ffd166':'#e63946')+'"/>'; }
   s += '<g id="sr-roda-g" style="transform:rotate(0deg)">';
   if(n===1){ s += '<circle r="100" fill="'+ROLETA_COR[0]+'" stroke="'+ROLETA_BORDA[0]+'"/>'; }
   eleg.forEach((p,i)=>{
-    const k = i%8, a1=(i*A-90)*Math.PI/180, a2=((i+1)*A-90)*Math.PI/180, m=((i*A+A/2)-90)*Math.PI/180;
+    const k = (i%pessoas.length)%8, a1=(i*A-90)*Math.PI/180, a2=((i+1)*A-90)*Math.PI/180, m=((i*A+A/2)-90)*Math.PI/180;
     const nome = nomeParticipante(c,p.id), curto = nome.length>11 ? nome.slice(0,10)+'…' : nome;
-    const tx=(64*Math.cos(m)).toFixed(1), ty=(64*Math.sin(m)).toFixed(1);
+    const raio = deitado ? 57 : 64, tx=(raio*Math.cos(m)).toFixed(1), ty=(raio*Math.sin(m)).toFixed(1);
     if(n>1) s += '<path d="M0 0L'+(100*Math.cos(a1)).toFixed(1)+' '+(100*Math.sin(a1)).toFixed(1)+'A100 100 0 0 1 '+(100*Math.cos(a2)).toFixed(1)+' '+(100*Math.sin(a2)).toFixed(1)+'Z" class="sr-fat" fill="'+ROLETA_COR[k]+'" stroke="'+ROLETA_BORDA[k]+'" stroke-width="1"/>';
-    s += '<text class="sr-fat" x="'+tx+'" y="'+ty+'" font-size="'+fs+'" font-weight="600" fill="'+ROLETA_BORDA[k]+'" text-anchor="middle" dominant-baseline="central" transform="rotate('+(i*A+A/2)+' '+tx+' '+ty+')">'+escapeHtml(curto)+'</text>';
+    s += '<text class="sr-fat" x="'+tx+'" y="'+ty+'" font-size="'+fs+'" font-weight="600" fill="'+ROLETA_BORDA[k]+'" text-anchor="middle" dominant-baseline="central" transform="rotate('+(i*A+A/2-(deitado?90:0))+' '+tx+' '+ty+')">'+escapeHtml(curto)+'</text>';
   });
   s += '<circle r="12" fill="#993556"/></g><path id="sr-pont" d="M-11 -124L11 -124L0 -96Z" fill="#e63946" stroke="#fff" stroke-width="1.5"/></svg>';
   const rd = document.getElementById('sr-roda'); rd.innerHTML = s; rd.className = 'parada';
@@ -5520,7 +5532,9 @@ function iniciarSorteio(){
   btn.disabled = true;
   sorteioAnimando = true; sorteioPick = null;
   pararConfete(); prepararAudio();
-  const n = eleg.length, A = 360/n;
+  const n = eleg.length, rp = repeticoesRoleta(n), A = 360/(n*rp);
+  // a sorteada já está escolhida (idx); aqui só se escolhe em qual das fatias dela a roda para
+  const alvo = idx + n*indiceAleatorio(rp);
   const reduzir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dur = (reduzir || n===1) ? 0 : 6500;
   const bip = (f)=>{ if(audioCtx && somLigado()) nota(f, 0, 0.18, 'sine', 0.18); };
@@ -5530,7 +5544,7 @@ function iniciarSorteio(){
     document.getElementById('sr-rotulo').textContent = 'Sorteando…';
     rd.className = '';
     const jitter = (indiceAleatorio(1000)/1000 - .5) * A * .6;
-    roletaRot = Math.ceil(roletaRot/360)*360 + 360*6 - (idx*A + A/2) + jitter;
+    roletaRot = Math.ceil(roletaRot/360)*360 + 360*6 - (alvo*A + A/2) + jitter;
     const g = document.getElementById('sr-roda-g');
     g.style.transition = dur ? 'transform '+(dur/1000)+'s cubic-bezier(.08,.72,.04,1)' : 'none';
     void g.getBoundingClientRect();
@@ -5554,8 +5568,8 @@ function iniciarSorteio(){
     sorteioAnimando = false; sorteioTimer = null; sorteioTicks = [];
     sorteioPick = vencedora;
     document.querySelectorAll('.sr-fat').forEach(e=>{ e.style.opacity='.3'; });
-    const fats = document.querySelectorAll('path.sr-fat'); if(fats[idx]) fats[idx].style.opacity='1';
-    document.querySelectorAll('text.sr-fat').forEach((t,k)=>{ if(k===idx) t.style.opacity='1'; });
+    const fats = document.querySelectorAll('path.sr-fat'); if(fats[alvo]) fats[alvo].style.opacity='1';
+    document.querySelectorAll('text.sr-fat').forEach((t,k)=>{ if(k===alvo) t.style.opacity='1'; });
     rd.className = 'festa';
     nomeEl.textContent = nomeParticipante(c, vencedora);
     nomeEl.style.color = 'var(--primary)';
