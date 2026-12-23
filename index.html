@@ -326,7 +326,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .busca-vazio{padding:11px 13px;font-size:13px;color:var(--text2)}
 .link-ver-tudo{background:none;border:none;font:inherit;font-size:13px;font-weight:600;color:var(--primary);padding:6px 0 6px 10px;cursor:pointer}
 .dia-venda{display:flex;justify-content:space-between;align-items:baseline}
-.dia-venda span:last-child{font-weight:600;color:var(--text2);letter-spacing:0;text-transform:none;font-size:12px}
+.dia-venda span+span{font-weight:600;color:var(--text2);letter-spacing:0;text-transform:none;font-size:12px}
 #vendas-lista .dia-venda:first-child{margin-top:4px}
 /* Cartões da aba Vendas: nome + tag do produto; botões de símbolo (R$ = recebi, caixa = entreguei) */
 .vn-linha{display:flex;align-items:center;gap:6px;min-width:0}
@@ -362,6 +362,22 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .cx-zoom{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:12px}
 .cx-zoom img{max-width:100%;max-height:100%;object-fit:contain}
 .cx-acoes .btn{padding:10px}
+/* ===== Formatos únicos: cantos 12 (botão/campo) e 16 (cartão); altura 48 principal, 44 ao lado de campo, 34 pequeno ===== */
+:root{--radius:16px;--radius-sm:12px}
+.btn.btn-sm{display:flex;width:fit-content;min-height:34px;padding:6px 14px;font-size:13px}
+.exp-actions button,.tag-btn-solo,.rs-pago{border-radius:12px}
+.exp-actions button.tag-btn{font-size:13px}
+.tipo-btn{min-height:44px}
+.sub-tabs{gap:4px}
+.sub-tabs button{flex:1 0 auto;min-height:44px;padding:0 6px;border-radius:12px;white-space:nowrap;font-size:12.5px}
+.cx-b{min-height:44px}
+/* título na mesma altura em toda página */
+.screen>.screen-title,#cd-titulo,#cs-titulo{display:flex;align-items:center;min-height:40px}
+.modal-close{width:40px;height:40px;padding:0;margin:-8px -8px 0 8px}
+#modal-sorteio .modal-close{position:absolute;top:12px;right:12px;margin:0}
+.toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+.pagamento-item .tr{width:34px;height:34px}
+a.btn{text-decoration:none}
 </style>
 </head>
 <body>
@@ -389,6 +405,13 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l.9-3.6L15.6 5.7a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L7.6 19.1 4 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.8 7.5l2.7 2.7" stroke="currentColor" stroke-width="1.6"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.3 10.5v6M13.7 10.5v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="M19 11.5 12 18.5a4.5 4.5 0 0 1-6.4-6.4l7.5-7.5a3 3 0 0 1 4.3 4.3L10 16.3a1.5 1.5 0 0 1-2.1-2.1l6.6-6.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m16.5 9.5 5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.3M12 18.2v2.3M20.5 12h-2.3M5.8 12H3.5M17.7 6.3l-1.6 1.6M7.9 16.1l-1.6 1.6M17.7 17.7l-1.6-1.6M7.9 7.9 6.3 6.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M7.5 12l4.5 4.5 4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -416,7 +439,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     </div>
     <div style="display:flex;gap:4px">
       <button class="btn-help" onclick="go('config')" title="Configurações"><svg class="icon" style="width:18px;height:18px"><use href="#i-gear"/></svg></button>
-      <button class="btn-help" onclick="alternarTema()" id="btn-tema" title="Alternar tema">🌙</button>
+      <button class="btn-help" onclick="alternarTema()" id="btn-tema" title="Alternar tema"><svg class="icon"><use href="#i-moon"/></svg></button>
     </div>
   </div>
   <div id="sync-status" style="font-size:11px;color:var(--text2);margin-top:2px"></div>
@@ -454,7 +477,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div id="screen-compras" class="screen">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Pedidos aos fornecedores</h2>
-      <button class="btn btn-primary" onclick="abrirNovaCompra()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
+      <button class="btn btn-primary" onclick="abrirNovaCompra()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
     <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.4">Junte vários pedidos de clientes do mesmo fornecedor em um único pedido e defina como você paga.</div>
     <div id="lista-compras"></div>
@@ -463,7 +486,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div id="screen-consorcios" class="screen">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0" id="consorcios-titulo">Consórcios</h2>
-      <button class="btn btn-primary" onclick="abrirNovoConsorcio()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
+      <button class="btn btn-primary" onclick="abrirNovoConsorcio()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
     <div id="lista-consorcios"></div>
   </div>
@@ -489,7 +512,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <div class="slabel" id="cs-sorteios-titulo" style="font-size:16px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--text);margin:12px 0 8px">Sorteio do mês</div>
         <div id="cs-sorteios"></div>
         <span id="cd-btn-encerrar" style="display:none"></span>
-        <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()">🎲 Sortear</button>
+        <button class="btn btn-primary" id="cs-btn-sortear" onclick="abrirSorteio()"><svg class="icon"><use href="#i-dice"/></svg> Sortear</button>
         <div id="cs-link-manual" style="text-align:center;margin-top:10px"><a href="#" onclick="abrirSorteioManual();return false" style="font-size:13px;color:var(--text2);text-decoration:none">Já sorteou fora do app? Registrar sorteio</a></div>
       </div>
     </div>
@@ -508,7 +531,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 <div id="marcas-escolha">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
         <h2 class="screen-title" style="margin-bottom:0">Produtos</h2>
-        <button class="btn btn-primary" onclick="abrirNovoProduto()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo produto</button>
+        <button class="btn btn-primary" onclick="abrirNovoProduto()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo produto</button>
       </div>
       <div id="marcas-cards"></div>
       <div class="slabel" style="margin-top:20px">Contas a pagar aos fornecedores</div>
@@ -517,13 +540,14 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div id="marcas-detalhe" style="display:none">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
         <h2 class="screen-title" style="margin-bottom:0" id="marca-titulo"></h2>
-        <button class="btn btn-primary" onclick="abrirNovaCompra(marcaSel)" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo pedido</button>
+        <button class="btn btn-primary" onclick="abrirNovaCompra(marcaSel)" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo pedido</button>
       </div>
       <div id="lista-pedidos"></div>
     </div>
   </div>
 
   <div id="screen-lancar" class="screen">
+    <div class="tela-topo"><h2 class="screen-title" style="margin-bottom:0">Nova venda</h2></div>
     <div class="tipo-grid" style="grid-template-columns:1fr 1fr;margin:0 0 4px">
       <button type="button" class="tipo-btn sel" >Lingerie</button>
       <button type="button" class="tipo-btn" onclick="abrirOutroProduto()">Outro produto</button>
@@ -532,8 +556,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       Nenhum lote aberto. Cadastre um lote em <b>Produtos</b> antes de lançar vendas.
     </div>
     <div id="lancar-form">
-      <div class="slabel">Lote</div>
-      <div id="lancar-lote-chip"></div>
+      <div id="lancar-lote-chip" style="margin-top:12px"></div>
       <select id="lancar-lote-select" style="display:none"></select>
 
       <div class="slabel">Tipo</div>
@@ -579,14 +602,14 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <input type="file" id="lancar-foto-galeria" accept="image/*" multiple style="display:none" onchange="lcFotoEscolhida(event)">
       <input type="file" id="lancar-foto-trocar" accept="image/*" style="display:none" onchange="lcFotoTrocada(event)">
 
-      <button class="btn btn-primary mt16" onclick="addVenda()">➕ Adicionar</button>
+      <button class="btn btn-primary mt16" onclick="addVenda()">Salvar</button>
     </div>
   </div>
 
   <div id="screen-lotes" class="screen">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Lotes</h2>
-      <button class="btn btn-primary" onclick="abrirNovoLote()" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
+      <button class="btn btn-primary" onclick="abrirNovoLote()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
     <div id="lista-lotes"></div>
   </div>
@@ -602,7 +625,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div id="screen-clientes" class="screen">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Clientes</h2>
-      <button class="btn btn-primary" onclick="abrirNovoCliente(false)" style="width:auto;padding:9px 16px 9px 12px;border-radius:20px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Nova</button>
+      <button class="btn btn-primary" onclick="abrirNovoCliente(false)" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Nova</button>
     </div>
     <input type="search" id="busca-clientes" class="field-input busca-campo" placeholder="Buscar por nome ou telefone" autocomplete="off" oninput="renderClientes()" style="display:none">
     <div id="aviso-clientes"></div>
@@ -639,7 +662,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <textarea id="cd-ed-obs" class="field-input mt8" rows="2" placeholder="Observações (opcional)"></textarea>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
           <button class="btn" onclick="cancelarEdicaoFicha()">Cancelar</button>
-          <button class="btn btn-primary" onclick="salvarEdicaoFicha()">💾 Salvar</button>
+          <button class="btn btn-primary" onclick="salvarEdicaoFicha()">Salvar</button>
         </div>
       </div>
       <div id="cd-telefone-area"></div>
@@ -681,16 +704,15 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   
       <div class="slabel" style="margin-top:20px">Pagamento ao fornecedor</div>
       <div id="cp-lista-contas"></div>
-      <button class="btn mt8" onclick="abrirPlanoPagamento()">💳 Definir como pago ao fornecedor</button>
+      <button class="btn mt8" onclick="abrirPlanoPagamento()"><svg class="icon"><use href="#i-wallet"/></svg> Definir como pago ao fornecedor</button>
   
-      <button class="btn btn-primary mt16" onclick="salvarCompra()">💾 Salvar</button>
+      <button class="btn btn-primary mt16" onclick="salvarCompra()">Salvar</button>
       <span id="cp-btn-excluir" style="display:none"></span><span id="cp-btn-finalizar" style="display:none"></span>
   </div>
 
   <div class="screen" id="modal-venda">
       <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <h2 class="screen-title" id="vd-titulo"></h2>
-      <div class="slabel" style="margin-top:12px">Lote</div>
       <div id="vd-lote-chip"></div>
       <select id="vd-lote-select" style="display:none"></select>
       <div style="position:relative;margin-top:12px">
@@ -722,13 +744,17 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       </div>
       <div class="slabel" style="margin-top:16px">Pagamentos</div>
       <div id="vd-lista-pagamentos"></div>
-      <button class="btn btn-primary mt16" onclick="salvarEdicaoVenda()">💾 Salvar</button>
+      <button class="btn btn-primary mt16" onclick="salvarEdicaoVenda()">Salvar</button>
   </div>
 
   <div class="screen" id="modal-pedido">
       <h2 class="screen-title" id="pd-titulo">Nova venda</h2>
       <div id="pd-compra-info" style="margin-bottom:8px"></div>
   
+      <div style="position:relative;margin-top:12px">
+        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
+        <input type="date" id="pd-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
+      </div>
       <div style="display:flex;gap:8px;margin-top:12px">
         <select id="pd-cliente" class="field-select" data-busca="pedido" style="flex:1"></select>
       </div>
@@ -746,10 +772,6 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <div>
           <input type="text" id="pd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);atualizarParcelasPreview()">
         </div>
-      </div>
-      <div style="position:relative;margin-top:12px">
-        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
-        <input type="date" id="pd-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
       </div>
       <div style="display:none"><input type="number" id="pd-margem"><input type="text" id="pd-custo"><div id="pd-lucro-info"></div></div>
   
@@ -791,13 +813,13 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
             <div><strong id="pd-total"></strong> · <span id="pd-pago"></span> · <span id="pd-saldo"></span></div>
           </div>
         </div>
-        <button class="btn btn-primary mt8" onclick="abrirModalPagamentoPedido()">💰 Registrar pagamento da cliente</button>
+        <button class="btn btn-primary mt8" onclick="abrirModalPagamentoPedido()"><svg class="icon"><use href="#i-wallet"/></svg> Registrar pagamento da cliente</button>
         <div class="slabel" style="margin-top:16px">Pagamentos</div>
         <div id="pd-lista-pagamentos"></div>
       </div>
   
   
-      <button class="btn btn-primary mt16" onclick="salvarPedido()">💾 Salvar</button>
+      <button class="btn btn-primary mt16" onclick="salvarPedido()">Salvar</button>
       <span id="pd-btn-excluir" class="exp-actions" style="display:none;position:absolute;right:0;top:0;margin:0"><button class="danger" onclick="excluirPedido()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
   </div>
 
@@ -806,7 +828,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div class="slabel">Conta</div>
     <div class="info-card" style="font-size:13px">
       <div id="config-conta-info">Conectada</div>
-      <button class="btn btn-sm btn-ghost mt8" onclick="sair()">🚪 Sair da conta</button>
+      <button class="btn btn-sm btn-ghost mt8" onclick="sair()"><svg class="icon"><use href="#i-door"/></svg> Sair da conta</button>
     </div>
     <div class="slabel" style="margin-top:16px">Receber por Pix</div>
     <div class="info-card" style="font-size:13px">
@@ -821,16 +843,16 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div class="slabel" style="margin-top:16px">Armazenamento</div>
     <div class="info-card" style="font-size:13px">
       Os dados ficam salvos no Google Drive da conta conectada — sincronizam automaticamente entre qualquer aparelho que fizer login com essa mesma conta. Também é mantida uma cópia local para uso offline.
-      <button class="btn btn-sm mt8" onclick="exportarBackup()">💾 Exportar backup</button>
+      <button class="btn btn-sm mt8" onclick="exportarBackup()"><svg class="icon"><use href="#i-download"/></svg> Exportar backup</button>
       <label class="btn btn-sm mt8" style="cursor:pointer">
-        📂 Importar backup
+        <svg class="icon"><use href="#i-folder"/></svg> Importar backup
         <input type="file" accept="application/json" style="display:none" onchange="importarBackup(this)">
       </label>
     </div>
     <div class="slabel" style="margin-top:16px">Instalar app</div>
     <div class="info-card" style="font-size:13px">
       Instale o app na tela inicial do celular para acesso rápido, mesmo offline.
-      <button class="btn btn-primary mt8" id="btn-instalar" onclick="instalarApp()" style="display:none">📲 Instalar app</button>
+      <button class="btn btn-primary mt8" id="btn-instalar" onclick="instalarApp()" style="display:none"><svg class="icon"><use href="#i-download"/></svg> Instalar app</button>
     </div>
   </div>
 
@@ -855,7 +877,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
       <div>
-        <div class="slabel">Recebimento</div>
+        <div class="slabel">Retirado em</div>
         <input type="date" id="lote-data-recebimento" class="field-input">
       </div>
       <div>
@@ -881,7 +903,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4">Comissão: % que fica com ela por venda. Bônus (opcional): desconto extra no repasse se devolver no prazo.</div>
 
     <textarea id="lote-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
-    <button class="btn btn-primary mt16" onclick="salvarLote()">💾 Salvar</button>
+    <button class="btn btn-primary mt16" onclick="salvarLote()">Salvar</button>
   </div>
 </div>
 
@@ -904,7 +926,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <input type="text" id="fl-valor-pagar" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
     <div class="alert a-warn mt8" id="fl-aviso-receber" style="display:none"></div>
     <textarea id="fl-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
-    <button class="btn btn-primary mt16" onclick="confirmarFechamentoLote()">✅ Confirmar fechamento</button>
+    <button class="btn btn-primary mt16" onclick="confirmarFechamentoLote()">Confirmar fechamento</button>
   </div>
 </div>
 
@@ -919,11 +941,11 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <div class="slabel">Nome</div>
       <input type="text" id="cliente-nome" class="field-input" name="name" autocomplete="name" onpaste="colarContato(event)">
       <div class="slabel" id="cliente-tel-rotulo" style="margin-top:12px">Telefone</div>
-      <input type="tel" id="cliente-telefone" class="field-input" name="tel" autocomplete="tel" inputmode="numeric" maxlength="15" placeholder="(11) 91234-5678" oninput="mascaraTelefone(this)" style="font-size:18px;letter-spacing:.5px">
+      <input type="tel" id="cliente-telefone" class="field-input" name="tel" autocomplete="tel" inputmode="numeric" maxlength="15" placeholder="(11) 91234-5678" oninput="mascaraTelefone(this)">
       <div style="font-size:11px;color:var(--text2);margin-top:4px">Só números: DDD + número (ex.: 11 91234-5678)</div>
       <label id="cliente-sem-tel-wrap" style="display:none;align-items:center;gap:8px;font-size:13px;margin-top:10px"><input type="checkbox" id="cliente-sem-tel" onchange="aoMarcarSemTelefone()"> Esta cliente não tem telefone</label>
       <textarea id="cliente-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
-      <button type="submit" class="btn btn-primary mt16">💾 Salvar</button>
+      <button type="submit" class="btn btn-primary mt16">Salvar</button>
     </form>
   </div>
 </div>
@@ -974,7 +996,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <option value="cartao">Cartão</option>
       <option value="outro">Outro</option>
     </select>
-    <button class="btn btn-primary mt16" onclick="confirmarPagamento()">✅ Confirmar</button>
+    <button class="btn btn-primary mt16" onclick="confirmarPagamento()">Confirmar</button>
     <button class="btn btn-ghost mt8" id="pg-btn-pix" onclick="pixDoPagamento()">Cobrar por Pix</button>
   </div>
 </div>
@@ -1015,7 +1037,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <input type="date" id="pl-venc" class="field-input" oninput="atualizarPreviewPlano()">
     <div id="pl-preview" class="info-card" style="margin-top:12px;font-size:13px"></div>
 
-    <button class="btn btn-primary mt16" onclick="confirmarPlano()">✅ Confirmar</button>
+    <button class="btn btn-primary mt16" onclick="confirmarPlano()">Confirmar</button>
   </div>
 </div>
 
@@ -1066,7 +1088,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div id="pc-custo-info" style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4"></div>
     <div style="font-size:11px;color:var(--text2);margin-top:4px;line-height:1.4">Margem: quanto você ganha em média sobre o prêmio. É só uma estimativa para o previsto; o custo real entra em cada sorteio.</div>
 
-    <button class="btn btn-primary mt16" onclick="salvarConsorcio()">💾 Salvar</button>
+    <button class="btn btn-primary mt16" onclick="salvarConsorcio()">Salvar</button>
   </div>
 </div>
 
@@ -1076,7 +1098,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div class="modal-title">Adicionar participante</div>
     <div style="display:flex;gap:8px;margin-top:6px">
       <select id="cs-add-cliente" class="field-select" data-busca="consorcio" style="flex:1"></select>
-      <button type="button" class="btn btn-sm" onclick="adicionarParticipante()" style="align-self:flex-start;height:42px">Adicionar</button>
+      <button type="button" class="btn btn-sm" onclick="adicionarParticipante()" style="align-self:flex-start;height:44px">Adicionar</button>
     </div>
     <div id="cs-add-aviso" style="display:none;font-size:12px;color:var(--text2);margin-top:10px;line-height:1.4">Quem entra agora fica com os meses já vencidos em atraso.</div>
   </div>
@@ -1095,9 +1117,9 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <div id="pp-meses" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px"></div>
 
     <div style="border-top:1px solid var(--border);margin-top:18px;padding-top:14px;display:flex;gap:8px">
-      <button class="btn btn-sm" style="flex:1" id="pp-btn-desistiu" onclick="marcarDesistente(true)">🚪 Desistiu</button>
-      <button class="btn btn-sm" style="flex:1;display:none" id="pp-btn-voltou" onclick="marcarDesistente(false)">↩ Voltou</button>
-      <button class="btn btn-sm btn-danger btn-ghost" style="flex:1" onclick="removerParticipanteConfirmar()">🗑️ Remover</button>
+      <button class="btn btn-sm" style="flex:1" id="pp-btn-desistiu" onclick="marcarDesistente(true)"><svg class="icon"><use href="#i-door"/></svg> Desistiu</button>
+      <button class="btn btn-sm" style="flex:1;display:none" id="pp-btn-voltou" onclick="marcarDesistente(false)">Voltou</button>
+      <button class="btn btn-sm btn-danger btn-ghost" style="flex:1" onclick="removerParticipanteConfirmar()"><svg class="icon"><use href="#i-trash"/></svg> Remover</button>
     </div>
     <div style="font-size:12px;color:var(--text2);margin-top:8px;line-height:1.4"><b>Desistiu:</b> para de cobrar e de sortear; o que pagou fica no caixa. <b>Remover:</b> só se foi adicionada por engano; apaga tudo dela.</div>
 
@@ -1146,7 +1168,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <input type="date" id="sm-data-entrega" class="field-input">
     </div>
 
-    <button class="btn btn-primary mt16" onclick="salvarSorteioManual()">💾 Salvar</button>
+    <button class="btn btn-primary mt16" onclick="salvarSorteioManual()">Salvar</button>
   </div>
 </div>
 
@@ -1168,7 +1190,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <div id="sr-nome" style="font-size:28px;font-weight:800;margin-top:6px;word-break:break-word">🎲</div>
     </div>
 
-    <button class="btn btn-primary mt12" id="sr-btn-sortear" onclick="iniciarSorteio()">🎲 Sortear</button>
+    <button class="btn btn-primary mt12" id="sr-btn-sortear" onclick="iniciarSorteio()"><svg class="icon"><use href="#i-dice"/></svg> Sortear</button>
 
     <button type="button" id="sr-wa" onclick="compartilharSorteioAtual()" aria-label="Enviar resultado no WhatsApp" title="Enviar no WhatsApp" style="display:none;position:absolute;left:16px;top:16px;width:40px;height:40px;border-radius:50%;border:none;background:#25D366;align-items:center;justify-content:center;cursor:pointer"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.200Zm4.5-6.100c-.2-.1-1.500-.7-1.700-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.200-.3.200-.5.100a6.700 6.700 0 0 1-3.300-2.900c-.2-.4.2-.4.700-1.300.1-.2 0-.3 0-.5l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.200c0 1.300.9 2.600 1 2.800.1.200 1.800 2.800 4.400 3.900 1.600.7 2.200.7 3 .6.500-.1 1.500-.6 1.700-1.200.2-.6.2-1.100.2-1.200-.1-.1-.3-.2-.5-.3Z"/></svg></button>
     <div id="sr-pergunta" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:24px;z-index:5">
@@ -1181,8 +1203,8 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       </div>
     </div>
     <div id="sr-pos" style="display:none">
-      <button class="btn btn-primary mt8" onclick="confirmarSorteio()">✅ Confirmar sorteada</button>
-      <button class="btn mt8" onclick="compartilharSorteioAtual()">📲 Enviar resultado no WhatsApp</button>
+      <button class="btn btn-primary mt8" onclick="confirmarSorteio()">Confirmar sorteada</button>
+      <button class="btn mt8" onclick="compartilharSorteioAtual()"><svg class="icon"><use href="#i-whats"/></svg> Enviar resultado no WhatsApp</button>
     </div>
 
   </div>
@@ -1193,7 +1215,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
     <button class="modal-close" onclick="cancelarMarca()" aria-label="Fechar">✕</button>
     <div class="modal-title">Novo fornecedor</div>
     <input type="text" id="marca-nome" class="field-input" placeholder="Nome do fornecedor">
-    <button class="btn btn-primary mt16" onclick="salvarMarca()">💾 Salvar</button>
+    <button class="btn btn-primary mt16" onclick="salvarMarca()">Salvar</button>
   </div>
 </div>
 
@@ -1234,7 +1256,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       <input type="number" inputmode="decimal" id="prod-margem" class="field-input" placeholder="30">
       <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4">Opcional. Já vem preenchida nos novos pedidos e consórcios desse fornecedor.</div>
     </div>
-    <button class="btn btn-primary mt16" onclick="salvarProduto()">💾 Salvar</button>
+    <button class="btn btn-primary mt16" onclick="salvarProduto()">Salvar</button>
     <span id="prod-btn-excluir" style="display:none"></span>
   </div>
 </div>
@@ -4405,7 +4427,7 @@ function pedidoCardHtml(p, semAcoes, ctx){
   const botoes = [];
   if(!semAcoes){
     // Entregar (esporádico) vem antes; receber fica SEMPRE por último, alinhado à direita em todos os cartões.
-    if(p.status!=='entregue' && (p.compraId||p.brinde)) botoes.push(`<button class="tag-btn btn-sim" aria-label="Marcar como entregue" title="Marcar como entregue" onclick="marcarPedidoEntregue('${p.id}')">📦</button>`);
+    if(p.status!=='entregue' && (p.compraId||p.brinde)) botoes.push(`<button class="tag-btn btn-sim" aria-label="Marcar como entregue" title="Marcar como entregue" onclick="marcarPedidoEntregue('${p.id}')"><svg class="icon"><use href="#i-box"/></svg></button>`);
     if(saldo>0) botoes.push(`<button class="tag-btn btn-sim r" aria-label="Registrar pagamento" title="Registrar pagamento" onclick="abrirRecebiPedido('${p.id}')">R$</button>`);
   }
   // Na aba Vendas, se só há entrega (já pago), reserva o lugar do R$ para a caixa não mudar de coluna.
@@ -4415,7 +4437,7 @@ function pedidoCardHtml(p, semAcoes, ctx){
   if(pr && saldo>0){ const i2=p.parcelas.indexOf(pr)+1, d2=diasAte(pr.venc); parc = ' · <span style="color:'+(d2<0?'var(--danger)':d2<=7?'var(--warn)':'var(--text2)')+'">parcela '+i2+'/'+p.parcelas.length+' '+(d2<0?'venceu':'vence')+' '+formatDate(pr.venc).slice(0,5)+'</span>'; }
   const nome = ctx==='cliente' ? (m?escapeHtml(m.nome):'—') : ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):'Cliente removida')+'</span>'+(vendasComTag?'<span class="vtag">'+(m?escapeHtml(m.nome):'—')+'</span>':'')+'</span>' : (cli?escapeHtml(cli.nome):'Cliente removida')+(ctx==='pedido'?'':' · '+(m?escapeHtml(m.nome):'—'));
   return `<div class="cliente-row" style="--faixa:${faixa==='st-ok'?'var(--ok)':faixa==='st-warn'?'var(--warn)':'var(--border2)'}" onclick="abrirEditarPedido('${p.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)}${saldo>0&&status!=='pendente'?' · '+(ctx==='vendas'?'<span class="vfalta">falta '+formatMoney(saldo)+'</span>':'falta '+formatMoney(saldo)):''}${chip?' · '+chip:''}${parc}</div></div>
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents)}${saldo>0&&status!=='pendente'?' · '+(ctx==='vendas'?'<span class="vfalta">a receber '+formatMoney(saldo)+'</span>':'a receber '+formatMoney(saldo)):''}${chip?' · '+chip:''}${parc}</div></div>
     <div style="display:flex;gap:6px;flex-shrink:0">${btns}</div>
   </div>`;
 }
@@ -4459,20 +4481,20 @@ function renderPedidos(){
     const lotesAb = S.lotes.filter(l=>l.status==='aberto');
     const lapis = id => `<button class="ico-mini" aria-label="Editar" title="Editar" onclick="event.stopPropagation();acaoProduto('${id}','editar')"><svg class="icon"><use href="#i-pencil"/></svg></button>`;
     const cardLing = S.produtosFixos.lingerie.oculto ? '' : `<div class="lote-card" style="--faixa:${lotesAb.length?'var(--warn)':'var(--border2)'}" onclick="go('lotes')">
-      <div class="vc-top" style="margin:0"><span class="vc-nome">${escapeHtml(nomeLingerie())}</span><span style="display:flex;align-items:center;gap:10px">${lotesAb.length?`<span class="badge badge-parcial">${lotesAb.length===1?'1 lote aberto':lotesAb.length+' lotes abertos'}</span>`:'<span style="color:var(--text2)">›</span>'}${lapis('__ling')}</span></div>
+      <div class="vc-top" style="margin:0"><span class="vc-nome">${escapeHtml(nomeLingerie())}</span><span style="display:flex;align-items:center;gap:10px">${lotesAb.length?`<span class="badge badge-parcial">${lotesAb.length===1?'1 lote aberto':lotesAb.length+' lotes abertos'}</span>`:''}<span style="color:var(--text2)">›</span>${lapis('__ling')}</span></div>
     </div>`;
     const consAtivos = S.consorcios.filter(c=>!c.encerrado).length;
     const cardCons = S.produtosFixos.consorcio.oculto ? '' : `<div class="lote-card" style="--faixa:${consAtivos?'var(--ok)':'var(--border2)'}" onclick="go('consorcios')">
-      <div class="vc-top" style="margin:0"><span class="vc-nome">${escapeHtml(nomeConsorcio())}</span><span style="display:flex;align-items:center;gap:10px">${consAtivos?`<span class="badge badge-parcial">${consAtivos===1?'1 em andamento':consAtivos+' em andamento'}</span>`:'<span style="color:var(--text2)">›</span>'}${lapis('__cons')}</span></div>
+      <div class="vc-top" style="margin:0"><span class="vc-nome">${escapeHtml(nomeConsorcio())}</span><span style="display:flex;align-items:center;gap:10px">${consAtivos?`<span class="badge badge-parcial">${consAtivos===1?'1 em andamento':consAtivos+' em andamento'}</span>`:''}<span style="color:var(--text2)">›</span>${lapis('__cons')}</span></div>
     </div>`;
     document.getElementById('marcas-cards').innerHTML = cardLing + cardCons + lista.map(i=>{
       const ab = S.compras.filter(c=>c.marcaId===i.x.id && c.status!=='finalizado' && !c.consorcioId).length;
       return `<div class="lote-card" style="--faixa:${ab||i.falta||i.entregar?'var(--warn)':'var(--border2)'}" onclick="abrirMarca('${i.x.id}')">
-      <div class="vc-top" style="margin:0"><span class="vc-nome">${escapeHtml(i.x.nome)}</span><span style="display:flex;align-items:center;gap:10px">${ab?`<span class="badge badge-parcial">${ab===1?'1 pedido aberto':ab+' pedidos abertos'}</span>`:'<span style="color:var(--text2)">›</span>'}${lapis(i.x.id)}</span></div>
+      <div class="vc-top" style="margin:0"><span class="vc-nome">${escapeHtml(i.x.nome)}</span><span style="display:flex;align-items:center;gap:10px">${ab?`<span class="badge badge-parcial">${ab===1?'1 pedido aberto':ab+' pedidos abertos'}</span>`:''}<span style="color:var(--text2)">›</span>${lapis(i.x.id)}</span></div>
     </div>`; }).join('');
     const atras = S.contas.filter(contaAtrasada).length;
     document.getElementById('marcas-apoio').innerHTML =
-      `<div class="lote-card" style="--faixa:${atras?'var(--danger)':'var(--border2)'}" onclick="go('contas')"><div class="vc-top"><span class="vc-nome">🗓️ Contas a pagar</span>${atras?`<span class="badge badge-pendente">${atras} atrasada(s)</span>`:'<span style="color:var(--text2)">›</span>'}</div><div class="vc-info">Em aberto: ${formatMoney(totalContasAbertas())}</div></div>`;
+      `<div class="lote-card" style="--faixa:${atras?'var(--danger)':'var(--border2)'}" onclick="go('contas')"><div class="vc-top"><span class="vc-nome">Contas a pagar</span>${atras?`<span class="badge badge-pendente">${atras} atrasada(s)</span>`:'<span style="color:var(--text2)">›</span>'}</div><div class="vc-info">Em aberto: ${formatMoney(totalContasAbertas())}</div></div>`;
     return;
   }
   document.getElementById('marca-titulo').textContent = m.nome;
@@ -5025,7 +5047,7 @@ function mudarMesConsorcio(delta){
 function renderConsorcioDetalhe(){
   const c = consorcio(consorcioAtualId);
   if(!c) return;
-  document.getElementById('cd-btn-encerrar').textContent = c.encerrado ? '↩ Reabrir consórcio' : '📁 Encerrar consórcio';
+  document.getElementById('cd-btn-encerrar').textContent = c.encerrado ? 'Reabrir consórcio' : 'Encerrar consórcio';
   const m = marca(c.marcaId), cx = caixaConsorcio(c);
   document.getElementById('cs-titulo').textContent = c.nome;
   const cEl = document.getElementById('cs-caixa'); cEl.textContent = formatMoney(cx.resultado); cEl.style.color = cx.resultado<0 ? 'var(--danger)' : 'var(--ok)';
@@ -5093,7 +5115,7 @@ function renderConsorcioDetalhe(){
           <div style="font-size:11px;color:var(--text2);margin-top:4px">custo para você ${formatMoney(custoSorteio(c,s))}${s.custoMarcaCents>0||(s.pedidoCents>0&&c.margemPercentual>0)?'':' (estimado pelo prêmio)'}</div>
           ${s.pedidoCents>c.premioCents ? '<div style="font-size:12px;color:var(--warn);margin-top:4px;font-weight:600">Passou '+formatMoney(s.pedidoCents-c.premioCents)+' do prêmio de '+formatMoney(c.premioCents)+' (você absorve)</div>' : ''}
           <div style="display:flex;gap:8px;margin-top:8px">
-            <button class="btn btn-sm btn-ghost" style="flex:1" onclick="compartilharSorteio('${s.id}')">📲 WhatsApp</button>
+            <button class="btn btn-sm btn-ghost" style="flex:1" onclick="compartilharSorteio('${s.id}')"><svg class="icon"><use href="#i-whats"/></svg> WhatsApp</button>
             <button class="btn btn-sm btn-danger btn-ghost" style="flex:1" onclick="excluirSorteio('${s.id}')">Desfazer</button>
           </div>
         </div>
@@ -5104,9 +5126,9 @@ function renderConsorcioDetalhe(){
   document.getElementById('cs-link-manual').style.display = c.participantes.length ? '' : 'none';
   if(feitos.length >= c.sorteiosPorMes || !c.participantes.length){ btn.style.display='none'; }
   else {
-    btn.style.display='block';
+    btn.style.display='';
     btn.disabled = eleg===0;
-    btn.textContent = eleg===0 ? 'Todos já foram sorteados' : `🎲 Sortear prêmio do mês ${mesVisto}${c.sorteiosPorMes>1?' ('+(feitos.length+1)+'º)':''}`;
+    btn.innerHTML = eleg===0 ? 'Todos já foram sorteados' : `<svg class="icon"><use href="#i-dice"/></svg> Sortear prêmio do mês ${mesVisto}${c.sorteiosPorMes>1?' ('+(feitos.length+1)+'º)':''}`;
   }
 
   const ja = new Set(c.participantes.map(p=>p.clienteId));
@@ -5310,7 +5332,7 @@ function alternarMensalidade(partId){
 // ─── SOM E CONFETE DO SORTEIO ─────────────────────────────────
 let audioCtx = null;
 const somLigado = ()=> localStorage.getItem('cvt_som') !== '0';
-function atualizarBotaoSom(){ const b=document.getElementById('sr-som'); if(b) b.textContent = somLigado() ? '🔊' : '🔇'; }
+function atualizarBotaoSom(){ const b=document.getElementById('sr-som'); if(b) b.innerHTML = '<svg class="icon"><use href="#i-'+(somLigado()?'sound':'mute')+'"/></svg>'; }
 function alternarSomSorteio(){ localStorage.setItem('cvt_som', somLigado() ? '0' : '1'); atualizarBotaoSom(); }
 function prepararAudio(){
   if(!somLigado()) return null;
@@ -5417,9 +5439,9 @@ function abrirSorteio(){
   document.getElementById('sr-nome').textContent = '';
   document.getElementById('sr-nome').style.color = '';
   montarRoleta(eleg, c);
-  document.getElementById('sr-btn-sortear').textContent = '🎲 Sortear';
+  document.getElementById('sr-btn-sortear').innerHTML = '<svg class="icon"><use href="#i-dice"/></svg> Sortear';
   document.getElementById('sr-btn-sortear').disabled = false;
-  document.getElementById('sr-btn-sortear').style.display = 'block';
+  document.getElementById('sr-btn-sortear').style.display = '';
   document.getElementById('sr-wa').style.display = 'none';
   document.getElementById('sr-pergunta').style.display = 'none';
   document.getElementById('sr-pos').style.display = 'none';
@@ -5537,7 +5559,7 @@ function respostaSorteio(r){
     sorteioPick = null; pararConfete(); closeModal('modal-sorteio'); toast('Sorteio registrado');
   } else if(r==='de-novo'){
     document.getElementById('sr-wa').style.display = 'none';
-    document.getElementById('sr-btn-sortear').style.display = 'block';
+    document.getElementById('sr-btn-sortear').style.display = '';
     sorteioPick = null; iniciarSorteio();
   } else if(r==='sair'){
     sorteioPick = null; pararAnimacaoSorteio(); closeModal('modal-sorteio');
@@ -5717,7 +5739,7 @@ function renderItensCompra(){
   const c = compraEditId ? compra(compraEditId) : null;
   const fin = document.getElementById('cp-btn-finalizar');
   fin.style.display = c ? 'block' : 'none';
-  fin.textContent = c && c.status==='finalizado' ? '↩ Reabrir pedido' : '✅ Encerrar pedido';
+  fin.textContent = c && c.status==='finalizado' ? 'Reabrir pedido' : 'Encerrar pedido';
 }
 // Lançar uma venda já dentro deste pedido (salva o pedido antes, se ainda for novo)
 function lancarVendaNoPedido(){
@@ -5912,7 +5934,7 @@ function contaCardHtml(c){
   return `<div class="venda-card ${faixa}" onclick="abrirEditarCompra('${c.compraId}')">
     <div class="vc-top"><span class="vc-nome">${m?escapeHtml(m.nome):'—'} · ${formatMoney(c.valorCents)}</span>${badge}</div>
     <div class="vc-info">${descricaoConta(c)}${n?' · '+n+' cliente(s): '+escapeHtml(nomesClientesCompra(c.compraId)):''}</div>
-    <button class="btn btn-sm ${c.pago?'':'btn-primary'} mt8" onclick="event.stopPropagation();alternarContaPaga('${c.id}')">${c.pago?'↩ Desfazer pagamento':'✅ Paguei'}</button>
+    <button class="btn btn-sm ${c.pago?'':'btn-primary'} mt8" onclick="event.stopPropagation();alternarContaPaga('${c.id}')">${c.pago?'Desfazer pagamento':'Paguei'}</button>
   </div>`;
 }
 function renderContas(){
@@ -5976,13 +5998,13 @@ function renderRecebi(){
   const itens = [];
   S.pedidos.filter(p=>p.clienteId===c.id && saldoPedido(p)>0).forEach(p=>{
     const m = marca(p.marcaId), pr = proxParcela(p);
-    itens.push({ txt: (m?m.nome:'')+(p.descricao?' · '+p.descricao:''), sub: pr ? 'parcela '+(p.parcelas.indexOf(pr)+1)+'/'+p.parcelas.length+' · '+formatDate(pr.venc) : 'falta '+formatMoney(saldoPedido(p)), valor: pr ? Math.min(pr.valorCents,saldoPedido(p)) : saldoPedido(p), acao:`abrirRecebiPedido('${p.id}')` });
+    itens.push({ txt: (m?m.nome:'')+(p.descricao?' · '+p.descricao:''), sub: pr ? 'parcela '+(p.parcelas.indexOf(pr)+1)+'/'+p.parcelas.length+' · '+formatDate(pr.venc) : 'a receber '+formatMoney(saldoPedido(p)), valor: pr ? Math.min(pr.valorCents,saldoPedido(p)) : saldoPedido(p), acao:`abrirRecebiPedido('${p.id}')` });
   });
   S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===c.id && saldoVenda(v)>0).forEach(v=>{
     const l = lote(v.loteId);
-    itens.push({ txt:'Lingerie'+(l?' · '+l.nome:''), sub:'falta '+formatMoney(saldoVenda(v)), valor:saldoVenda(v), acao:`abrirRecebiVenda('${v.id}')` });
+    itens.push({ txt:'Lingerie'+(l?' · '+l.nome:''), sub:'a receber '+formatMoney(saldoVenda(v)), valor:saldoVenda(v), acao:`abrirRecebiVenda('${v.id}')` });
   });
-  corpo.innerHTML = itens.length ? itens.map(i=>`<div class="info-card" style="margin-bottom:8px"><div style="font-size:14px"><b>${escapeHtml(i.txt)}</b></div><div style="font-size:12px;color:var(--text2)">${i.sub}</div><button class="btn btn-primary btn-sm mt8" onclick="${i.acao}">💰 Recebi ${formatMoney(i.valor)}</button></div>`).join('')
+  corpo.innerHTML = itens.length ? itens.map(i=>`<div class="info-card" style="margin-bottom:8px"><div style="font-size:14px"><b>${escapeHtml(i.txt)}</b></div><div style="font-size:12px;color:var(--text2)">${i.sub}</div><button class="btn btn-primary btn-sm mt8" onclick="${i.acao}"><svg class="icon"><use href="#i-wallet"/></svg> Recebi ${formatMoney(i.valor)}</button></div>`).join('')
     : '<div class="empty-sm">Nada em aberto para esta cliente.</div>';
 }
 
@@ -6086,7 +6108,7 @@ function gradeLote(l, extra){
   return '<div class="grade">'+c('Vendido',formatMoney(d.vendido))+c('Recebido',formatMoney(d.recebido))
     + c('A receber',formatMoney(d.aReceber), d.aReceber>0 ? (x.enc?'var(--danger)':'var(--warn)') : '')
     + c('Repasse ao fornecedor',formatMoney(x.repasse),'var(--wine,#8e2a54)')
-    + c(x.enc?'Lucro líquido':'Lucro líquido previsto',formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)') + (extra||'<div></div>') + '</div>';
+    + c(x.enc?'Meu lucro':'Lucro previsto',formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)') + (extra||'<div></div>') + '</div>';
 }
 function dadosLingerie(lotes){
   const soma = f => lotes.reduce((s,l)=>s+f(l.id),0);
@@ -6181,7 +6203,7 @@ function resumoLoteNumeros(l, x, conta){
   return ln('', 'Vendido', formatMoney(x.d.vendido))
     + (conta && x.custoInterno>0 ? ln('', repasseFornecedorLote(l.id,'presente')>0 ? 'Uso próprio e presente' : 'Uso próprio', formatMoney(x.custoInterno)) : '')
     + ln('', 'Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')
-    + ln('', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)');
+    + ln('', x.enc?'Meu lucro':'Lucro previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)');
 }
 function cardLoteResumo(l){
   const x = resumoLoteDados(l);
@@ -6215,7 +6237,7 @@ function abrirResumoLote(id){
       + ln('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + ln('Uso próprio', String(pecasPorTipo(id,'uso_proprio'))) + ln('Presente', String(pecasPorTipo(id,'presente'))) + ln('Ainda em estoque', String(estoqueRestanteLote(l)))
       + '<div class="rs-sep"></div>' + resumoLoteNumeros(l,x,true) + '</div>'
     + '<div class="slabel mt16">Recebimento</div><div class="rs-box">'
-      + ln('Já recebi', formatMoney(d.recebido), 'var(--ok)') + ln('Falta receber', formatMoney(d.aReceber), d.aReceber>0?(x.enc?'var(--danger)':'var(--warn)'):'')
+      + ln('Recebido', formatMoney(d.recebido), 'var(--ok)') + ln('A receber', formatMoney(d.aReceber), d.aReceber>0?(x.enc?'var(--danger)':'var(--warn)'):'')
       + '<div class="rl-barra"><i style="width:'+pct+'%"></i></div></div>'
     + '<div class="slabel mt16">Quem falta pagar ('+falta.length+')</div>'
     + (falta.length ? falta.map(v=>vendaCardHtml(v,'lote')).join('') : '<div class="empty-sm">Nada a receber neste lote.</div>')
@@ -6294,7 +6316,7 @@ function abrirResumoCompra(id){
       + rsLnH('Vendido', formatMoney(d.vendido)) + rsLnH(enc?'Pago ao fornecedor':'A pagar ao fornecedor', formatMoney(enc?d.pago:d.aPagar), 'var(--wine,#8e2a54)')
       + (d.mostrarLucro ? rsLnH(enc?'Meu lucro':'Lucro previsto', formatMoney(d.lucro), d.lucro<0?'var(--danger)':'var(--ok)') : ''), true)
     + rsBoxH('Recebimento',
-      rsLnH('Já recebi', formatMoney(d.recebido), 'var(--ok)') + rsLnH('Falta receber', formatMoney(d.aReceber), d.aReceber>0?(enc?'var(--danger)':'var(--warn)'):'')
+      rsLnH('Recebido', formatMoney(d.recebido), 'var(--ok)') + rsLnH('A receber', formatMoney(d.aReceber), d.aReceber>0?(enc?'var(--danger)':'var(--warn)'):'')
       + '<div class="rl-barra"><i style="width:'+pct+'%"></i></div>', true)
     + '<div class="slabel mt16">Quem falta pagar ('+falta.length+')</div>'
     + (falta.length ? falta.map(p=>pedidoCardHtml(p,false,'pedido')).join('') : '<div class="empty-sm">Nada a receber neste pedido.</div>');
@@ -6308,7 +6330,7 @@ function cardLote(l, curto){
   const devTxt = dev===null ? '' : dev<0 ? `Devolução venceu há ${-dev} dia(s)` : dev===0 ? 'Devolução hoje' : `Devolução em ${dev} dia(s)`;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="${curto?`abrirDetalheLote('${l.id}')`:`go('lotes');setTimeout(function(){abrirDetalheLote('${l.id}')},50)`}">
       <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(nomeLingerie())+' · '}${escapeHtml(l.nome)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':`<span class="badge badge-parcial">${estoqueRestanteLote(l)} em estoque</span>`}</div>
-      ${curto?'':linhaCard('Vendido', formatMoney(d.vendido))+linhaCard('Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')+linhaCard(enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')}
+      ${curto?'':linhaCard('Vendido', formatMoney(d.vendido))+linhaCard('Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')+linhaCard(enc?'Meu lucro':'Lucro previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')}
       ${devTxt?'<div class="vc-info" style="margin-top:4px;color:'+(dev!==null&&dev<=7?'var(--warn)':'var(--text2)')+'">'+devTxt+'</div>':''}
       ${acoesCard('lote', l.id, {enc})}
     </div>`;
@@ -6410,7 +6432,7 @@ function renderResumoGeral(){
   itens.sort((a,b)=>ordem[a.nivel]-ordem[b.nivel]);
   document.getElementById('rg-atencao').innerHTML = itens.length
     ? itens.map(i=>`<div class="info-card" style="margin-bottom:6px;border-left:4px solid ${cor[i.nivel]};cursor:pointer;font-size:13px" onclick="go('${i.tela}')">${i.texto}</div>`).join('')
-    : '<div class="empty-sm">✅ Tudo em dia, nada urgente.</div>';
+    : '<div class="empty-sm">Tudo em dia, nada urgente.</div>';
 }
 
 function setTipoVenda(tipo){
@@ -6532,14 +6554,14 @@ function vendaCardHtml(v, ctx){
   const l = lote(v.loteId);
   const cli = v.clienteId ? cliente(v.clienteId) : null;
   const status = statusPagamentoVenda(v);
-  const label = ctx==='cliente' ? escapeHtml(nomeLingerie())+(l?' · '+escapeHtml(l.nome):'') : v.tipo==='venda' ? (ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):'Cliente removido')+'</span>'+(vendasComTag?'<span class="vtag">'+escapeHtml(nomeCurtoLingerie())+'</span>':'')+'</span>' : (cli?escapeHtml(cli.nome):'Cliente removido')) : (v.tipo==='uso_proprio' ? 'Uso próprio' : 'Presente'+(v.beneficiario?': '+escapeHtml(v.beneficiario):''));
-  const marcadores = ((v.fotos&&v.fotos.length)?' 📎':'') + (v.linkProduto?' 🔗':'');
+  const marcadores = ((v.fotos&&v.fotos.length)?' <svg class="icon" style="display:inline-block;vertical-align:-3px"><use href="#i-clip"/></svg>':'') + (v.linkProduto?' <svg class="icon" style="display:inline-block;vertical-align:-3px"><use href="#i-link"/></svg>':'');
+  const label = ctx==='cliente' ? escapeHtml(nomeLingerie())+(l?' · '+escapeHtml(l.nome):'') : v.tipo==='venda' ? (ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):'Cliente removido')+'</span>'+(vendasComTag?'<span class="vtag">'+escapeHtml(nomeCurtoLingerie())+'</span>':'')+marcadores+'</span>' : (cli?escapeHtml(cli.nome):'Cliente removido')) : (v.tipo==='uso_proprio' ? 'Uso próprio' : 'Presente'+(v.beneficiario?': '+escapeHtml(v.beneficiario):''));
   const pend = v.tipo==='venda' && saldoVenda(v)>0;
   const dir = (ctx==='vendas' && v.tipo==='venda' && !pend) ? '<span class="rs-pago" aria-label="Pago" title="Pago">R$</span>' : pend ? `<button class="tag-btn-solo btn-sim r" aria-label="Registrar pagamento" title="Registrar pagamento" onclick="event.stopPropagation();abrirRecebiVenda('${v.id}')">R$</button>`
     : status==='pago' ? '<span class="badge badge-pago">Pago</span>' : v.tipo!=='venda' ? '<span class="badge badge-interno">Interno</span>' : '';
   const faixaV = v.tipo!=='venda' ? 'var(--border2)' : pend ? 'var(--warn)' : 'var(--ok)';
   return `<div class="cliente-row" style="--faixa:${faixaV}" onclick="abrirDetalheVenda('${v.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${v.quantidadePecas} peça(s) · ${formatMoney(v.valorTotalCents)}${ctx==='vendas'?(l&&vendasComLote?' · <span class="vz">'+escapeHtml(l.nome)+'</span>':''):' · '+formatDate(v.data).slice(0,5)}${status==='parcial'?(ctx==='vendas' ? ' · <span class="vfalta">falta '+formatMoney(saldoVenda(v))+'</span>' : ' · parcial'):''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}</div></div>
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${ctx==='vendas'&&v.tipo==='venda'?'':marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${v.quantidadePecas} peça(s) · ${formatMoney(v.valorTotalCents)}${ctx==='vendas'?(l&&vendasComLote?' · <span class="vz">'+escapeHtml(l.nome)+'</span>':''):' · '+formatDate(v.data).slice(0,5)}${status==='parcial'?(ctx==='vendas' ? ' · <span class="vfalta">a receber '+formatMoney(saldoVenda(v))+'</span>' : ' · parcial'):''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}</div></div>
     ${dir}
   </div>`;
 }
@@ -6591,9 +6613,9 @@ async function caixaAtualizar(forcar){
 }
 function renderCaixaCard(){
   const el = document.getElementById('caixa-card'); if(!el) return;
-  if(!caixaCfg()){ el.innerHTML = '<div class="cx-barra"><button class="cx-b" onclick="abrirCaixa()">📥 Receber pedidos pelo link</button></div>'; return; }
+  if(!caixaCfg()){ el.innerHTML = '<div class="cx-barra"><button class="cx-b" onclick="abrirCaixa()"><svg class="icon" style="display:inline-block;vertical-align:-3px"><use href="#i-download"/></svg> Receber pedidos pelo link</button></div>'; return; }
   const n = caixaLista ? caixaLista.length : 0;
-  el.innerHTML = '<div class="cx-barra"><button class="cx-b'+(n>0?' on':'')+'" onclick="abrirCaixa()">📥 '+(n>0 ? n+(n===1?' pedido novo':' pedidos novos') : 'Pedidos recebidos')+'</button><button class="cx-b" onclick="copiarLinkClientes()">🔗 Link para clientes</button></div>'+(caixaErro && !n ? '<div class="caixa-lk" style="padding-top:0">'+escapeHtml(caixaErro)+'</div>' : '');
+  el.innerHTML = '<div class="cx-barra"><button class="cx-b'+(n>0?' on':'')+'" onclick="abrirCaixa()"><svg class="icon" style="display:inline-block;vertical-align:-3px"><use href="#i-download"/></svg> '+(n>0 ? n+(n===1?' pedido novo':' pedidos novos') : 'Pedidos recebidos')+'</button><button class="cx-b" onclick="copiarLinkClientes()"><svg class="icon" style="display:inline-block;vertical-align:-3px"><use href="#i-link"/></svg> Link para clientes</button></div>'+(caixaErro && !n ? '<div class="caixa-lk" style="padding-top:0">'+escapeHtml(caixaErro)+'</div>' : '');
 }
 function abrirCaixa(){
   caixaEditando = !caixaCfg();
@@ -6803,7 +6825,7 @@ function renderVendas(){
       const vs = S.vendas.filter(v=>v.loteId===l.id && v.tipo==='venda');
       return `<div class="lote-card" onclick="escolherLoteVendas('${l.id}')">
         <div class="vc-top"><span class="vc-nome">${escapeHtml(l.nome)}</span><span class="badge ${l.status==='aberto'?'badge-parcial':'badge-interno'}">${vs.length} venda(s)</span></div>
-        <div class="vc-info">${l.status==='aberto' ? 'falta receber '+formatMoney(aReceberLote(l.id)) : 'encerrado · vendeu '+formatMoney(valorVendidoLote(l.id))}</div>
+        <div class="vc-info">${l.status==='aberto' ? 'a receber '+formatMoney(aReceberLote(l.id)) : 'encerrado · vendeu '+formatMoney(valorVendidoLote(l.id))}</div>
       </div>`;
     };
     document.getElementById('vendas-lotes-abertos').innerHTML = abertos.length ? abertos.map(card).join('') : '<div class="empty-sm">Nenhum lote aberto.</div>';
@@ -6853,8 +6875,8 @@ function abrirDetalheVenda(id){
   const cli = v.clienteId ? cliente(v.clienteId) : null;
   const ehVenda = v.tipo==='venda';
   // venda: o nome da cliente vira o campo de trocar; uso próprio/presente: só o título
-  document.getElementById('vd-titulo').style.display = ehVenda ? 'none' : '';
-  document.getElementById('vd-titulo').textContent = ehVenda ? '' : (v.tipo==='uso_proprio'?'Uso próprio':'Presente');
+  document.getElementById('vd-titulo').style.display = '';
+  document.getElementById('vd-titulo').textContent = ehVenda ? 'Editar venda' : (v.tipo==='uso_proprio'?'Uso próprio':'Presente');
   document.getElementById('vd-cliente-wrap').style.display = ehVenda ? 'flex' : 'none';
   if(ehVenda) renderVdClientes(v.clienteId);
   const lotesOp = S.lotes.filter(x=>x.status==='aberto' || x.id===v.loteId);
@@ -6871,7 +6893,7 @@ function abrirDetalheVenda(id){
   document.getElementById('vd-novo-valor').value=''; document.getElementById('vd-novo-valor').dataset.cents=0;
   vdRenderFotos();
   document.getElementById('vd-link-area').innerHTML = v.linkProduto
-    ? `<a class="btn btn-ghost mt8" href="${escapeHtml(v.linkProduto)}" target="_blank">🔗 Ver produto no site do fornecedor</a>`
+    ? `<a class="btn btn-ghost mt8" href="${escapeHtml(v.linkProduto)}" target="_blank"><svg class="icon"><use href="#i-link"/></svg> Ver produto no site do fornecedor</a>`
     : '';
   document.getElementById('vd-resumo-pagamento').style.display = v.tipo==='venda' ? 'flex':'none';
   const pago = valorPagoVenda(v.id);
@@ -6904,7 +6926,7 @@ function vdRenderFotos(){
     const acoes = '<button class="tr" style="color:var(--text2)" onclick="event.stopPropagation();vdTrocarFoto('+i+')" title="Trocar a foto" aria-label="Trocar a foto">↻</button><button class="tr" onclick="event.stopPropagation();vdRemoverFoto('+i+')" title="Tirar a peça" aria-label="Tirar a peça">✕</button>';
     return f.data
       ? '<div class="thumb" onclick="zoomFotoUrl(this.querySelector(\'img\').src)"><img src="'+f.data+'" alt=""><span class="tn">'+rot+'</span>'+acoes+'</div>'
-      : '<div class="thumb" data-drive="'+escapeHtml(f.driveId||'')+'" data-link="'+escapeHtml(f.driveLink||'')+'"><span class="ti">🖼️</span><span class="tn">'+rot+'</span>'+acoes+'</div>';
+      : '<div class="thumb" data-drive="'+escapeHtml(f.driveId||'')+'" data-link="'+escapeHtml(f.driveLink||'')+'"><span class="ti"><svg class="icon"><use href="#i-image"/></svg></span><span class="tn">'+rot+'</span>'+acoes+'</div>';
   }).join('');
   carregarFotosDrive();
 }
@@ -7195,7 +7217,7 @@ function salvarLote(){
   if(!nome){ toast('Informe o nome do lote'); return; }
   if(!qtd || qtd<=0){ toast('Informe a quantidade de peças'); return; }
   if(!comissao || comissao<=0 || comissao>100){ toast('Informe a comissão (entre 0 e 100%)'); return; }
-  if(!dataRec){ toast('Informe a data de recebimento'); return; }
+  if(!dataRec){ toast('Informe a data de retirada'); return; }
   const dados = {
     nome, fornecedor: document.getElementById('lote-fornecedor').value.trim(),
     dataRecebimento: dataRec,
@@ -7221,7 +7243,7 @@ function renderVendasDoLote(){
   const pend = v=>{ const s=statusPagamentoVenda(v); return s==='pendente'||s==='parcial'; };
   const n = {todas:todas.length, pendentes:todas.filter(pend).length, pagas:todas.filter(v=>statusPagamentoVenda(v)==='pago').length};
   const chip = (id,t)=>`<button class="${ldFiltro===id?'active':''}" onclick="setFiltroVendasLote('${id}')">${t} ${n[id]}</button>`;
-  document.getElementById('ld-vendas-filtro').innerHTML = todas.length ? chip('todas','Todos')+chip('pendentes','Falta receber')+chip('pagas','Pagas') : '';
+  document.getElementById('ld-vendas-filtro').innerHTML = todas.length ? chip('todas','Todos')+chip('pendentes','A receber')+chip('pagas','Pagas') : '';
   const lista = todas.filter(v=> ldFiltro==='pendentes' ? pend(v) : ldFiltro==='pagas' ? statusPagamentoVenda(v)==='pago' : true);
   document.getElementById('ld-vendas').innerHTML = lista.length ? lista.map(v=>vendaCardHtml(v,'lote')).join('') : '<div class="empty-sm">'+(todas.length?'Nenhuma venda neste filtro.':'Nenhuma venda neste lote ainda.')+'</div>';
 }
@@ -7463,7 +7485,7 @@ function renderListaVendas(){
     ? '<div class="sub-tabs" style="flex-wrap:wrap">'
         + (itens.some(i=>i.tipo==='l') ? chip(vendasProdutos.includes('lingerie'),'alternarVendasProduto','lingerie',escapeHtml(nomeLingerie())+' '+nProd('lingerie')) : '')
         + marcasUsadas.map(m=>chip(vendasProdutos.includes(m.id),'alternarVendasProduto',m.id,escapeHtml(m.nome)+' '+nProd(m.id))).join('')
-        + chip(vendasFalta,'alternarVendasFalta','','Falta receber')
+        + chip(vendasFalta,'alternarVendasFalta','','A receber')
         + '</div>'
     : '';
   const ordem = (x,y)=> x.data<y.data ? 1 : x.data>y.data ? -1 : y.cri-x.cri;
@@ -7703,7 +7725,7 @@ function salvarCliente(){
       `O telefone <b>${escapeHtml(dados.telefone)}</b> já está salvo em <b>${escapeHtml(outra.nome)}</b>.` +
       (outra.nome.trim().toLowerCase()!==nome.toLowerCase() ? `<br>Você está cadastrando como <b>${escapeHtml(nome)}</b>.` : '');
     const bv = document.getElementById('tr-btn-vincular');
-    bv.textContent = clienteEditId ? '' : `🔗 É a mesma pessoa: usar ${outra.nome}`;
+    bv.textContent = clienteEditId ? '' : `É a mesma pessoa: usar ${outra.nome}`;
     bv.style.display = clienteEditId ? 'none' : 'flex';
     document.getElementById('tr-desc-vincular').style.display = clienteEditId ? 'none' : 'block';
     openModal('modal-telefone-repetido');
@@ -7835,7 +7857,7 @@ function estaEscuro(){
 function aplicarTema(t){
   if(t) document.documentElement.setAttribute('data-theme', t);
   else document.documentElement.removeAttribute('data-theme');
-  document.getElementById('btn-tema').textContent = estaEscuro() ? '☀️' : '🌙';
+  document.getElementById('btn-tema').innerHTML = '<svg class="icon" style="width:18px;height:18px"><use href="#i-'+(estaEscuro()?'sun':'moon')+'"/></svg>';
 }
 function alternarTema(){
   const novo = estaEscuro() ? 'light' : 'dark';
@@ -7848,7 +7870,7 @@ function configurarInstalacao(){
     e.preventDefault();
     deferredPrompt = e;
     const btn = document.getElementById('btn-instalar');
-    if(btn) btn.style.display='block';
+    if(btn) btn.style.display='flex';
   });
 }
 function instalarApp(){
