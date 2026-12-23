@@ -8158,7 +8158,7 @@ function renderListaVendas(){
   const faixaBtn = (id,rotulo)=>'<button type="button" class="'+(vendasFiltro===id?'sel':'')+'" onclick="setFiltroVendas(\''+id+'\')">'+rotulo+'</button>';
   document.getElementById('vendas-filtros').innerHTML = itens.length
     ? '<div class="ev-sel prod-wrap filtro-cli"><div class="formas">'
-        + faixaBtn('todas','Todas') + faixaBtn('atrasadas','Atrasadas') + faixaBtn('areceber','A receber') + faixaBtn('pagas','Pagas')
+        + faixaBtn('todas','Todas') + faixaBtn('areceber','A receber') + faixaBtn('atrasadas','Atrasadas') + faixaBtn('pagas','Pagas')
         + '<button type="button" class="'+(extraSel?'sel':'')+'" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+'<span>'+(extraSel?extraSel[1]:'Produtos')+'</span> ▾</button></div>'
         + '<div class="ev-sel-menu" role="listbox" hidden>'+extras.map(e=>'<button type="button" class="ev-sel-item'+(e[0]===vendasFiltro?' sel':'')+'" role="option" onclick="setFiltroVendas(\''+e[0]+'\')"><span>'+e[1]+'</span></button>').join('')+'</div></div>'
     : '';
@@ -8220,7 +8220,7 @@ function renderClientes(){
   // o que é menos usado fica em "Mais"
   const extras = [['emdia','Em dia']].concat(n.melhores?[['melhores','Melhores']]:[], n.semtel?[['semtel','Sem fone']]:[]);
   const extraSel = extras.find(e=>e[0]===filtroClientes);
-  const filtros = `<div class="ev-sel prod-wrap filtro-cli"><div class="formas">${faixaBtn('todas','Todas')}${faixaBtn('atrasadas','Atrasadas')}${faixaBtn('devem','A receber')}<button type="button" class="${extraSel?'sel':''}" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">${extraSel?extraSel[1]:'Mais'} ▾</button></div><div class="ev-sel-menu" role="listbox" hidden>${extras.map(e=>`<button type="button" class="ev-sel-item${e[0]===filtroClientes?' sel':''}" role="option" onclick="setFiltroClientes('${e[0]}')"><span>${e[1]}</span></button>`).join('')}</div></div>`;
+  const filtros = `<div class="ev-sel prod-wrap filtro-cli"><div class="formas">${faixaBtn('todas','Todas')}${faixaBtn('devem','A receber')}${faixaBtn('atrasadas','Atrasadas')}<button type="button" class="${extraSel?'sel':''}" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">${extraSel?extraSel[1]:'Mais'} ▾</button></div><div class="ev-sel-menu" role="listbox" hidden>${extras.map(e=>`<button type="button" class="ev-sel-item${e[0]===filtroClientes?' sel':''}" role="option" onclick="setFiltroClientes('${e[0]}')"><span>${e[1]}</span></button>`).join('')}</div></div>`;
   const devedoras = S.clientes.filter(dev);
   const totalDevido = devedoras.reduce((s,c)=>s+saldoGeralCliente(c.id),0);
   const faixa = devedoras.length
