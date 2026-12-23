@@ -130,6 +130,12 @@ details.mais[open]>summary{margin-bottom:4px}
 .ciclo::before,.cliente-row::before,.lote-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--faixa,var(--border2))}
 .cliente-row,.lote-card{position:relative;overflow:hidden}
 .cliente-row{padding-left:18px}
+.btn-zap.sem{background:var(--bg3)!important;color:var(--text2)!important;opacity:.7}
+.cliente-row.atrasada{background:color-mix(in srgb, var(--danger) 9%, var(--bg))!important}
+.filtro-cli{margin-bottom:10px}
+.filtro-cli .formas button{font-size:12.5px;padding:0 4px;white-space:nowrap}
+.filtro-cli .formas button{flex:1 1 auto}
+.filtro-cli.prod-wrap .ev-sel-menu{left:auto;right:0;width:200px}
 .btn-zap{flex:none;width:40px;height:40px;border-radius:50%;border:none;background:rgba(46,125,50,.14);color:#2e7d32;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #lista-clientes .cliente-row{padding-left:19px}
 .lote-card{padding-left:19px}
@@ -901,20 +907,27 @@ body .par .btn.btn{margin:0!important}
 <div class="modal-overlay" id="modal-lote">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-lote')" aria-label="Fechar">✕</button>
-    <div class="modal-title">Lote</div>
+    <div class="modal-title" id="lote-titulo">Novo lote</div>
     <div class="slabel">Nome do lote</div>
     <input type="text" id="lote-nome" class="field-input">
-    <input type="text" id="lote-fornecedor" class="field-input mt8" placeholder="Fornecedor (opcional)">
+    <div class="slabel" style="margin-top:12px">Fornecedor</div>
+    <input type="text" id="lote-fornecedor" class="field-input" placeholder="Opcional">
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
       <div>
         <div class="slabel">Retirado em</div>
-        <input type="date" id="lote-data-recebimento" class="field-input">
+        <input type="date" id="lote-data-recebimento" class="field-input" onchange="atualizarNomeLote()">
       </div>
       <div>
         <div class="slabel">Devolução prevista</div>
         <input type="date" id="lote-data-devolucao" class="field-input" onchange="aoMudarDevolucaoLote()">
       </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="slabel">Clientes pagam até</div>
+      <input type="date" id="lote-data-pagamento" class="field-input">
+      <div style="font-size:11px;color:var(--text2);margin-top:6px">Vem uma semana antes da devolução. Pode mudar.</div>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px">
@@ -933,7 +946,7 @@ body .par .btn.btn{margin:0!important}
     </div>
     <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4">Comissão: % que fica com ela por venda. Bônus (opcional): desconto extra no repasse se devolver no prazo.</div>
 
-    <textarea id="lote-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
+    <input type="hidden" id="lote-obs">
     <button class="btn btn-primary mt16" onclick="salvarLote()">Salvar</button>
   </div>
 </div>
@@ -4427,7 +4440,9 @@ function consorcioDaCliente(clienteId){
 function saldoGeralCliente(clienteId){ return saldoClienteTotal(clienteId) + consorcioDaCliente(clienteId).devido; }
 // Passou da data: mensalidades de consórcio e parcelas de compras.
 function atrasadoCliente(clienteId){
-  return consorcioDaCliente(clienteId).atrasado + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>{
+  return consorcioDaCliente(clienteId).atrasado
+    + S.vendas.filter(v=>v.clienteId===clienteId && vendaAtrasada(v)).reduce((s,v)=>s+saldoVenda(v),0)
+    + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>{
     const venc = (p.parcelas||[]).filter(x=>!x.pago && x.venc < hojeISO()).reduce((t,x)=>t+x.valorCents,0);
     return s + Math.min(venc, Math.max(0, saldoPedido(p)));
   },0);
@@ -6323,6 +6338,7 @@ function abrirResumoLote(id){
     '<div class="slabel">Dados do lote</div><div class="rs-box">'
       + info('Fornecedor', escapeHtml(l.fornecedor||nomeLingerie())) + (l.dataRecebimento?info('Retirado em', formatDate(l.dataRecebimento)):'')
       + (l.dataDevolucao?info('Devolução prevista', formatDate(l.dataDevolucao)):'')
+      + (limitePagamentoLote(l)?info('Clientes pagam até', formatDate(limitePagamentoLote(l))):'')
       + (l.dataDevolucao && x.devTxt && !x.enc ? '<div class="rs-ln rs-fino"><span>Prazo para devolver</span><span'+(x.corDev?' style="color:'+x.corDev+';font-weight:600"':'')+'>'+x.devTxt+'</span></div>' : '')
       + info('Total de peças', String(l.quantidadeTotalPecas)) + info('Comissão', l.comissaoPercentual+'%')
       + (l.bonusPontualidadePercentual>0 ? info('Desconto por devolver no prazo', l.bonusPontualidadePercentual+'%') : '') + '</div>'
@@ -6512,6 +6528,8 @@ function renderResumoGeral(){
   S.pedidos.forEach(p=>(p.parcelas||[]).forEach(x=>{ if(!x.pago && saldoPedido(p)>0){ const d=diasAte(x.venc); if(d<0) parcAtras++; else if(d<=7) parcProx++; } }));
   if(parcAtras) add('danger', `<b>${parcAtras} parcela(s) de cliente atrasada(s)</b>`, 'pedidos');
   if(parcProx) add('warn', `<b>${parcProx} parcela(s) de cliente vencem em até 7 dias</b>`, 'pedidos');
+  const lingAtras = S.vendas.filter(vendaAtrasada).length;
+  if(lingAtras) add('danger', `<b>${lingAtras} venda(s) de lingerie</b> com pagamento atrasado`, 'clientes');
   const semTel = S.clientes.filter(semTelefone).length;
   if(semTel) add('info', `<b>${semTel} cliente(s) sem telefone</b> no cadastro`, 'clientes');
   // lotes de lingerie perto da devolução
@@ -7514,15 +7532,34 @@ function renderLotes(){
 // O nome do lote é o mês da devolução (ex.: "Lote fevereiro de 2027")
 let nomeLoteSugerido = '';
 function sugerirNomeLote(dataISO){
-  const meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const meses=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   const d = dataISO ? new Date(dataISO+'T12:00:00') : null;
-  return d && !isNaN(d) ? 'Lote '+meses[d.getMonth()]+' de '+d.getFullYear() : '';
+  return d && !isNaN(d) ? 'Lote '+meses[d.getMonth()]+'/'+d.getFullYear() : '';
 }
-function aoMudarDevolucaoLote(){
+// o nome já vem preenchido pelo mês da devolução (ou da retirada, enquanto não há devolução); se ela escrever outro, fica o dela
+function atualizarNomeLote(){
   const el = document.getElementById('lote-nome');
   if(loteEditId || (el.value.trim() && el.value !== nomeLoteSugerido)) return;
-  nomeLoteSugerido = sugerirNomeLote(document.getElementById('lote-data-devolucao').value);
+  nomeLoteSugerido = sugerirNomeLote(document.getElementById('lote-data-devolucao').value || document.getElementById('lote-data-recebimento').value);
   el.value = nomeLoteSugerido;
+}
+// Data limite para as clientes pagarem: uma semana antes da devolução, se ela não escolher outra.
+function semanaAntes(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-').map(Number), x = new Date(y, m-1, d-7);
+  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+}
+function limitePagamentoLote(l){ return l ? (l.dataPagamento || semanaAntes(l.dataDevolucao)) : ''; }
+let lotePagSugerido = '';
+function vendaAtrasada(v){
+  const lim = limitePagamentoLote(lote(v.loteId));
+  return !!lim && lim < hojeISO() && saldoVenda(v) > 0;
+}
+function aoMudarDevolucaoLote(){
+  const pag = document.getElementById('lote-data-pagamento'), novo = semanaAntes(document.getElementById('lote-data-devolucao').value);
+  if(!pag.value || pag.value===lotePagSugerido) pag.value = novo;
+  lotePagSugerido = novo;
+  atualizarNomeLote();
 }
 const LOTE_PADRAO = { fornecedor:'Morena Lingerie', comissaoPercentual:30, bonusPontualidadePercentual:5 };
 function preencherFormLote(l){
@@ -7530,11 +7567,15 @@ function preencherFormLote(l){
   document.getElementById('lote-fornecedor').value = l ? (l.fornecedor||'') : nomeLingerie();
   document.getElementById('lote-data-recebimento').value = l ? l.dataRecebimento : hojeISO();
   document.getElementById('lote-data-devolucao').value = l ? (l.dataDevolucao||'') : '';
+  lotePagSugerido = semanaAntes(l ? l.dataDevolucao : '');
+  document.getElementById('lote-data-pagamento').value = limitePagamentoLote(l);
+  document.getElementById('lote-titulo').textContent = l ? 'Editar lote' : 'Novo lote';
   document.getElementById('lote-quantidade').value = l ? l.quantidadeTotalPecas : '';
   document.getElementById('lote-comissao').value = l ? l.comissaoPercentual : S.produtosFixos.lingerie.comissaoPercentual;
   document.getElementById('lote-bonus').value = l ? (l.bonusPontualidadePercentual||'') : S.produtosFixos.lingerie.bonusPontualidadePercentual;
   document.getElementById('lote-obs').value = l ? (l.observacoes||'') : '';
   loteEditId = l ? l.id : null;
+  atualizarNomeLote();
 }
 function abrirNovoLote(){ preencherFormLote(null); openModal('modal-lote'); }
 function salvarLote(){
@@ -7547,10 +7588,17 @@ function salvarLote(){
   if(!qtd || qtd<=0){ toast('Informe a quantidade de peças'); return; }
   if(!comissao || comissao<=0 || comissao>100){ toast('Informe a comissão (entre 0 e 100%)'); return; }
   if(!dataRec){ toast('Informe a data de retirada'); return; }
+  const dataDev = document.getElementById('lote-data-devolucao').value;
+  if(dataDev && dataDev < dataRec){ toast('A devolução está antes da retirada. Confira as datas.'); return; }
+  // lote cadastrado antes de buscar as peças é permitido: só pergunta, para pegar data digitada errada
+  const antes = loteEditId ? (lote(loteEditId)||{}).dataRecebimento : '';
+  if(dataRec > hojeISO() && dataRec !== antes && !confirm('A retirada ('+formatDate(dataRec)+') ainda não chegou. Salvar assim mesmo?')) return;
   const dados = {
     nome, fornecedor: document.getElementById('lote-fornecedor').value.trim(),
     dataRecebimento: dataRec,
     dataDevolucao: document.getElementById('lote-data-devolucao').value,
+    // só grava quando é diferente do sugerido: assim acompanha se a devolução mudar
+    dataPagamento: (v => v && v!==semanaAntes(dataDev) ? v : '')(document.getElementById('lote-data-pagamento').value),
     quantidadeTotalPecas: qtd,
     comissaoPercentual: comissao,
     bonusPontualidadePercentual: bonus,
@@ -7768,20 +7816,25 @@ function chamarWhatsCliente(id){
 }
 function clienteCardHtml(c){
   const saldo = saldoGeralCliente(c.id);
-  const atrasado = atrasadoCliente(c.id), soAtrasado = atrasado>0 && atrasado>=saldo;
+  const atrasado = atrasadoCliente(c.id);
   const prox = saldo>0 ? null : consorcioDaCliente(c.id).proxima;
-  const rotulo = saldo>0 ? (soAtrasado?'Atrasado ':'A receber ')+formatMoney(saldo) : prox ? 'Em dia' : '';
-  const corRotulo = soAtrasado ? 'var(--danger)' : saldo>0 ? 'var(--warn)' : 'var(--ok)';
-  const extra = (atrasado>0 && !soAtrasado) ? ' · <span style="color:var(--danger)">atrasado '+formatMoney(atrasado)+'</span>' : prox ? ' · '+textoProxima(prox) : '';
+  const rotulo = atrasado>0 ? 'Atrasado '+formatMoney(atrasado) : saldo>0 ? 'A receber '+formatMoney(saldo) : 'Em dia';
+  const corRotulo = atrasado>0 ? 'var(--danger)' : saldo>0 ? 'var(--warn)' : 'var(--ok)';
+  const extra = prox ? ' · '+textoProxima(prox) : '';
   const k = comprasCliente(c.id);
   const compras = k.n ? k.n+(k.n===1?' compra':' compras')+(k.ultima?' · última em '+formatDate(k.ultima).slice(0,5):'') : 'Ainda sem compras';
   const zap = telefoneWhats(c)
     ? `<button type="button" class="btn-zap" aria-label="Chamar no WhatsApp" title="Chamar no WhatsApp" onclick="event.stopPropagation();chamarWhatsCliente('${c.id}')"><svg class="icon" style="width:20px;height:20px"><use href="#i-whats"/></svg></button>`
-    : '';
-  return `<div class="cliente-row" style="--faixa:${atrasado>0?'var(--danger)':saldo>0?'var(--warn)':'var(--ok)'}" onclick="abrirDetalheCliente('${c.id}')">
-    <div style="min-width:0;flex:1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.nome)}</span>${rotulo?`<span style="font-size:12px;font-weight:600;color:${corRotulo};flex:none">${rotulo}</span>`:''}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${c.telefone&&c.telefone.trim()?escapeHtml(formatarTelefone(c.telefone)||c.telefone):'<span style="color:var(--warn)">sem telefone</span>'}</div><div class="vc-info" style="margin:0;font-size:12px">${compras}${extra}</div></div>
+    : `<button type="button" class="btn-zap sem" aria-label="Sem telefone: cadastrar" title="Sem telefone: cadastrar" onclick="event.stopPropagation();cadastrarTelefone('${c.id}')"><svg class="icon" style="width:20px;height:20px"><use href="#i-whats"/></svg></button>`;
+  return `<div class="cliente-row${atrasado>0?' atrasada':''}" style="--faixa:${atrasado>0?'var(--danger)':saldo>0?'var(--warn)':'var(--ok)'}" onclick="abrirDetalheCliente('${c.id}')">
+    <div style="min-width:0;flex:1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.nome)}</span>${rotulo?`<span style="font-size:12px;font-weight:600;color:${corRotulo};flex:none">${rotulo}</span>`:''}</div>${c.telefone&&c.telefone.trim()?'<div class="vc-info" style="margin:1px 0 0;font-size:12px">'+escapeHtml(formatarTelefone(c.telefone)||c.telefone)+'</div>':''}<div class="vc-info" style="margin:0;font-size:12px">${compras}${extra}</div></div>
     ${zap}
   </div>`;
+}
+// botão cinza do cartão: abre a cliente já no campo de telefone
+function cadastrarTelefone(id){
+  abrirDetalheCliente(id); editarClienteAtual();
+  document.getElementById('cd-ed-tel').focus();
 }
 function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
 // ─── VENDAS: tudo que ela vendeu (lingerie e produtos de marca), por dia ───
@@ -7861,6 +7914,11 @@ function renderListaVendas(){
 }
 
 let filtroClientes = 'todas';
+function toggleMaisFiltros(e){
+  e.stopPropagation();
+  const menu = e.currentTarget.closest('.filtro-cli').querySelector('.ev-sel-menu'), abrir = menu.hidden;
+  fecharSeletorLote(); menu.hidden = !abrir;
+}
 function setFiltroClientes(f){ filtroClientes = f; renderClientes(); }
 function renderClientes(){
   const dev = c => saldoGeralCliente(c.id) > 0;
@@ -7868,23 +7926,28 @@ function renderClientes(){
     todas: S.clientes.length,
     devem: S.clientes.filter(dev).length,
     emdia: S.clientes.filter(c=>!dev(c)).length,
+    atrasadas: S.clientes.filter(c=>atrasadoCliente(c.id)>0).length,
     semtel: S.clientes.filter(semTelefone).length,
     melhores: S.clientes.filter(c=>totalComprasCliente(c.id).n>0).length
   };
-  if(!n[filtroClientes]) filtroClientes = 'todas';
-  const chip = (id,rotulo)=>`<button class="${filtroClientes===id?'active':''}" onclick="setFiltroClientes('${id}')">${rotulo} ${n[id]}</button>`;
+  if(filtroClientes!=='todas' && !n[filtroClientes]) filtroClientes = 'todas';
+  const faixaBtn = (id,rotulo)=>`<button type="button" class="${filtroClientes===id?'sel':''}" onclick="setFiltroClientes('${id}')">${rotulo}</button>`;
+  // o que é menos usado fica em "Mais"
+  const extras = [['emdia','Em dia '+n.emdia]].concat(n.melhores?[['melhores','Melhores']]:[], n.semtel?[['semtel','Sem fone '+n.semtel]]:[]);
+  const extraSel = extras.find(e=>e[0]===filtroClientes);
+  const filtros = `<div class="ev-sel prod-wrap filtro-cli"><div class="formas">${faixaBtn('todas','Todas')}${faixaBtn('atrasadas','Atrasadas '+n.atrasadas)}${faixaBtn('devem','Pendentes '+n.devem)}<button type="button" class="${extraSel?'sel':''}" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">${extraSel?extraSel[1]:'Mais'} ▾</button></div><div class="ev-sel-menu" role="listbox" hidden>${extras.map(e=>`<button type="button" class="ev-sel-item${e[0]===filtroClientes?' sel':''}" role="option" onclick="setFiltroClientes('${e[0]}')"><span>${e[1]}</span></button>`).join('')}</div></div>`;
   const devedoras = S.clientes.filter(dev);
   const totalDevido = devedoras.reduce((s,c)=>s+saldoGeralCliente(c.id),0);
   const faixa = devedoras.length
     ? `<div style="background:var(--warn-bg,rgba(186,117,23,.12));border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:10px"><div style="font-size:12px;color:var(--warn)">A receber de ${devedoras.length} ${devedoras.length===1?'cliente':'clientes'}</div><div style="font-size:22px;font-weight:700;color:var(--warn)">${formatMoney(totalDevido)}</div></div>`
     : '';
   document.getElementById('aviso-clientes').innerHTML = S.clientes.length
-    ? faixa + `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todos')}${chip('devem','Pendentes')}${chip('emdia','Em dia')}${n.melhores?`<button class="${filtroClientes==='melhores'?'active':''}" onclick="setFiltroClientes('melhores')">Melhores</button>`:''}${n.semtel?chip('semtel','Sem fone'):''}</div>${filtroClientes==='melhores'?`<div class="sub-tabs" style="margin-top:6px"><button class="${melhoresPor==='valor'?'active':''}" onclick="setMelhoresPor('valor')">Por valor</button><button class="${melhoresPor==='compras'?'active':''}" onclick="setMelhoresPor('compras')">Por compras</button><button onclick="alternarMelhoresAno()">${melhoresAno?'Em '+new Date().getFullYear():'Sempre'} ▾</button></div>`:''}`
+    ? faixa + `${filtros}${filtroClientes==='melhores'?`<div class="sub-tabs" style="margin-top:6px"><button class="${melhoresPor==='valor'?'active':''}" onclick="setMelhoresPor('valor')">Por valor</button><button class="${melhoresPor==='compras'?'active':''}" onclick="setMelhoresPor('compras')">Por compras</button><button onclick="alternarMelhoresAno()">${melhoresAno?'Em '+new Date().getFullYear():'Sempre'} ▾</button></div>`:''}`
     : '';
   const campoBusca = document.getElementById('busca-clientes');
   campoBusca.style.display = S.clientes.length ? 'block' : 'none';
   const q = campoBusca.value;
-  const ok = c => (filtroClientes==='devem' ? dev(c) : filtroClientes==='emdia' ? !dev(c) : filtroClientes==='semtel' ? semTelefone(c) : true) && clienteCombinaBusca(c,q);
+  const ok = c => (filtroClientes==='devem' ? dev(c) : filtroClientes==='emdia' ? !dev(c) : filtroClientes==='semtel' ? semTelefone(c) : filtroClientes==='atrasadas' ? atrasadoCliente(c.id)>0 : true) && clienteCombinaBusca(c,q);
   if(filtroClientes==='melhores'){
     const ano = melhoresAno ? new Date().getFullYear() : null;
     const rank = S.clientes.filter(c=>clienteCombinaBusca(c,q)).map(c=>({c,t:totalComprasCliente(c.id,ano)})).filter(x=>x.t.n>0)
@@ -7892,7 +7955,8 @@ function renderClientes(){
     document.getElementById('lista-clientes').innerHTML = rank.length ? rank.map((x,i)=>clienteMelhorHtml(x.c,i+1,x.t)).join('') : '<div class="empty">Nenhuma compra '+(melhoresAno?'neste ano':'registrada')+'.</div>';
     return;
   }
-  const lista = S.clientes.filter(ok).sort((x,y)=>x.nome.localeCompare(y.nome,'pt-BR'));
+  // atrasadas no topo, depois em ordem alfabética
+  const lista = S.clientes.filter(ok).sort((x,y)=>(atrasadoCliente(y.id)>0)-(atrasadoCliente(x.id)>0) || x.nome.localeCompare(y.nome,'pt-BR'));
   document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">'+(S.clientes.length?(q.trim()?'Nenhuma cliente com “'+escapeHtml(q.trim())+'”.':'Nenhuma cliente neste filtro.'):'Nenhuma cliente cadastrada')+'</div>';
 }
 // Campo de busca de cliente: transforma um <select data-busca> em caixa de
