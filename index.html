@@ -7823,9 +7823,20 @@ function confirmarFechamentoLote(){
   renderTelaAtual();
 }
 
+// Consórcio é compra: uma por participação, pelo total das mensalidades (quem desistiu, só o que pagou)
+function participacoesConsorcio(){
+  const r = [];
+  S.consorcios.forEach(c=>c.participantes.forEach(p=>{
+    const pago = resumoParticipante(c, p.id).total;
+    const total = p.desistiu ? pago : Math.max(pago, c.mensalidadeCents*c.duracaoMeses);
+    if(total>0) r.push({ c, p, pago, total, data:c.inicio||'' });
+  }));
+  return r;
+}
 function totalComprasCliente(id, ano){
   const itens = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).map(v=>({v:v.valorTotalCents||0,d:v.data||''}))
-    .concat(S.pedidos.filter(p=>p.clienteId===id).map(p=>({v:p.valorVendaCents||0,d:p.data||''})));
+    .concat(S.pedidos.filter(p=>p.clienteId===id).map(p=>({v:p.valorVendaCents||0,d:p.data||''})))
+    .concat(participacoesConsorcio().filter(x=>x.p.clienteId===id).map(x=>({v:x.total,d:x.data})));
   const lista = ano ? itens.filter(i=>String(i.d).slice(0,4)===String(ano)) : itens;
   return { n: lista.length, total: lista.reduce((s,i)=>s+i.v,0), ultima: lista.map(i=>i.d).filter(Boolean).sort().pop()||'' };
 }
@@ -7841,12 +7852,7 @@ function clienteMelhorHtml(c, pos, t){
     <b style="flex:none;font-size:14.5px">${melhoresPor==='valor'?formatMoney(t.total):t.n+(t.n===1?' compra':' compras')}</b>
   </div>`;
 }
-function comprasCliente(id){
-  const vs = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).map(v=>v.data||'');
-  const ps = S.pedidos.filter(p=>p.clienteId===id).map(p=>p.data||'');
-  const todas = vs.concat(ps);
-  return { n: todas.length, ultima: todas.filter(Boolean).sort().pop() || '' };
-}
+function comprasCliente(id){ const t = totalComprasCliente(id); return { n:t.n, ultima:t.ultima }; }
 function telefoneWhats(c){
   const d = soDigitosTel(c.telefone||'');
   if(d.length<10) return '';
@@ -7907,10 +7913,25 @@ function rotuloDia(iso){
   const s = d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
   return s.charAt(0).toUpperCase()+s.slice(1)+' '+formatDate(iso).slice(0,5);
 }
+function consorcioVendaHtml(x, devido, atras){
+  const cli = cliente(x.p.clienteId), quitado = !x.p.desistiu && x.pago>=x.total;
+  const abrir = "abrirDetalheConsorcio('"+x.c.id+"');abrirOpcoesParticipante('"+x.p.id+"')";
+  const dir = devido>0 ? '<button class="tag-btn-solo btn-sim r" aria-label="Registrar pagamento" title="Registrar pagamento" onclick="event.stopPropagation();'+abrir+'">R$</button>'
+    : quitado ? '<span class="rs-pago" aria-label="Pago" title="Pago">R$</span>' : '';
+  const faixa = atras ? 'var(--danger)' : devido>0 ? 'var(--warn)' : x.p.desistiu ? 'var(--border2)' : 'var(--ok)';
+  return '<div class="cliente-row" style="--faixa:'+faixa+'" onclick="'+abrir+'">'
+    + '<div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):'Cliente removido')+'</span><span class="vtag">'+escapeHtml(x.c.nome)+'</span></span></div>'
+    + '<div class="vc-info" style="margin:1px 0 0;font-size:12px">'+formatMoney(x.total)+(x.p.desistiu?' · desistiu':' · pagou '+formatMoney(x.pago))
+    + (atras?' · <span style="color:var(--danger)">atrasado</span>':'')+'</div></div>'+dir+'</div>';
+}
 function renderListaVendas(){
   const itens = [];
   S.vendas.forEach(v=>itens.push({tipo:'l', loteId:v.loteId, data:v.data||'', cri:v.criadoEm||0, cliId:v.clienteId, extra:v.beneficiario||'', valor:v.tipo==='venda'?v.valorTotalCents:0, falta:v.tipo==='venda'&&saldoVenda(v)>0, atras:v.tipo==='venda'&&vendaAtrasada(v), paga:v.tipo==='venda'&&saldoVenda(v)<=0, marcaId:null, enc:(lote(v.loteId)||{}).status==='fechado', html:()=>vendaCardHtml(v,'vendas')}));
   S.pedidos.forEach(p=>itens.push({tipo:'p', data:p.data||'', cri:p.criadoEm||0, cliId:p.clienteId, extra:'', valor:p.valorVendaCents||0, falta:saldoPedido(p)>0, atras:saldoPedido(p)>0&&(p.parcelas||[]).some(x=>!x.pago&&x.venc<hojeISO()), paga:(!p.tipo||p.tipo==='venda')&&saldoPedido(p)<=0, marcaId:p.marcaId, enc:!!(p.compraId && (compra(p.compraId)||{}).status==='finalizado'), html:()=>pedidoCardHtml(p,false,'vendas')}));
+  participacoesConsorcio().forEach(x=>{
+    const devido = devidoParticipante(x.c, x.p), atras = !x.p.desistiu && mesesEmAtraso(x.c, x.p.id).length>0;
+    itens.push({tipo:'c', data:x.data, cri:x.c.criadoEm||0, cliId:x.p.clienteId, extra:x.c.nome, valor:x.total, falta:devido>0, atras, paga:!x.p.desistiu && x.pago>=x.total, marcaId:'consorcio', enc:!!x.c.encerrado, html:()=>consorcioVendaHtml(x, devido, atras)});
+  });
   const marcasUsadas = S.marcas.filter(m=>itens.some(i=>i.marcaId===m.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const q = document.getElementById('busca-vendas').value;
   const daBusca = i => {
@@ -7922,7 +7943,8 @@ function renderListaVendas(){
   // uma linha só, igual à de Clientes: as situações na linha e os produtos em "Produtos"
   const porStatus = { todas:()=>true, atrasadas:i=>i.atras, areceber:i=>i.falta, pagas:i=>i.paga };
   const extras = [].concat(itens.some(i=>i.tipo==='l') ? [['lingerie',escapeHtml(nomeCurtoLingerie()),nProd('lingerie')]] : [])
-    .concat(marcasUsadas.map(m=>[m.id,escapeHtml(m.nome),nProd(m.id)]));
+    .concat(marcasUsadas.map(m=>[m.id,escapeHtml(m.nome),nProd(m.id)]))
+    .concat(itens.some(i=>i.tipo==='c') ? [['consorcio','Consórcio',nProd('consorcio')]] : []);
   if(!porStatus[vendasFiltro] && !extras.some(e=>e[0]===vendasFiltro)) vendasFiltro = 'todas';
   const extraSel = extras.find(e=>e[0]===vendasFiltro);
   const faixaBtn = (id,rotulo)=>'<button type="button" class="'+(vendasFiltro===id?'sel':'')+'" onclick="setFiltroVendas(\''+id+'\')">'+rotulo+'</button>';
@@ -8249,7 +8271,7 @@ function abrirDetalheCliente(id){
   document.getElementById('cd-saldo').textContent = formatMoney(saldoGeralCliente(id));
   { const a = atrasadoCliente(id); document.getElementById('cd-atrasado').innerHTML = a>0 ? '<span>Atrasado</span><span>'+formatMoney(a)+'</span>' : ''; }
   const tc0 = totalComprasCliente(id), kc = consorcioDaCliente(id), saldoC = saldoClienteTotal(id);
-  const tc = { n: tc0.n + kc.n, total: tc0.total + kc.total };
+  const tc = tc0;
   document.getElementById('cd-totais').innerHTML = tc.n
     ? '<div style="display:flex;justify-content:space-between"><span>Comprou em '+tc.n+(tc.n===1?' compra':' compras')+'</span><b style="color:var(--text)">'+formatMoney(tc.total)+'</b></div><div style="display:flex;justify-content:space-between;margin-top:2px"><span>Já pagou</span><b style="color:var(--text)">'+formatMoney(S.vendas.filter(v=>v.tipo==='venda'&&v.clienteId===id).reduce((s,v)=>s+valorPagoVenda(v.id),0)+S.pedidos.filter(p=>p.clienteId===id).reduce((s,p)=>s+valorPagoPedido(p),0)+kc.pago)+'</b></div>'+(pagoAMaisCliente(id)>0?'<div style="display:flex;justify-content:space-between;margin-top:2px;color:var(--warn)"><span>Pago a mais (confira os pagamentos)</span><b>'+formatMoney(pagoAMaisCliente(id))+'</b></div>':'')
     : '';
