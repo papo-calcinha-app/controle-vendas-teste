@@ -487,6 +487,7 @@ body .par .btn.btn{margin:0!important}
 #modal-sorteio #sr-palco{order:1;min-height:0!important;margin:6px 0 14px!important;box-shadow:0 0 34px var(--sr-glow)}
 #modal-sorteio #sr-btn-sortear{order:2;box-shadow:0 0 24px var(--sr-glow),0 6px 16px var(--sr-glow)}
 #modal-sorteio #sr-som{box-shadow:0 0 14px var(--sr-glow)}
+#modal-sorteio #sr-video{order:3}
 #modal-sorteio #sr-pos{order:3}
 #modal-sorteio #sr-info{order:4;margin-top:18px}
 #modal-sorteio #sr-pergunta{order:5}
@@ -1323,6 +1324,7 @@ body .par .btn.btn{margin:0!important}
         <button class="btn btn-ghost mt8" onclick="respostaSorteio('sair')">Sair sem registrar</button>
       </div>
     </div>
+    <div id="sr-video" style="display:none;margin-top:12px"></div>
     <div id="sr-pos" style="display:none">
       <button class="btn btn-primary mt8" onclick="confirmarSorteio()">Confirmar sorteada</button>
       <button class="btn mt8" onclick="compartilharSorteioAtual()"><svg class="icon"><use href="#i-whats"/></svg> Enviar resultado no WhatsApp</button>
@@ -5869,7 +5871,135 @@ function pararConfete(){
 
 let sorteioTimer = null, sorteioAnimando = false;
 let sorteioTicks = [];
-function pararAnimacaoSorteio(){ if(sorteioTimer){ clearTimeout(sorteioTimer); sorteioTimer=null; } sorteioTicks.forEach(clearTimeout); sorteioTicks=[]; sorteioAnimando=false; calarSorteio(); pararConfete(); }
+// ─── VÍDEO DO SORTEIO ─────────────────────────────────────────
+// O navegador não grava a tela: o app redesenha o sorteio num quadro próprio
+// (lendo o ângulo da roleta na tela) e grava esse quadro junto com a música.
+let gravacao = null, videoSorteio = null;
+function tipoVideo(){
+  if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return '';
+  return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']
+    .find(t=>MediaRecorder.isTypeSupported(t)) || '';
+}
+function iniciarGravacao(){
+  descartarVideo();
+  const tipo = tipoVideo(); if(!tipo) return;
+  try{
+    const cv = document.createElement('canvas'); cv.width = 720; cv.height = 1280;
+    cv.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(cv);
+    const c = consorcio(consorcioAtualId);
+    const g = { cv, ctx:cv.getContext('2d'), tipo, pedacos:[], c, eleg:elegiveisSorteio(c),
+      titulo:'Sorteio · '+c.nome, sub:'Mês '+mesVisto+' · '+new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}), salvar:false };
+    desenharQuadro(g);
+    const fluxo = cv.captureStream(30);
+    if(audioCtx && mesaSom){
+      g.som = audioCtx.createMediaStreamDestination();
+      mesaSom.connect(g.som);
+      g.som.stream.getAudioTracks().forEach(t=>fluxo.addTrack(t));
+    }
+    g.rec = new MediaRecorder(fluxo, { mimeType:tipo, videoBitsPerSecond:2500000 });
+    g.rec.ondataavailable = e=>{ if(e.data && e.data.size) g.pedacos.push(e.data); };
+    g.rec.onstop = ()=>concluirVideo(g);
+    g.rec.start(1000);
+    const quadro = ()=>{ if(gravacao!==g) return; desenharQuadro(g); g.anim = requestAnimationFrame(quadro); };
+    gravacao = g; quadro();
+  }catch(e){ gravacao = null; }
+}
+function encerrarGravacao(){
+  const g = gravacao; if(!g) return;
+  gravacao = null; clearTimeout(g.fim); cancelAnimationFrame(g.anim);
+  try{ g.rec.stop(); }catch(e){ g.cv.remove(); }
+}
+function descartarVideo(){
+  if(gravacao){ gravacao.descartar = true; encerrarGravacao(); }
+  videoSorteio = null;
+  const el = document.getElementById('sr-video'); if(el){ el.innerHTML = ''; el.style.display = 'none'; }
+}
+function concluirVideo(g){
+  g.cv.remove();
+  if(g.descartar || !g.pedacos.length) return;
+  const tipo = g.tipo.split(';')[0], ext = tipo==='video/mp4' ? 'mp4' : 'webm';
+  const nome = (g.titulo+' '+g.sub.split(' · ')[0]).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'.'+ext;
+  const arquivo = new File(g.pedacos, nome, { type:tipo });
+  if(g.salvar){ baixarVideo(arquivo); return; }   // registrou antes de o vídeo terminar
+  videoSorteio = arquivo;
+  const el = document.getElementById('sr-video');
+  const envia = navigator.canShare && navigator.canShare({ files:[arquivo] });
+  el.innerHTML = (envia ? '<button type="button" class="btn btn-primary" onclick="enviarVideoSorteio()"><svg class="icon"><use href="#i-whats"/></svg> Enviar vídeo</button>' : '')
+    + '<button type="button" class="btn mt8" onclick="baixarVideo(videoSorteio)">Salvar no celular</button>';
+  el.style.display = 'block';
+}
+function enviarVideoSorteio(){
+  if(videoSorteio) navigator.share({ files:[videoSorteio] }).catch(()=>{});
+}
+function baixarVideo(arquivo){
+  if(!arquivo) return;
+  const a = document.createElement('a'), url = URL.createObjectURL(arquivo);
+  a.href = url; a.download = arquivo.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  toast('Vídeo salvo no celular');
+}
+// ao registrar o sorteio, o vídeo vai junto para o celular
+function guardarVideoDoRegistro(){
+  if(gravacao){ gravacao.salvar = true; encerrarGravacao(); }
+  else if(videoSorteio) baixarVideo(videoSorteio);
+}
+function anguloRoda(){
+  const g = document.getElementById('sr-roda-g'); if(!g) return 0;
+  const m = getComputedStyle(g).transform.match(/matrix\(([^,]+),\s*([^,]+)/);
+  return m ? Math.atan2(+m[2], +m[1]) : 0;
+}
+function desenharQuadro(g){
+  const x = g.ctx, L = 720, A = 1280;
+  const est = getComputedStyle(document.documentElement), v = n=>est.getPropertyValue(n).trim();
+  const texto = (t, px, py, tam, cor, peso, larg)=>{ x.fillStyle = cor; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (peso||600)+' '+tam+'px system-ui, sans-serif'; x.fillText(t, px, py, larg||660); };
+  x.fillStyle = v('--bg') || '#fff'; x.fillRect(0,0,L,A);
+  const luz = x.createRadialGradient(360,560,40,360,560,560); luz.addColorStop(0, v('--sr-glow')); luz.addColorStop(1,'transparent');
+  x.fillStyle = luz; x.fillRect(0,0,L,A);
+  texto(g.titulo, 360, 80, 40, v('--text'), 700);
+  texto(g.sub, 360, 134, 28, v('--text2'), 500);
+  const rotulo = document.getElementById('sr-rotulo').textContent;
+  texto(rotulo.toUpperCase(), 360, 214, 34, v('--primary'), 800);
+
+  // roleta
+  const cx = 360, cy = 580, R = 280, n = g.eleg.length, rp = repeticoesRoleta(n), tot = n*rp, fatia = 2*Math.PI/tot;
+  x.save(); x.shadowColor = v('--sr-glow'); x.shadowBlur = 40; x.beginPath(); x.arc(cx,cy,R+18,0,7); x.fillStyle = v('--sr-disco'); x.fill(); x.restore();
+  x.lineWidth = 5; x.strokeStyle = v('--sr-aro'); x.stroke();
+  const festa = document.getElementById('sr-roda').classList.contains('festa'), pisca = Math.floor(performance.now()/(festa?160:320))%2;
+  for(let i=0;i<20;i++){ const al = i*Math.PI/10; x.globalAlpha = (i+pisca)%2 ? 1 : .35; x.beginPath(); x.arc(cx+(R+10)*Math.cos(al), cy+(R+10)*Math.sin(al), 7, 0, 7); x.fillStyle = i%2 ? '#ffd166' : '#e63946'; x.fill(); }
+  x.globalAlpha = 1;
+  const giro = anguloRoda(), fats = document.querySelectorAll('path.sr-fat');
+  x.save(); x.translate(cx,cy); x.rotate(giro);
+  for(let i=0;i<tot;i++){
+    const j = i%n, k = (n%8===1 && n>1 && j===n-1) ? 4 : j%8, a1 = i*fatia - Math.PI/2;
+    x.globalAlpha = fats[i] && fats[i].style.opacity ? +fats[i].style.opacity : 1;
+    x.beginPath(); x.moveTo(0,0); x.arc(0,0,R,a1,a1+fatia); x.closePath();
+    x.fillStyle = v('--sr-c'+k); x.fill(); x.lineWidth = 2; x.strokeStyle = v('--sr-t'+k); x.stroke();
+    const nome = nomeParticipante(g.c, g.eleg[j].id);
+    x.save(); x.rotate(a1+fatia/2); x.fillStyle = v('--sr-t'+k); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '600 '+(tot<=8?32:tot<=12?28:23)+'px system-ui, sans-serif'; x.fillText(nome, R*.6, 0, R*.68); x.restore();
+  }
+  x.globalAlpha = 1;
+  x.beginPath(); x.arc(0,0,34,0,7); x.fillStyle = v('--sr-aro'); x.fill(); x.lineWidth = 8; x.strokeStyle = v('--sr-disco'); x.stroke();
+  x.restore();
+  x.beginPath(); x.moveTo(cx-30,cy-R-48); x.lineTo(cx+30,cy-R-48); x.lineTo(cx,cy-R+28); x.closePath(); x.fillStyle = '#e63946'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke();
+
+  const cont = document.getElementById('sr-contagem');
+  if(cont.style.display!=='none' && cont.textContent) { x.save(); x.shadowColor = v('--bg'); x.shadowBlur = 40; texto(cont.textContent, cx, cy, 260, v('--primary'), 800); x.restore(); }
+  const nome = document.getElementById('sr-nome').textContent;
+  if(nome) texto(nome, 360, 965, 72, v('--primary'), 800);
+
+  // quem concorre
+  texto('CONCORREM ('+n+')', 360, 1060, 24, v('--text2'), 700);
+  const linhas = ['']; x.font = '500 26px system-ui, sans-serif';
+  g.eleg.forEach(p=>{ const nm = nomeParticipante(g.c,p.id), u = linhas.length-1, junto = linhas[u] ? linhas[u]+'  ·  '+nm : nm; if(x.measureText(junto).width>640 && linhas[u]) linhas.push(nm); else linhas[u] = junto; });
+  linhas.slice(0,5).forEach((l,i)=>texto(l, 360, 1100+i*36, 26, v('--text'), 500));
+
+  const conf = document.getElementById('confete-canvas');
+  if(conf) x.drawImage(conf, 0, 0, L, A);
+}
+
+function pararAnimacaoSorteio(){ descartarVideo(); if(sorteioTimer){ clearTimeout(sorteioTimer); sorteioTimer=null; } sorteioTicks.forEach(clearTimeout); sorteioTicks=[]; sorteioAnimando=false; calarSorteio(); pararConfete(); }
 function indiceAleatorio(n){
   if(window.crypto && crypto.getRandomValues){ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; }
   return Math.floor(Math.random()*n);
@@ -5957,6 +6087,7 @@ function iniciarSorteio(){
   const dur = (reduzir || n===1) ? 0 : 20000;
   const bip = (f)=>{ nota(f, 0, 0.18, 'sine', 0.18); bumbo(0, 0.4); };
   novaMesaSom();
+  iniciarGravacao();
   sorteioTicks = [];
   const girar = ()=>{
     cont.style.display = 'none';
@@ -5997,6 +6128,7 @@ function iniciarSorteio(){
     document.getElementById('sr-wa').style.display = 'flex';
     if(navigator.vibrate) navigator.vibrate([120,60,120,60,260]);
     musicaVitoria();
+    if(gravacao) gravacao.fim = setTimeout(encerrarGravacao, 7000);
     lancarConfete();
     document.getElementById('sr-palco').scrollIntoView({block:'nearest', behavior:'smooth'});
   };
@@ -6022,6 +6154,7 @@ function respostaSorteio(r){
   document.getElementById('sr-pergunta').style.display = 'none';
   if(r==='registrar'){
     registrarSorteioAtual();
+    guardarVideoDoRegistro();
     sorteioPick = null; pararAnimacaoSorteio(); closeModal('modal-sorteio'); toast('Sorteio registrado');
   } else if(r==='de-novo'){
     document.getElementById('sr-wa').style.display = 'none';
