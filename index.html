@@ -711,12 +711,15 @@ body .par .btn.btn{margin:0!important}
         <div id="cd-tel-linha" class="vc-info" style="margin:0 0 4px;font-size:13px"></div>
       </div>
       <div id="cd-editar" style="display:none;background:var(--bg2);border-radius:12px;padding:12px;margin-bottom:8px">
-        <input type="text" id="cd-ed-nome" class="field-input" placeholder="Nome">
-        <input type="tel" id="cd-ed-tel" class="field-input mt8" inputmode="numeric" maxlength="15" placeholder="Telefone (opcional)" oninput="mascaraTelefone(this)">
-        <textarea id="cd-ed-obs" class="field-input mt8" rows="2" placeholder="Observações (opcional)"></textarea>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-          <button class="btn" onclick="cancelarEdicaoFicha()">Cancelar</button>
-          <button class="btn btn-primary" onclick="salvarEdicaoFicha()">Salvar</button>
+        <div class="slabel" style="margin-top:0">Nome</div>
+        <input type="text" id="cd-ed-nome" class="field-input">
+        <div class="slabel">Telefone</div>
+        <input type="tel" id="cd-ed-tel" class="field-input" inputmode="numeric" maxlength="15" placeholder="(11) 91234-5678" oninput="mascaraTelefone(this)">
+        <div class="slabel">Observações</div>
+        <textarea id="cd-ed-obs" class="field-input" rows="2" placeholder="Opcional"></textarea>
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:12px">
+          <button class="btn btn-sm" style="width:auto;min-width:110px;margin:0" onclick="cancelarEdicaoFicha()">Cancelar</button>
+          <button class="btn btn-sm btn-primary" style="width:auto;min-width:110px;margin:0" onclick="salvarEdicaoFicha()">Salvar</button>
         </div>
       </div>
       <div id="cd-telefone-area"></div>
@@ -724,8 +727,7 @@ body .par .btn.btn{margin:0!important}
       <div id="cd-atrasado" style="display:flex;justify-content:space-between;margin:8px 2px 0;font-size:13px;font-weight:600;color:var(--danger)"></div>
       <div id="cd-totais" style="margin:8px 2px 0;font-size:13px;color:var(--text2)"></div>
       <div class="slabel">Histórico de compras</div>
-      <div id="cd-lista-vendas"></div>
-      <div id="cd-consorcios"></div>
+      <div><div id="cd-lista-vendas"></div><div id="cd-consorcios"></div></div>
   </div>
 
   <div class="screen" id="modal-compra">
@@ -8129,10 +8131,12 @@ function editarClienteAtual(){
   document.getElementById('cd-ed-obs').value = c.observacoes||'';
   document.getElementById('cd-cabecalho').style.display = 'none';
   document.getElementById('cd-editar').style.display = 'block';
+  document.querySelector('#modal-cliente-detalhe .exp-actions').style.display = 'none';
   document.getElementById('cd-ed-nome').focus();
 }
 function cancelarEdicaoFicha(){
   document.getElementById('cd-editar').style.display = 'none';
+  document.querySelector('#modal-cliente-detalhe .exp-actions').style.display = '';
   document.getElementById('cd-cabecalho').style.display = 'block';
 }
 function salvarEdicaoFicha(){
@@ -8241,7 +8245,7 @@ function abrirDetalheCliente(id){
   const pedidosCli = S.pedidos.filter(p=>p.clienteId===id).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('cd-lista-vendas').innerHTML = (vendas.length||pedidosCli.length)
     ? vendas.map(v=>vendaCardHtml(v,'cliente')).join('') + pedidosCli.map(p=>pedidoCardHtml(p,false,'cliente').replace('onclick="abrirEditarPedido','onclick="closeModal(\'modal-cliente-detalhe\',{silent:true});abrirEditarPedido')).join('')
-    : '<div class="empty-sm">Nenhuma compra registrada</div>';
+    : S.consorcios.some(c=>c.participantes.some(p=>p.clienteId===id)) ? '' : '<div class="empty-sm">Nenhuma compra registrada</div>';
   document.getElementById('cd-saldo').textContent = formatMoney(saldoGeralCliente(id));
   { const a = atrasadoCliente(id); document.getElementById('cd-atrasado').innerHTML = a>0 ? '<span>Atrasado</span><span>'+formatMoney(a)+'</span>' : ''; }
   const tc0 = totalComprasCliente(id), kc = consorcioDaCliente(id), saldoC = saldoClienteTotal(id);
@@ -8264,8 +8268,7 @@ function abrirDetalheCliente(id){
       ${r.sorteio ? `🏆 Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'<b>entregue</b>':'<b>ainda não entregue</b>'}${r.sorteio.pedidoCents>0?` · pedido de ${formatMoney(r.sorteio.pedidoCents)}`:''}` : 'Ainda não foi sorteada'}
     </div>`);
   });
-  document.getElementById('cd-consorcios').innerHTML = blocosCons.length
-    ? '<div class="slabel" style="margin-top:16px">Consórcios</div>' + blocosCons.join('') : '';
+  document.getElementById('cd-consorcios').innerHTML = blocosCons.join('');
   if(!document.getElementById('modal-cliente-detalhe').classList.contains('open')) openModal('modal-cliente-detalhe');
 }
 function recebiDaFicha(){ recebiCliente = clienteDetalheId; renderRecebi(); openModal('modal-recebi'); }
