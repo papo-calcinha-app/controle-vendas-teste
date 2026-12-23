@@ -145,6 +145,8 @@ details.mais[open]>summary{margin-bottom:4px}
 .cliente-row .vc-info{margin-top:6px!important}
 .ja-pagou{display:flex;align-items:center;gap:10px;margin:12px 0 8px;font-size:14px;cursor:pointer}
 .ja-pagou input{width:20px;height:20px;margin:0;accent-color:var(--primary,#8a2342)}
+.nome-peca{width:100%;border:0;background:transparent;padding:0;font:inherit;font-size:12px;color:var(--text2);text-overflow:ellipsis}
+.vc-prod{font-size:11.5px;color:var(--text2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
 .btn-zap{flex:none;width:40px;height:40px;border-radius:50%;border:none;background:rgba(46,125,50,.14);color:#2e7d32;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #lista-clientes .cliente-row{padding-left:19px}
 .lote-card{padding-left:19px}
@@ -3737,9 +3739,115 @@ function lcCarregarLeitor(){
   return lcLeitor;
 }
 function lcPrecos(t){
-  const r=[], re=/R\s*\$\s*([\d.]*\d,\d{2})/g; let m;
-  while((m=re.exec(t))) r.push(Math.round(parseFloat(m[1].replace(/\./g,'').replace(',','.'))*100));
+  const r=[], re=/R\s*\$\s*(?:(\d{1,3}(?:\.\d{3})*|\d+)[,.](\d{2})|(\d{2,3})(00|90))(?!\d)/g; let m;
+  while((m=re.exec(t))) r.push(parseInt((m[1]||m[3]).replace(/\./g,''),10)*100 + parseInt(m[2]||m[4],10));
   return r.filter((x,i)=>x>=100 && x<=999900 && r.indexOf(x)===i);
+}
+  // Nome do produto: acha a etiqueta pela posição do preço, recorta o pedaço logo acima e lê de novo.
+  var leitorNome = null;
+  function carregarLeitorNome(){
+    if(!leitorNome) leitorNome = window.Tesseract.createWorker('por').then(function(w){
+      return w.setParameters({tessedit_pageseg_mode:'6'}).then(function(){ return w; });
+    }).catch(function(e){ leitorNome = null; throw e; });
+    return leitorNome;
+  }
+  // palavras comuns das etiquetas: corrigem uma letra trocada na leitura
+  var PALAVRAS = ['BOXER','TANGA','SUTIÃ','CALCINHA','CUECA','BABY','DOLL','CORPO','ALGODÃO','DENTAL','FIO','KIT','XADREZ','RENDA','CONJUNTO','PIJAMA','CAMISOLA','SHORT','INFANTIL','MICROFIBRA'];
+  function corrigirPalavra(w){
+    if(PALAVRAS.indexOf(w)>=0 || w.length<4) return w;
+    for(var i=0;i<PALAVRAS.length;i++){
+      var p = PALAVRAS[i], dif = 0, j;
+      if(p.length===w.length){ for(j=0;j<w.length;j++) if(p[j]!==w[j]) dif++; if(dif===1) return p; }
+      else if(p.length===w.length+1 && p.indexOf(w)===0) return p;
+    }
+    return w;
+  }
+  // a etiqueta é toda em maiúsculas: o que não for palavra em maiúsculas ou número é ruído
+  function limparNome(texto){
+    var letra = 'A-ZÁÀÂÃÉÊÍÓÔÕÚÇ', boas = [];
+    String(texto||'').split('\n').forEach(function(linha){
+      var tk = linha.trim().split(/\s+/).map(function(w){ return w.replace(/[.,;:|!"'”“’]+$|^[.,;:|!"'”“’]+/g,''); }).filter(function(w){
+        return new RegExp('^(['+letra+']{2,}|\\d{1,5})$').test(w) && !/^(TAMANHO|CONTÉM|PEÇAS?)$/.test(w);
+      }).map(corrigirPalavra);
+      var curta = function(w){ return new RegExp('^['+letra+']{2}$').test(w) && w!=='TM'; };
+      while(tk.length && curta(tk[0])) tk.shift();
+      while(tk.length && curta(tk[tk.length-1])) tk.pop();
+      var tem = tk.some(function(w){ return new RegExp('^['+letra+']{3,}$').test(w) || /^\d{3,5}$/.test(w); });
+      if(tem && tk.join('').length >= linha.replace(/\s/g,'').length*0.5) boas.push(tk.join(' '));
+    });
+    return boas.slice(-2).join(' ');
+  }
+  // entre as leituras, fica a que tem mais palavras confirmadas pelas outras ou conhecidas
+  function escolherNome(cands){
+    var apoio = function(w,i){ return cands.filter(function(o,j){ return j!==i && (' '+o+' ').indexOf(' '+w+' ')>=0; }).length; };
+    var melhor = '', nota = 0;
+    cands.forEach(function(c,i){
+      if(!c) return;
+      var tk = c.split(' ');
+      var k = 0; while(k<tk.length && PALAVRAS.indexOf(tk[k])<0 && !apoio(tk[k],i)) k++;
+      if(k<tk.length) tk = tk.slice(k);
+      var n = tk.reduce(function(s,w){ return s + w.length*(apoio(w,i) + (PALAVRAS.indexOf(w)>=0 ? 1 : 0) - 0.2); }, 0);
+      if(n > nota){ nota = n; melhor = tk.join(' '); }
+    });
+    // código da etiqueta e palavra que só uma leitura viu ficam de fora (é o que mais sai errado)
+    var certas = melhor.split(' ').filter(function(w){
+      if(/^\d{3,}$/.test(w)) return false;
+      if(/^\d{1,2}$/.test(w) || PALAVRAS.indexOf(w)>=0) return true;
+      return cands.filter(function(o){ return o.split(' ').some(function(x){ return x===w || (w.length>3 && x.length===w.length && x.split('').filter(function(l,i){ return l!==w[i]; }).length===1); }); }).length > 1;
+    });
+    return certas.join(' ').replace(/ TM$/,'').split(' ').map(function(w){ return /[AEIOUÁÂÃÉÊÍÓÔÕÚ]/.test(w) ? w.charAt(0)+w.slice(1).toLowerCase() : w; }).join(' ').slice(0,60);
+  }
+  function nomeDaEtiqueta(fonte, dados){
+    var linhas = [];
+    (dados.blocks||[]).forEach(function(b){ b.paragraphs.forEach(function(p){ linhas = linhas.concat(p.lines); }); });
+    var linha = linhas.filter(function(l){ return /R\s*\$\s*\d/.test(l.text); })[0];
+    if(!linha) return Promise.resolve('');
+    var palavra = linha.words.filter(function(v){ return v.text.indexOf('$')>=0; })[0] || linha.words[0];
+    var b = palavra.bbox;
+    var u = Math.min(b.y1-b.y0, (b.x1-b.x0)/Math.max(1,palavra.text.length)*1.7), cy = (b.y0+b.y1)/2;
+    var url = typeof fonte==='string' ? fonte : URL.createObjectURL(fonte);
+    return new Promise(function(ok, falha){ var img = new Image(); img.onload = function(){ ok(img); }; img.onerror = falha; img.src = url; }).then(function(img){
+      return carregarLeitorNome().then(function(w){
+        var cands = [], cortes = [[1.2,9,4.6],[2,11,5.6],[0.6,7,3.8]], k = 0;
+        function proximo(){
+          if(k >= cortes.length || (k>1 && cands[0] && cands[0]===cands[1])) return escolherNome(cands);
+          var c = cortes[k++];
+          var x = Math.max(0,b.x0-u*c[0]), x2 = Math.min(img.width,b.x0+u*c[1]), y = Math.max(0,cy-u*c[2]), y2 = cy-u*0.7;
+          if(y2-y < 8 || x2-x < 20){ cands.push(''); return proximo(); }
+          var tela = document.createElement('canvas'); tela.width = 960; tela.height = Math.round((y2-y)*900/(x2-x))+60;
+          var g = tela.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,tela.width,tela.height);
+          g.filter = 'grayscale(1) contrast(1.6)';
+          g.drawImage(img, x, y, x2-x, y2-y, 30, 30, 900, tela.height-60);
+          return w.recognize(tela.toDataURL('image/png')).then(function(r){ cands.push(limparNome(r.data.text)); return proximo(); });
+        }
+        return proximo();
+      });
+    }).then(function(n){ if(typeof fonte!=='string') URL.revokeObjectURL(url); return n; }, function(){ return ''; });
+  }
+function campoNomePeca(lista,i,f){
+  return '<input type="text" class="nome-peca" placeholder="Peça '+(i+1)+'" aria-label="Produto da peça '+(i+1)+'" value="'+escapeHtml(f.produto||'')+'" oninput="nomearPeca(\''+lista+'\','+i+',this.value)">';
+}
+function nomearPeca(lista,i,v){
+  const f = (lista==='vdFotos' ? vdFotos : lista==='pdFotos' ? pdFotos : fotosAtuais)[i];
+  if(f){ f.produto = v; f.produtoEditado = true; }
+}
+// linha do cartão com o que a cliente levou (nomes lidos das etiquetas)
+function linhaProdutos(fotos){
+  const n = {};
+  (fotos||[]).forEach(f=>{ const p=(f.produto||'').trim(); if(p) n[p]=(n[p]||0)+1; });
+  const t = Object.keys(n).map(p=>(n[p]>1?n[p]+'× ':'')+p).join(', ');
+  return t ? '<div class="vc-prod">'+escapeHtml(t)+'</div>' : '';
+}
+// pedido aceito pelo link: lê os nomes depois, sem segurar o lançamento
+function lerNomesDepois(fotos){
+  lcFila = lcFila.then(async()=>{
+    let achou = false;
+    for(const f of fotos){
+      if(f.produto || !f.data) continue;
+      try{ await lcLerPreco(f.data, f); if(f.produto) achou = true; }catch(e){}
+    }
+    if(achou){ salvar(); renderTelaAtual(); }
+  });
 }
 function lcReduzir(dataUrl,max){
   return new Promise((ok,falha)=>{
@@ -3749,13 +3857,13 @@ function lcReduzir(dataUrl,max){
   });
 }
 // tenta em 3 tamanhos até achar um preço só
-async function lcLerPreco(dataUrl){
+async function lcLerPreco(dataUrl, f){
   const w=await lcCarregarLeitor();
   for(const t of [0,1300,1000]){
     const fonte=t?await lcReduzir(dataUrl,t):dataUrl;
-    const r=await w.recognize(fonte);
+    const r=await w.recognize(fonte, {}, {text:true, blocks:true});
     const a=lcPrecos(r.data.text);
-    if(a.length===1) return a[0];
+    if(a.length===1){ if(f && !f.produtoEditado){ const n=await nomeDaEtiqueta(fonte, r.data); if(n && !f.produtoEditado) f.produto=n; } return a[0]; }
   }
   return 0;
 }
@@ -3764,7 +3872,7 @@ function lcAgendarLeitura(f){
   lcFila=lcFila.then(async()=>{
     if(fotosAtuais.indexOf(f)<0) return;
     try{
-      const c=await lcLerPreco(f.data);
+      const c=await lcLerPreco(f.data, f);
       if(fotosAtuais.indexOf(f)>=0 && !f.editado){
         if(c){ lcAjustar(0, c-(f.valorCents||0)); f.valorCents=c; f.dica='Lido da etiqueta — confira'; }
         else f.dica='Não consegui ler: digite o valor';
@@ -3798,7 +3906,7 @@ function lcFotoTrocada(e){
   const f0=e.target.files[0], i=lcTrocarIdx; e.target.value=''; if(!f0 || i===null || !fotosAtuais[i]) return;
   corrigirOrientacaoImagem(f0).then(dataUrl=>{
     const f=fotosAtuais[i];
-    Object.assign(f, { name: f0.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null });
+    Object.assign(f, { name: f0.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null, produto:'', produtoEditado:false });
     renderFotosAtuais();
     if(!f.editado) lcAgendarLeitura(f);
   }).catch(()=>{ toast('Não foi possível carregar a foto'); });
@@ -3809,7 +3917,7 @@ function renderFotosAtuais(){
     <div class="thumb" style="align-items:center">
       <img src="${f.data}" alt="" style="width:56px;height:56px;cursor:pointer" onclick="zoomFotoUrl(this.src)">
       <div style="flex:1;min-width:0">
-        <div class="tn" style="font-size:12px;color:var(--text2)">Peça ${i+1}</div>
+        <div class="tn">${campoNomePeca('fotosAtuais',i,f)}</div>
         <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da peça ${i+1}" value="${f.valorCents?formatMoney(f.valorCents):''}" oninput="lcValorPeca(${i},this)" style="padding:7px 10px;margin-top:2px">
         <div class="dica" style="font-size:11px;color:var(--text2);margin-top:2px">${f.dica||''}</div>
       </div>
@@ -3973,9 +4081,9 @@ function estadoParaPersistir(){
     ...S,
     vendas: S.vendas.map(v=>({
       ...v,
-      fotos: (v.fotos||[]).map(f=>({name:f.name, type:f.type, driveId:f.driveId||null, driveLink:f.driveLink||null, valorCents:f.valorCents||null}))
+      fotos: (v.fotos||[]).map(f=>({name:f.name, type:f.type, driveId:f.driveId||null, driveLink:f.driveLink||null, valorCents:f.valorCents||null, produto:f.produto||''}))
     })),
-    pedidos: S.pedidos.map(p=> p.fotos ? {...p, fotos: p.fotos.map(f=>({name:f.name, type:f.type, driveId:f.driveId||null, driveLink:f.driveLink||null, valorCents:f.valorCents||null}))} : p)
+    pedidos: S.pedidos.map(p=> p.fotos ? {...p, fotos: p.fotos.map(f=>({name:f.name, type:f.type, driveId:f.driveId||null, driveLink:f.driveLink||null, valorCents:f.valorCents||null, produto:f.produto||''}))} : p)
   };
 }
 function salvar(){
@@ -4529,7 +4637,7 @@ function pedidoCardHtml(p, semAcoes, ctx){
   const nome = ctx==='cliente' ? (m?escapeHtml(m.nome):'—') : ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):(p.tipo==='uso_proprio' ? 'Uso próprio' : p.tipo==='presente' ? 'Presente'+(p.beneficiario?' · '+escapeHtml(p.beneficiario):'') : 'Cliente removida'))+'</span>'+(vendasComTag?'<span class="vtag">'+(m?escapeHtml(m.nome):'—')+'</span>':'')+'</span>' : (cli?escapeHtml(cli.nome):(p.tipo==='uso_proprio' ? 'Uso próprio' : p.tipo==='presente' ? 'Presente'+(p.beneficiario?' · '+escapeHtml(p.beneficiario):'') : 'Cliente removida'))+(ctx==='pedido'?'':' · '+(m?escapeHtml(m.nome):'—'));
   const atrasP = saldo>0 && (p.parcelas||[]).some(x=>!x.pago && x.venc < hojeISO());
   return `<div class="cliente-row" style="--faixa:${atrasP?'var(--danger)':status==='interno'?'var(--border2)':faixa==='st-ok'?'var(--ok)':faixa==='st-warn'?'var(--warn)':'var(--border2)'}" onclick="abrirEditarPedido('${p.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents || (status==='interno' ? p.custoCents||0 : 0))}${saldo>0&&status!=='pendente'?' · '+(ctx==='vendas'?'<span class="vfalta">a receber '+formatMoney(saldo)+'</span>':'a receber '+formatMoney(saldo)):''}${chip?' · '+chip:''}${parc}</div></div>
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nome}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${p.descricao?escapeHtml(p.descricao)+' · ':''}${formatMoney(p.valorVendaCents || (status==='interno' ? p.custoCents||0 : 0))}${saldo>0&&status!=='pendente'?' · '+(ctx==='vendas'?'<span class="vfalta">a receber '+formatMoney(saldo)+'</span>':'a receber '+formatMoney(saldo)):''}${chip?' · '+chip:''}${parc}</div>${linhaProdutos(p.fotos)}</div>
     <div style="display:flex;gap:6px;flex-shrink:0">${btns}</div>
   </div>`;
 }
@@ -4928,7 +5036,7 @@ function salvarPedido(){
     custoCents: venda ? getCents('pd-custo') : valor,
     tipo: pdTipo,
     beneficiario: pdTipo==='presente' ? document.getElementById('pd-beneficiario').value.trim() : '',
-    fotos: pdFotos.map(({lendo,dica,editado,...f})=>f),
+    fotos: pdFotos.map(({lendo,dica,editado,produtoEditado,...f})=>f),
     margemPercentual: isNaN(margem) ? null : margem,
     data: document.getElementById('pd-data').value || hojeISO(),
     status: document.getElementById('pd-status').value,
@@ -6831,7 +6939,7 @@ function vendaCardHtml(v, ctx){
   const atras = vendaAtrasada(v);
   const faixaV = v.tipo!=='venda' ? 'var(--border2)' : atras ? 'var(--danger)' : pend ? 'var(--warn)' : 'var(--ok)';
   return `<div class="cliente-row" style="--faixa:${faixaV}" onclick="abrirDetalheVenda('${v.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${ctx==='vendas'&&v.tipo==='venda'?'':marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${pl(v.quantidadePecas,'peça','peças')} · ${formatMoney(v.valorTotalCents)}${ctx==='vendas'?(l&&vendasComLote?' · '+escapeHtml(nomeLoteCurto(l.nome)):''):' · '+formatDate(v.data).slice(0,5)}${status==='parcial'?(ctx==='vendas' ? ' · <span class="vfalta">a receber '+formatMoney(saldoVenda(v))+'</span>' : ' · parcial'):''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}${atras?' · <span style="color:var(--danger)">venceu '+formatDate(vencimentoVenda(v)).slice(0,5)+'</span>':''}</div></div>
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${ctx==='vendas'&&v.tipo==='venda'?'':marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${pl(v.quantidadePecas,'peça','peças')} · ${formatMoney(v.valorTotalCents)}${ctx==='vendas'?(l&&vendasComLote?' · '+escapeHtml(nomeLoteCurto(l.nome)):''):' · '+formatDate(v.data).slice(0,5)}${status==='parcial'?(ctx==='vendas' ? ' · <span class="vfalta">a receber '+formatMoney(saldoVenda(v))+'</span>' : ' · parcial'):''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}${atras?' · <span style="color:var(--danger)">venceu '+formatDate(vencimentoVenda(v)).slice(0,5)+'</span>':''}</div>${linhaProdutos(v.fotos)}</div>
     ${dir}
   </div>`;
 }
@@ -7026,7 +7134,7 @@ function carregarFotosDrive(){
       el.onclick = ()=>zoomFotoUrl(url);
     }catch(e){
       // sem conexão ou sem login: deixa o link como último recurso
-      if(link){ el.querySelector('.tn').outerHTML = '<a class="tn" href="'+link+'" target="_blank">'+el.querySelector('.tn').textContent+'</a>'; }
+      if(link){ el.querySelector('.tn').insertAdjacentHTML('beforeend','<a href="'+link+'" target="_blank" style="font-size:11px">ver foto</a>'); }
     }
   });
 }
@@ -7061,12 +7169,13 @@ async function aceitarRecebido(id){
   const v = document.getElementById('lancar-valor'); v.value = String(p.valorCents); mascaraValor(v);
   document.getElementById('lancar-obs').value = 'Pedido pelo link';
   fotosAtuais = fotos; renderFotosAtuais('lancar');
+  if(S.lotes.filter(l=>l.status==='aberto').length>1) lerNomesDepois(fotos);
   const mais = document.querySelector('#lancar-form details.mais'); if(mais) mais.open = true;
   pedidoRecebidoAtual = id;
   window.scrollTo(0,0);
   // Com um lote só aberto, lança direto (um toque a menos). Com mais de um, deixa escolher o lote na tela.
   const abertos = S.lotes.filter(l=>l.status==='aberto');
-  if(abertos.length===1){ document.getElementById('lancar-lote-select').value = abertos[0].id; addVenda(); }
+  if(abertos.length===1){ document.getElementById('lancar-lote-select').value = abertos[0].id; addVenda(); lerNomesDepois(fotos); }
   else toast('Confira o lote e toque em lançar');
 }
 function concluirRecebido(){
@@ -7249,7 +7358,7 @@ function vdRenderFotos(){
       : '<span class="ti"><svg class="icon"><use href="#i-image"/></svg></span>';
     const drive = f.data ? '' : ' data-drive="'+escapeHtml(f.driveId||'')+'" data-link="'+escapeHtml(f.driveLink||'')+'"';
     return '<div class="thumb" style="align-items:center"'+drive+'>'+img
-      + '<div style="flex:1;min-width:0"><div class="tn" style="font-size:12px;color:var(--text2)">Peça '+(i+1)+'</div>'
+      + '<div style="flex:1;min-width:0"><div class="tn">'+campoNomePeca('vdFotos',i,f)+'</div>'
       + '<input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da peça '+(i+1)+'" value="'+(f.valorCents?formatMoney(f.valorCents):'')+'" oninput="vdValorPeca('+i+',this)" style="padding:7px 10px;margin-top:2px">'
       + '<div class="dica" style="font-size:11px;color:var(--text2);margin-top:2px">'+(f.dica||'')+'</div></div>'
       + '<button class="tr" style="color:var(--text2)" onclick="vdTrocarFoto('+i+')" title="Trocar a foto" aria-label="Trocar a foto">↻</button>'
@@ -7270,7 +7379,7 @@ function vdAgendarLeitura(f){
   lcFila=lcFila.then(async()=>{
     if(vdFotos.indexOf(f)<0) return;
     try{
-      const c=await lcLerPreco(f.data);
+      const c=await lcLerPreco(f.data, f);
       if(vdFotos.indexOf(f)>=0 && !f.editado){
         if(c){ vdAjustar(0, c-(f.valorCents||0)); f.valorCents=c; f.dica='Lido da etiqueta — confira'; }
         else f.dica='Não consegui ler: digite o valor';
@@ -7303,7 +7412,7 @@ function vdTrocarFoto(i){ vdTrocarIdx = i; document.getElementById('vd-foto-troc
 function vdFotoTrocada(e){
   const f = e.target.files[0], i = vdTrocarIdx; if(!f || i===null || !vdFotos[i]) return;
   corrigirOrientacaoImagem(f).then(data=>{
-    Object.assign(vdFotos[i], { name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null });
+    Object.assign(vdFotos[i], { name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null, produto:'', produtoEditado:false });
     vdRenderFotos();
   }).catch(()=>toast('Não foi possível carregar a foto'));
   e.target.value='';
@@ -7323,7 +7432,7 @@ function pdRenderFotos(){
       : '<span class="ti"><svg class="icon"><use href="#i-image"/></svg></span>';
     const drive = f.data ? '' : ' data-drive="'+escapeHtml(f.driveId||'')+'" data-link="'+escapeHtml(f.driveLink||'')+'"';
     return '<div class="thumb" style="align-items:center"'+drive+'>'+img
-      + '<div style="flex:1;min-width:0"><div class="tn" style="font-size:12px;color:var(--text2)">Peça '+(i+1)+'</div>'
+      + '<div style="flex:1;min-width:0"><div class="tn">'+campoNomePeca('pdFotos',i,f)+'</div>'
       + '<input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da peça '+(i+1)+'" value="'+(f.valorCents?formatMoney(f.valorCents):'')+'" oninput="pdValorPeca('+i+',this)" style="padding:7px 10px;margin-top:2px">'
       + '<div class="dica" style="font-size:11px;color:var(--text2);margin-top:2px">'+(f.dica||'')+'</div></div>'
       + '<button class="tr" style="color:var(--text2)" onclick="pdTrocarFoto('+i+')" title="Trocar a foto" aria-label="Trocar a foto">↻</button>'
@@ -7344,7 +7453,7 @@ function pdAgendarLeitura(f){
   lcFila=lcFila.then(async()=>{
     if(pdFotos.indexOf(f)<0) return;
     try{
-      const c=await lcLerPreco(f.data);
+      const c=await lcLerPreco(f.data, f);
       if(pdFotos.indexOf(f)>=0 && !f.editado){
         if(c){ pdAjustar(0, c-(f.valorCents||0)); f.valorCents=c; f.dica='Lido da etiqueta — confira'; }
         else f.dica='Não consegui ler: digite o valor';
@@ -7378,7 +7487,7 @@ function pdTrocarFoto(i){ pdTrocarIdx = i; document.getElementById('pd-foto-troc
 function pdFotoTrocada(e){
   const f = e.target.files[0], i = pdTrocarIdx; if(!f || i===null || !pdFotos[i]) return;
   corrigirOrientacaoImagem(f).then(data=>{
-    Object.assign(pdFotos[i], { name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null });
+    Object.assign(pdFotos[i], { name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null, produto:'', produtoEditado:false });
     pdRenderFotos();
   }).catch(()=>toast('Não foi possível carregar a foto'));
   e.target.value='';
@@ -7423,7 +7532,7 @@ function salvarEdicaoVenda(){
   v.clienteId = vdTipo==='venda' ? document.getElementById('vd-cliente').value : null;
   v.beneficiario = vdTipo==='presente' ? document.getElementById('vd-beneficiario').value.trim() : '';
   v.loteId = loteNovo;
-  v.fotos = vdFotos.map(({lendo,dica,editado,...f})=>f);
+  v.fotos = vdFotos.map(({lendo,dica,editado,produtoEditado,...f})=>f);
   v.quantidadePecas = parseInt(document.getElementById('vd-qtd').value||'0',10);
   const dataNova = document.getElementById('vd-data').value;
   if(!dataNova){ toast('Escolha a data da venda'); return; }   // data vazia quebrava a lista
