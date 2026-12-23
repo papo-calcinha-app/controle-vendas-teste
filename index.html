@@ -739,7 +739,7 @@ body .par .btn.btn{margin:0!important}
           <button class="btn btn-sm" style="width:auto;min-width:110px;margin:0" onclick="cancelarEdicaoFicha()">Cancelar</button>
           <button class="btn btn-sm btn-primary" style="width:auto;min-width:110px;margin:0" onclick="salvarEdicaoFicha()">Salvar</button>
         </div>
-        <button type="button" id="cd-juntar" onclick="abrirJuntarCliente()" style="display:block;margin:14px auto 0;background:none;border:0;padding:4px 8px;font:inherit;font-size:13px;color:var(--primary);text-decoration:underline;cursor:pointer">Juntar com outra cliente</button>
+        <button type="button" id="cd-juntar" onclick="abrirJuntarCliente()" style="display:block;margin:14px auto 0;background:none;border:0;padding:4px 8px;font:inherit;font-size:13px;color:var(--primary);text-decoration:underline;cursor:pointer">Mesclar com outra cliente</button>
       </div>
       <div id="cd-telefone-area"></div>
       <div class="total-bar mt8"><span>A receber</span><strong id="cd-saldo">R$ 0,00</strong></div>
@@ -1032,11 +1032,11 @@ body .par .btn.btn{margin:0!important}
 <div class="modal-overlay" id="modal-juntar">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-juntar')" aria-label="Fechar">✕</button>
-    <div class="modal-title">Juntar clientes</div>
+    <div class="modal-title">Mesclar clientes</div>
     <div class="slabel" id="juntar-pergunta"></div>
     <select id="juntar-outra" class="field-input" onchange="previaJuntar()"></select>
     <div id="juntar-previa" style="font-size:13px;line-height:1.5;margin-top:12px"></div>
-    <button type="button" class="btn btn-primary mt16" id="juntar-ok" onclick="juntarClientes()">Juntar</button>
+    <button type="button" class="btn btn-primary mt16" id="juntar-ok" onclick="juntarClientes()">Mesclar</button>
   </div>
 </div>
 
@@ -4038,6 +4038,7 @@ function closeModal(id, opts){
     if(!paginaAberta) go(telaAtual);
     return;
   }
+  if(id==='modal-sorteio') pararAnimacaoSorteio();
   const el=document.getElementById(id);
   const estavaAberto=el.classList.contains('open');
   el.classList.remove('open');
@@ -5654,7 +5655,7 @@ function alternarMensalidade(partId){
 let audioCtx = null;
 const somLigado = ()=> localStorage.getItem('cvt_som') !== '0';
 function atualizarBotaoSom(){ const b=document.getElementById('sr-som'); if(b) b.innerHTML = '<svg class="icon"><use href="#i-'+(somLigado()?'sound':'mute')+'"/></svg>'; }
-function alternarSomSorteio(){ localStorage.setItem('cvt_som', somLigado() ? '0' : '1'); atualizarBotaoSom(); }
+function alternarSomSorteio(){ localStorage.setItem('cvt_som', somLigado() ? '0' : '1'); atualizarBotaoSom(); if(mesaSom) mesaSom.gain.value = somLigado() ? 1 : 0; }
 function prepararAudio(){
   if(!somLigado()) return null;
   try{
@@ -5671,22 +5672,96 @@ function nota(freq, inicio, dur, tipo, vol){
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol||0.15, t+0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
-  o.connect(g); g.connect(audioCtx.destination);
+  o.connect(g); g.connect(mesaSom||audioCtx.destination);
   o.start(t); o.stop(t+dur+0.05);
 }
-const ESCALA_SORTEIO = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]; // pentatônica de Dó
-function somTique(i, total){
-  const f = ESCALA_SORTEIO[i % ESCALA_SORTEIO.length] * (i > total-5 ? 2 : 1);
-  nota(f, 0, 0.12, 'triangle', 0.13);
-  nota(130, 0, 0.08, 'sine', 0.12); // batida grave, dá o "ritmo" da roleta
+// Trilha do sorteio: feita na hora pelo próprio app (sem arquivo de música).
+// Tudo passa por uma "mesa" para parar de uma vez ao fechar a tela.
+let mesaSom = null, ruidoBuf = null;
+function novaMesaSom(){
+  calarSorteio();
+  if(!audioCtx) return;
+  mesaSom = audioCtx.createGain();
+  mesaSom.gain.value = somLigado() ? 1 : 0;
+  const comp = audioCtx.createDynamicsCompressor();
+  mesaSom.connect(comp); comp.connect(audioCtx.destination);
 }
-function somFanfarra(){
-  // tá-tá-tá-TÃÃ: arpejo subindo e acorde final
-  [523.25, 659.25, 783.99].forEach((f,k)=>nota(f, k*0.13, 0.22, 'square', 0.09));
-  [523.25, 659.25, 783.99, 1046.5].forEach(f=>nota(f, 0.42, 1.1, 'triangle', 0.13));
-  nota(261.63, 0.42, 1.1, 'sine', 0.16);
-  [1046.5, 1318.5, 1568].forEach((f,k)=>nota(f, 0.9+k*0.1, 0.5, 'sine', 0.07));
+function calarSorteio(){ if(mesaSom){ try{ mesaSom.disconnect(); }catch(e){} mesaSom = null; } }
+// chiado filtrado: chimbal, caixa e prato
+function chiado(inicio, dur, freq, vol, sobe){
+  if(!audioCtx || !mesaSom) return;
+  if(!ruidoBuf){
+    ruidoBuf = audioCtx.createBuffer(1, audioCtx.sampleRate*2, audioCtx.sampleRate);
+    const d = ruidoBuf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+  }
+  const t = audioCtx.currentTime + inicio;
+  const s = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+  s.buffer = ruidoBuf; s.loop = true; f.type = 'highpass';
+  f.frequency.setValueAtTime(freq, t);
+  if(sobe) f.frequency.exponentialRampToValueAtTime(sobe, t+dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  s.connect(f); f.connect(g); g.connect(mesaSom);
+  s.start(t); s.stop(t+dur+0.05);
 }
+function bumbo(inicio, vol){
+  if(!audioCtx || !mesaSom) return;
+  const t = audioCtx.currentTime + inicio;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t+0.14);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t+0.22);
+  o.connect(g); g.connect(mesaSom); o.start(t); o.stop(t+0.25);
+}
+const BATIDA = 60/124;                                   // segundos por batida
+const BAIXOS = [110, 87.31, 130.81, 98];                  // Lá, Fá, Dó, Sol
+const ACORDES = [[440,523.25,659.25],[349.23,440,523.25],[523.25,659.25,783.99],[392,493.88,587.33]];
+function musicaGiro(seg){
+  const total = Math.floor(seg/BATIDA);
+  for(let b=0;b<total;b++){
+    const t = b*BATIDA, k = Math.floor(b/4)%4, fim = b > total-5;   // no fim esvazia para dar suspense
+    bumbo(t, fim?0.3:0.45);
+    chiado(t+BATIDA/2, 0.07, 7000, 0.09);
+    if(fim) continue;
+    if(b%2) chiado(t, 0.16, 1800, 0.14);
+    nota(BAIXOS[k], t+BATIDA/2, 0.22, 'sawtooth', 0.07);
+    [0,1,2,1].forEach((n,i)=>nota(ACORDES[k][n], t+i*BATIDA/4, 0.11, 'triangle', 0.05));
+  }
+}
+function somTique(){ nota(1700, 0, 0.035, 'square', 0.05); }
+function somSuspense(seg){
+  // rufo cada vez mais rápido e um chiado subindo até a revelação
+  let t = 0, passo = 0.14;
+  while(t < seg-0.05){ chiado(t, 0.07, 1500, 0.08+0.18*(t/seg)); nota(98+90*(t/seg), t, 0.08, 'sine', 0.14); t += passo; passo = Math.max(0.045, passo*0.93); }
+  chiado(0, seg, 300, 0.07, 9000);
+}
+function musicaVitoria(){
+  bumbo(0, 0.7); chiado(0, 1.6, 3500, 0.3);
+  [523.25,659.25,783.99,1046.5].forEach(f=>nota(f, 0, 1.2, 'triangle', 0.11));
+  const melodia = [783.99,1046.5,1318.5,1046.5,1174.7,1318.5,1568,1318.5];
+  for(let b=1;b<12;b++){
+    const t = b*BATIDA;
+    bumbo(t, 0.4); chiado(t+BATIDA/2, 0.07, 7000, 0.1); if(b%2) chiado(t, 0.16, 1800, 0.14);
+    nota(b<6?130.81:98, t+BATIDA/2, 0.22, 'sawtooth', 0.07);
+    nota(melodia[(b-1)%8], t, 0.2, 'square', 0.05); nota(melodia[b%8], t+BATIDA/2, 0.2, 'square', 0.05);
+  }
+  [523.25,659.25,783.99,1046.5].forEach(f=>nota(f, 12*BATIDA, 1.8, 'triangle', 0.11));
+  bumbo(12*BATIDA, 0.6); chiado(12*BATIDA, 1.8, 4000, 0.22);
+}
+// Momentos (ms) em que cada divisão da roda passa pelo ponteiro, na mesma curva do giro.
+function passagensRoda(de, para, fatia, dur){
+  const [x1,y1,x2,y2] = CURVA_GIRO;
+  const bez = (a,b,u)=> 3*(1-u)*(1-u)*u*a + 3*(1-u)*u*u*b + u*u*u;
+  const r = []; let prox = Math.floor(de/fatia)+1, ultimo = -999;
+  for(let i=1;i<=1500;i++){
+    const u = i/1500, ang = de + (para-de)*bez(y1,y2,u), t = dur*bez(x1,x2,u);
+    if(ang < prox*fatia) continue;
+    prox = Math.floor(ang/fatia)+1;
+    if(t-ultimo >= 65){ r.push(t); ultimo = t; }   // no começo passa rápido demais para estalar em todas
+  }
+  return r;
+}
+const CURVA_GIRO = [.12,.62,.08,1];
 let confeteAnim = null;
 function lancarConfete(){
   if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -5734,7 +5809,7 @@ function pararConfete(){
 
 let sorteioTimer = null, sorteioAnimando = false;
 let sorteioTicks = [];
-function pararAnimacaoSorteio(){ if(sorteioTimer){ clearTimeout(sorteioTimer); sorteioTimer=null; } sorteioTicks.forEach(clearTimeout); sorteioTicks=[]; sorteioAnimando=false; pararConfete(); }
+function pararAnimacaoSorteio(){ if(sorteioTimer){ clearTimeout(sorteioTimer); sorteioTimer=null; } sorteioTicks.forEach(clearTimeout); sorteioTicks=[]; sorteioAnimando=false; calarSorteio(); pararConfete(); }
 function indiceAleatorio(n){
   if(window.crypto && crypto.getRandomValues){ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; }
   return Math.floor(Math.random()*n);
@@ -5814,24 +5889,29 @@ function iniciarSorteio(){
   // a sorteada já está escolhida (idx); aqui só se escolhe em qual das fatias dela a roda para
   const alvo = idx + n*indiceAleatorio(rp);
   const reduzir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dur = (reduzir || n===1) ? 0 : 6500;
-  const bip = (f)=>{ if(audioCtx && somLigado()) nota(f, 0, 0.18, 'sine', 0.18); };
+  const dur = (reduzir || n===1) ? 0 : 13000;
+  const bip = (f)=>{ nota(f, 0, 0.18, 'sine', 0.18); bumbo(0, 0.4); };
+  novaMesaSom();
   sorteioTicks = [];
   const girar = ()=>{
     cont.style.display = 'none';
     document.getElementById('sr-rotulo').textContent = 'Sorteando…';
     rd.className = '';
     const jitter = (indiceAleatorio(1000)/1000 - .5) * A * .6;
-    roletaRot = Math.ceil(roletaRot/360)*360 + 360*6 - (alvo*A + A/2) + jitter;
+    const antes = roletaRot;
+    roletaRot = Math.ceil(roletaRot/360)*360 + 360*11 - (alvo*A + A/2) + jitter;
     const g = document.getElementById('sr-roda-g');
-    g.style.transition = dur ? 'transform '+(dur/1000)+'s cubic-bezier(.08,.72,.04,1)' : 'none';
+    g.style.transition = dur ? 'transform '+(dur/1000)+'s cubic-bezier('+CURVA_GIRO.join(',')+')' : 'none';
     void g.getBoundingClientRect();
     g.style.transform = 'rotate('+roletaRot+'deg)';
     const pont = document.getElementById('sr-pont');
-    if(dur){ const TQ = 34; for(let k=1;k<=TQ;k++) sorteioTicks.push(setTimeout(()=>{
-      if(audioCtx && somLigado()) somTique(k, TQ);
-      pont.style.transform = 'rotate(-22deg)'; setTimeout(()=>{ pont.style.transform=''; }, 70);
-    }, dur*Math.pow(k/TQ,1.8))); }
+    if(dur){
+      musicaGiro(dur/1000);
+      passagensRoda(antes, roletaRot, A, dur).forEach(t=>sorteioTicks.push(setTimeout(()=>{
+        somTique();
+        pont.style.transform = 'rotate(-22deg)'; setTimeout(()=>{ pont.style.transform=''; }, 50);
+      }, t)));
+    }
     sorteioTimer = setTimeout(suspense, dur+150);
   };
   // Roda parou: tambor e "E a sorteada é…" antes de revelar
@@ -5839,8 +5919,8 @@ function iniciarSorteio(){
     document.getElementById('sr-rotulo').textContent = 'E a sorteada é…';
     nomeEl.textContent = '❓'; nomeEl.style.color = 'var(--text2)'; nomeEl.classList.remove('pop'); void nomeEl.offsetWidth; nomeEl.classList.add('pop');
     if(navigator.vibrate) navigator.vibrate([60,40,60,40,60,40,120]);
-    if(audioCtx && somLigado()) for(let k=0;k<18;k++) sorteioTicks.push(setTimeout(()=>nota(95+k*5,0,0.09,'triangle',0.1+k*0.006), k*85));
-    sorteioTimer = setTimeout(revelar, 1700);
+    somSuspense(2.6);
+    sorteioTimer = setTimeout(revelar, 2600);
   };
   const revelar = ()=>{
     sorteioAnimando = false; sorteioTimer = null; sorteioTicks = [];
@@ -5857,7 +5937,7 @@ function iniciarSorteio(){
     btn.style.display = 'none';
     document.getElementById('sr-wa').style.display = 'flex';
     if(navigator.vibrate) navigator.vibrate([120,60,120,60,260]);
-    if(audioCtx && somLigado()){ somFanfarra(); sorteioTicks.push(setTimeout(somFanfarra, 1300)); }
+    musicaVitoria();
     lancarConfete();
   };
   document.getElementById('sr-rotulo').style.fontWeight = ''; document.getElementById('sr-rotulo').style.color = '';
@@ -5882,7 +5962,7 @@ function respostaSorteio(r){
   document.getElementById('sr-pergunta').style.display = 'none';
   if(r==='registrar'){
     registrarSorteioAtual();
-    sorteioPick = null; pararConfete(); closeModal('modal-sorteio'); toast('Sorteio registrado');
+    sorteioPick = null; pararAnimacaoSorteio(); closeModal('modal-sorteio'); toast('Sorteio registrado');
   } else if(r==='de-novo'){
     document.getElementById('sr-wa').style.display = 'none';
     document.getElementById('sr-btn-sortear').style.display = '';
@@ -8568,7 +8648,7 @@ function trocarClienteId(obj, de, para){
 function juntarClientes(){
   const fica = cliente(juntarFicaId), sai = cliente(document.getElementById('juntar-outra').value);
   if(!fica || !sai || fica===sai) return;
-  if(!confirm('Juntar "'+sai.nome+'" em "'+fica.nome+'"? Isso não dá para desfazer.')) return;
+  if(!confirm('Mesclar "'+sai.nome+'" em "'+fica.nome+'"? Isso não dá para desfazer.')) return;
   if(!(fica.telefone||'').trim()) fica.telefone = sai.telefone||'';
   const extras = [sai.telefone, ...(fica.outrosTelefones||[]), ...(sai.outrosTelefones||[])]
     .filter(t=>chaveTelefone(t) && chaveTelefone(t)!==chaveTelefone(fica.telefone));
@@ -8584,7 +8664,7 @@ function juntarClientes(){
   S.clientes = S.clientes.filter(c=>c.id!==sai.id);
   salvar();
   closeModal('modal-juntar');
-  toast('Clientes juntadas');
+  toast('Clientes mescladas');
   abrirDetalheCliente(fica.id);
   renderTelaAtual();
 }
