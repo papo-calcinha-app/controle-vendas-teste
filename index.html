@@ -137,8 +137,6 @@ details.mais[open]>summary{margin-bottom:4px}
 .filtro-cli .formas button{flex:1 1 auto}
 .filtro-cli.prod-wrap .ev-sel-menu{left:auto;right:0;width:200px}
 #modal-pedido.sem-cliente #pd-area-pagamento{display:none!important}
-.filtro-vendas{overflow-x:auto;margin-bottom:10px}
-.filtro-vendas button{flex:1 0 auto;padding:0 10px;font-size:12.5px;white-space:nowrap}
 .btn-zap{flex:none;width:40px;height:40px;border-radius:50%;border:none;background:rgba(46,125,50,.14);color:#2e7d32;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #lista-clientes .cliente-row{padding-left:19px}
 .lote-card{padding-left:19px}
@@ -7876,14 +7874,12 @@ function cadastrarTelefone(id){
 }
 function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
 // ─── VENDAS: tudo que ela vendeu (lingerie e produtos de marca), por dia ───
-let vendasProdutos = [];   // botões ligados: 'lingerie' e/ou ids de marca. Nenhum ligado = mostra tudo
-let vendasFalta = false;   // botão "Falta receber" ligado
+let vendasFiltro = 'todas';   // 'todas', 'atrasadas', 'areceber', 'pagas', 'lingerie' ou o id de uma marca
 let vendasEncAberto = false;   // o bloco recolhido "Encerrados" está aberto (lembra entre uma atualização e outra)
 let vendasLimite = 60;
 let vendasComTag = true, vendasComLote = true;   // vendasComTag fica sempre ligado (o produto aparece em toda linha)   // só mostram o produto/lote em cada linha quando há mais de um (senão repetia em todas)
-function alternarVendasProduto(f){ vendasProdutos = vendasProdutos.includes(f) ? vendasProdutos.filter(x=>x!==f) : vendasProdutos.concat(f); vendasLimite = 60; renderListaVendas(); }
+function setFiltroVendas(f){ vendasFiltro = f; vendasLimite = 60; renderListaVendas(); }
 function lembrarVendasEnc(el){ vendasEncAberto = el.open; }
-function alternarVendasFalta(){ vendasFalta = !vendasFalta; vendasLimite = 60; renderListaVendas(); }
 function maisVendas(){ vendasLimite += 60; renderListaVendas(); }
 function rotuloDia(iso){
   if(!iso) return 'Sem data';
@@ -7897,11 +7893,9 @@ function rotuloDia(iso){
 }
 function renderListaVendas(){
   const itens = [];
-  S.vendas.forEach(v=>itens.push({tipo:'l', loteId:v.loteId, data:v.data||'', cri:v.criadoEm||0, cliId:v.clienteId, extra:v.beneficiario||'', valor:v.tipo==='venda'?v.valorTotalCents:0, falta:v.tipo==='venda'&&saldoVenda(v)>0, marcaId:null, enc:(lote(v.loteId)||{}).status==='fechado', html:()=>vendaCardHtml(v,'vendas')}));
-  S.pedidos.forEach(p=>itens.push({tipo:'p', data:p.data||'', cri:p.criadoEm||0, cliId:p.clienteId, extra:'', valor:p.valorVendaCents||0, falta:saldoPedido(p)>0, marcaId:p.marcaId, enc:!!(p.compraId && (compra(p.compraId)||{}).status==='finalizado'), html:()=>pedidoCardHtml(p,false,'vendas')}));
+  S.vendas.forEach(v=>itens.push({tipo:'l', loteId:v.loteId, data:v.data||'', cri:v.criadoEm||0, cliId:v.clienteId, extra:v.beneficiario||'', valor:v.tipo==='venda'?v.valorTotalCents:0, falta:v.tipo==='venda'&&saldoVenda(v)>0, atras:v.tipo==='venda'&&vendaAtrasada(v), paga:v.tipo==='venda'&&saldoVenda(v)<=0, marcaId:null, enc:(lote(v.loteId)||{}).status==='fechado', html:()=>vendaCardHtml(v,'vendas')}));
+  S.pedidos.forEach(p=>itens.push({tipo:'p', data:p.data||'', cri:p.criadoEm||0, cliId:p.clienteId, extra:'', valor:p.valorVendaCents||0, falta:saldoPedido(p)>0, atras:saldoPedido(p)>0&&(p.parcelas||[]).some(x=>!x.pago&&x.venc<hojeISO()), paga:(!p.tipo||p.tipo==='venda')&&saldoPedido(p)<=0, marcaId:p.marcaId, enc:!!(p.compraId && (compra(p.compraId)||{}).status==='finalizado'), html:()=>pedidoCardHtml(p,false,'vendas')}));
   const marcasUsadas = S.marcas.filter(m=>itens.some(i=>i.marcaId===m.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  vendasProdutos = vendasProdutos.filter(f=> f==='lingerie' || marcasUsadas.some(m=>m.id===f));
-  const doProduto = i => !vendasProdutos.length || vendasProdutos.some(f=> f==='lingerie' ? i.tipo==='l' : i.marcaId===f);
   const q = document.getElementById('busca-vendas').value;
   const daBusca = i => {
     if(!q.trim()) return true;
@@ -7909,20 +7903,28 @@ function renderListaVendas(){
     return !!((c && clienteCombinaBusca(c,q)) || (i.extra && normBusca(i.extra).includes(normBusca(q))));
   };
   const nProd = id => itens.filter(i=> id==='lingerie' ? i.tipo==='l' : i.marcaId===id).length;
-  const chip = (ativo,fn,arg,rotulo)=>'<button type="button" class="'+(ativo?'sel':'')+'" onclick="'+fn+'('+(arg?'\''+arg+'\'':'')+')">'+rotulo+'</button>';
+  // uma linha só, igual à de Clientes: o que é menos usado fica em "Mais"
+  const porStatus = { todas:()=>true, atrasadas:i=>i.atras, areceber:i=>i.falta, pagas:i=>i.paga };
+  const extras = [['pagas','Pagas',itens.filter(porStatus.pagas).length]]
+    .concat(itens.some(i=>i.tipo==='l') ? [['lingerie',escapeHtml(nomeCurtoLingerie()),nProd('lingerie')]] : [])
+    .concat(marcasUsadas.map(m=>[m.id,escapeHtml(m.nome),nProd(m.id)]));
+  if(!porStatus[vendasFiltro] && !extras.some(e=>e[0]===vendasFiltro)) vendasFiltro = 'todas';
+  const extraSel = extras.find(e=>e[0]===vendasFiltro);
+  const faixaBtn = (id,rotulo)=>'<button type="button" class="'+(vendasFiltro===id?'sel':'')+'" onclick="setFiltroVendas(\''+id+'\')">'+rotulo+'</button>';
   document.getElementById('vendas-filtros').innerHTML = itens.length
-    ? '<div class="formas filtro-vendas">'
-        + (itens.some(i=>i.tipo==='l') ? chip(vendasProdutos.includes('lingerie'),'alternarVendasProduto','lingerie',escapeHtml(nomeCurtoLingerie())+' '+nProd('lingerie')) : '')
-        + marcasUsadas.map(m=>chip(vendasProdutos.includes(m.id),'alternarVendasProduto',m.id,escapeHtml(m.nome)+' '+nProd(m.id))).join('')
-        + chip(vendasFalta,'alternarVendasFalta','','A receber')
-        + '</div>'
+    ? '<div class="ev-sel prod-wrap filtro-cli"><div class="formas">'
+        + faixaBtn('todas','Todas') + faixaBtn('atrasadas','Atrasadas '+itens.filter(porStatus.atrasadas).length) + faixaBtn('areceber','A receber '+itens.filter(porStatus.areceber).length)
+        + '<button type="button" class="'+(extraSel?'sel':'')+'" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+(extraSel?extraSel[1]+' '+extraSel[2]:'Mais')+' ▾</button></div>'
+        + '<div class="ev-sel-menu" role="listbox" hidden>'+extras.map(e=>'<button type="button" class="ev-sel-item'+(e[0]===vendasFiltro?' sel':'')+'" role="option" onclick="setFiltroVendas(\''+e[0]+'\')"><span>'+e[1]+' '+e[2]+'</span></button>').join('')+'</div></div>'
     : '';
+  const porSituacao = vendasFiltro!=='todas' && !!porStatus[vendasFiltro];
+  const passa = i => porStatus[vendasFiltro] ? porStatus[vendasFiltro](i) : vendasFiltro==='lingerie' ? i.tipo==='l' : i.marcaId===vendasFiltro;
   const ordem = (x,y)=> x.data<y.data ? 1 : x.data>y.data ? -1 : y.cri-x.cri;
-  const filtrados = itens.filter(i=>doProduto(i) && (!vendasFalta || i.falta) && daBusca(i));
+  const filtrados = itens.filter(i=>passa(i) && daBusca(i));
   // Lote/pedido encerrado fica num bloco recolhido no fim da lista (mesmo padrão do Resumo).
-  // Com "Falta receber" ligado, mostra tudo junto, inclusive os encerrados.
-  const emAndamento = filtrados.filter(i=>vendasFalta || !i.enc).sort(ordem);
-  const encerrados = vendasFalta ? [] : filtrados.filter(i=>i.enc).sort(ordem);
+  // Em Atrasadas, A receber e Pagas mostra tudo junto, inclusive os encerrados.
+  const emAndamento = filtrados.filter(i=>porSituacao || !i.enc).sort(ordem);
+  const encerrados = porSituacao ? [] : filtrados.filter(i=>i.enc).sort(ordem);
   const alvo = document.getElementById('vendas-lista');
   if(!emAndamento.length && !encerrados.length){
     alvo.innerHTML = '<div class="empty">'+(itens.length ? (q.trim() ? 'Nenhuma venda de “'+escapeHtml(q.trim())+'”.' : 'Nenhuma venda neste filtro.') : 'Nenhuma venda lançada ainda. Toque em Nova venda.')+'</div>';
