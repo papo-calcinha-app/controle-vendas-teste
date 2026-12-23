@@ -369,7 +369,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .exp-actions button.tag-btn{font-size:13px}
 .tipo-btn{min-height:44px}
 .sub-tabs{gap:4px}
-.sub-tabs button{flex:1 0 auto;min-height:44px;padding:0 6px;border-radius:12px;white-space:nowrap;font-size:12.5px}
+.sub-tabs button{flex:1 0 auto;min-height:44px;padding:0 2px;border-radius:12px;white-space:nowrap;font-size:12px}
 .cx-b{min-height:44px}
 /* título na mesma altura em toda página */
 .screen>.screen-title,#cd-titulo,#cs-titulo{display:flex;align-items:center;min-height:40px}
@@ -666,7 +666,7 @@ a.btn{text-decoration:none}
         </div>
       </div>
       <div id="cd-telefone-area"></div>
-      <div class="total-bar mt8"><span>Saldo devedor</span><strong id="cd-saldo">R$ 0,00</strong></div>
+      <div class="total-bar mt8"><span>A receber</span><strong id="cd-saldo">R$ 0,00</strong></div>
       <div id="cd-totais" style="margin:8px 2px 0;font-size:13px;color:var(--text2)"></div>
       <div class="slabel">Histórico de compras</div>
       <div id="cd-lista-vendas"></div>
@@ -4372,20 +4372,39 @@ function saldoClienteTotal(clienteId){
     + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
 }
 // Consórcio conta como uma compra: total = mensalidade × meses; pago = mensalidades pagas; falta = o resto.
+// devido = o que já entra em "A receber": mensalidades vencidas até hoje, ou tudo o que falta se ela já recebeu o prêmio.
 // Quem desistiu só conta o que já pagou (não deve mais nada).
 function consorcioDaCliente(clienteId){
-  const r = { n:0, total:0, pago:0, falta:0 };
+  const r = { n:0, total:0, pago:0, falta:0, devido:0, atrasado:0, proxima:null };
   S.consorcios.forEach(cons=>{
     cons.participantes.filter(p=>p.clienteId===clienteId).forEach(p=>{
       const pg = resumoParticipante(cons, p.id).total;
       const total = p.desistiu ? pg : Math.max(pg, cons.mensalidadeCents*cons.duracaoMeses);
       r.n++; r.total += total; r.pago += pg; r.falta += Math.max(0, total-pg);
+      if(p.desistiu) return;
+      const sorteio = resumoParticipante(cons, p.id).sorteio;
+      let venceu = 0;
+      for(let m=1;m<=cons.duracaoMeses;m++){
+        if(pgtoConsorcio(cons, p.id, m)) continue;
+        const data = vencimentoMes(cons, m);
+        if(data <= hojeISO()){ venceu += cons.mensalidadeCents; if(data < hojeISO()) r.atrasado += cons.mensalidadeCents; }
+        else if(!r.proxima || data < r.proxima.data) r.proxima = { data, valor: cons.mensalidadeCents };
+      }
+      r.devido += (sorteio && sorteio.entregue) ? Math.max(0, total-pg) : venceu;
     });
   });
   return r;
 }
-// Tudo que a cliente deve: compras em aberto + mensalidades de consórcio que faltam.
-function saldoGeralCliente(clienteId){ return saldoClienteTotal(clienteId) + consorcioDaCliente(clienteId).falta; }
+// A receber da cliente: compras não pagas + a parte do consórcio que já vale (ver consorcioDaCliente).
+function saldoGeralCliente(clienteId){ return saldoClienteTotal(clienteId) + consorcioDaCliente(clienteId).devido; }
+// Passou da data: mensalidades de consórcio e parcelas de compras.
+function atrasadoCliente(clienteId){
+  return consorcioDaCliente(clienteId).atrasado + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>{
+    const venc = (p.parcelas||[]).filter(x=>!x.pago && x.venc < hojeISO()).reduce((t,x)=>t+x.valorCents,0);
+    return s + Math.min(venc, Math.max(0, saldoPedido(p)));
+  },0);
+}
+function textoProxima(px){ return 'próxima: '+formatMoney(px.valor)+' em '+formatDate(px.data).slice(0,5); }
 // Quanto foi pago a mais (acima do valor) nas compras da cliente.
 function pagoAMaisCliente(clienteId){
   return S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===clienteId).reduce((s,v)=>s+Math.max(0,-saldoVenda(v)),0)
@@ -6012,8 +6031,8 @@ function renderRecebi(){
     volt.style.display = 'none';
     document.getElementById('rc-titulo').textContent = 'Quem pagou?';
     const dev = S.clientes.map(c=>({c, s:saldoClienteTotal(c.id)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
-    corpo.innerHTML = dev.length ? dev.map(x=>`<div class="hist-linha" onclick="rcEscolher('${x.c.id}')"><div><b>${escapeHtml(x.c.nome)}</b></div><b style="color:var(--danger)">deve ${formatMoney(x.s)}</b></div>`).join('')
-      : '<div class="empty-sm">Ninguém está devendo no momento. 🎉</div>';
+    corpo.innerHTML = dev.length ? dev.map(x=>`<div class="hist-linha" onclick="rcEscolher('${x.c.id}')"><div><b>${escapeHtml(x.c.nome)}</b></div><b style="color:var(--danger)">a receber ${formatMoney(x.s)}</b></div>`).join('')
+      : '<div class="empty-sm">Nenhum pagamento pendente. 🎉</div>';
     return;
   }
   const c = cliente(recebiCliente);
@@ -6214,8 +6233,8 @@ function resumoLoteDados(l){
   const devTxt = dev===null ? '' : dev<0 ? 'venceu há '+(-dev)+' dia(s)' : dev===0 ? 'hoje' : 'em '+dev+' dia(s)';
   const corDev = dev!==null && dev<=7 ? 'var(--warn)' : '';
   const custoInterno = repasseFornecedorLote(l.id,'uso_proprio') + repasseFornecedorLote(l.id,'presente');
-  // Ela sempre devolve no prazo (agendado), então o bônus de pontualidade já entra na conta mesmo com o lote aberto.
-  const bonus = (!enc && l.bonusPontualidadePercentual>0) ? Math.round(d.aPagar*l.bonusPontualidadePercentual/100) : 0;
+  // Ela sempre devolve no prazo (agendado), então o bônus já entra na conta com o lote aberto; passado o prazo, deixa de contar.
+  const bonus = (!enc && l.bonusPontualidadePercentual>0 && (!l.dataDevolucao || hojeISO()<=l.dataDevolucao)) ? Math.round(d.aPagar*l.bonusPontualidadePercentual/100) : 0;
   return {enc, d, devTxt, corDev, custoInterno, repasse: enc ? d.pago : d.aPagar - bonus,
     // encerrado: Vendido − o que de fato foi pago ao fornecedor (já com o desconto); aberto: comissão + bônus previsto
     lucroLiq: enc ? d.vendido - d.pago : d.lucro - custoInterno + bonus,
@@ -7463,13 +7482,18 @@ function chamarWhatsCliente(id){
 }
 function clienteCardHtml(c){
   const saldo = saldoGeralCliente(c.id);
+  const atrasado = atrasadoCliente(c.id), soAtrasado = atrasado>0 && atrasado>=saldo;
+  const prox = saldo>0 ? null : consorcioDaCliente(c.id).proxima;
+  const rotulo = saldo>0 ? (soAtrasado?'Atrasado ':'A receber ')+formatMoney(saldo) : prox ? 'Em dia' : '';
+  const corRotulo = soAtrasado ? 'var(--danger)' : saldo>0 ? 'var(--warn)' : 'var(--ok)';
+  const extra = (atrasado>0 && !soAtrasado) ? ' · <span style="color:var(--danger)">atrasado '+formatMoney(atrasado)+'</span>' : prox ? ' · '+textoProxima(prox) : '';
   const k = comprasCliente(c.id);
   const compras = k.n ? k.n+(k.n===1?' compra':' compras')+(k.ultima?' · última em '+formatDate(k.ultima).slice(0,5):'') : 'Ainda sem compras';
   const zap = telefoneWhats(c)
     ? `<button type="button" class="btn-zap" aria-label="Chamar no WhatsApp" title="Chamar no WhatsApp" onclick="event.stopPropagation();chamarWhatsCliente('${c.id}')"><svg class="icon" style="width:20px;height:20px"><use href="#i-whats"/></svg></button>`
     : '';
-  return `<div class="cliente-row" style="--faixa:${saldo>0?'var(--warn)':'var(--ok)'}" onclick="abrirDetalheCliente('${c.id}')">
-    <div style="min-width:0;flex:1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.nome)}</span>${saldo>0?`<span style="font-size:12px;font-weight:600;color:var(--warn);flex:none">Deve ${formatMoney(saldo)}</span>`:''}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${c.telefone&&c.telefone.trim()?escapeHtml(formatarTelefone(c.telefone)||c.telefone):'<span style="color:var(--warn)">sem telefone</span>'}</div><div class="vc-info" style="margin:0;font-size:12px">${compras}</div></div>
+  return `<div class="cliente-row" style="--faixa:${atrasado>0?'var(--danger)':saldo>0?'var(--warn)':'var(--ok)'}" onclick="abrirDetalheCliente('${c.id}')">
+    <div style="min-width:0;flex:1"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.nome)}</span>${rotulo?`<span style="font-size:12px;font-weight:600;color:${corRotulo};flex:none">${rotulo}</span>`:''}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${c.telefone&&c.telefone.trim()?escapeHtml(formatarTelefone(c.telefone)||c.telefone):'<span style="color:var(--warn)">sem telefone</span>'}</div><div class="vc-info" style="margin:0;font-size:12px">${compras}${extra}</div></div>
     ${zap}
   </div>`;
 }
@@ -7544,7 +7568,7 @@ function renderListaVendas(){
   if(emAndamento.length>mostrar.length) html += '<button class="btn mt8" onclick="maisVendas()">Mostrar mais ('+(emAndamento.length-mostrar.length)+')</button>';
   if(encerrados.length){
     const mEnc = encerrados.slice(0, vendasLimite);
-    html += '<details class="mt16" id="vendas-enc"'+(vendasEncAberto?' open':'')+' ontoggle="lembrarVendasEnc(this)"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+encerrados.length+')'+(encerrados.some(i=>i.falta) ? ' <span style="color:var(--danger)">· '+encerrados.filter(i=>i.falta).length+' devendo</span>' : '')+'</summary>'+porDia(mEnc)
+    html += '<details class="mt16" id="vendas-enc"'+(vendasEncAberto?' open':'')+' ontoggle="lembrarVendasEnc(this)"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+encerrados.length+')'+(encerrados.some(i=>i.falta) ? ' <span style="color:var(--danger)">· '+encerrados.filter(i=>i.falta).length+' pendentes</span>' : '')+'</summary>'+porDia(mEnc)
       + (encerrados.length>mEnc.length ? '<button class="btn mt8" onclick="maisVendas()">Mostrar mais ('+(encerrados.length-mEnc.length)+')</button>' : '')+'</details>';
   }
   alvo.innerHTML = html;
@@ -7569,7 +7593,7 @@ function renderClientes(){
     ? `<div style="background:var(--warn-bg,rgba(186,117,23,.12));border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:10px"><div style="font-size:12px;color:var(--warn)">A receber de ${devedoras.length} ${devedoras.length===1?'cliente':'clientes'}</div><div style="font-size:22px;font-weight:700;color:var(--warn)">${formatMoney(totalDevido)}</div></div>`
     : '';
   document.getElementById('aviso-clientes').innerHTML = S.clientes.length
-    ? faixa + `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todos')}${chip('devem','Devem')}${chip('emdia','Em dia')}${n.melhores?`<button class="${filtroClientes==='melhores'?'active':''}" onclick="setFiltroClientes('melhores')">Melhores</button>`:''}${n.semtel?chip('semtel','Sem fone'):''}</div>${filtroClientes==='melhores'?`<div class="sub-tabs" style="margin-top:6px"><button class="${melhoresPor==='valor'?'active':''}" onclick="setMelhoresPor('valor')">Por valor</button><button class="${melhoresPor==='compras'?'active':''}" onclick="setMelhoresPor('compras')">Por compras</button><button onclick="alternarMelhoresAno()">${melhoresAno?'Em '+new Date().getFullYear():'Sempre'} ▾</button></div>`:''}`
+    ? faixa + `<div class="sub-tabs" style="flex-wrap:wrap">${chip('todas','Todos')}${chip('devem','Pendentes')}${chip('emdia','Em dia')}${n.melhores?`<button class="${filtroClientes==='melhores'?'active':''}" onclick="setFiltroClientes('melhores')">Melhores</button>`:''}${n.semtel?chip('semtel','Sem fone'):''}</div>${filtroClientes==='melhores'?`<div class="sub-tabs" style="margin-top:6px"><button class="${melhoresPor==='valor'?'active':''}" onclick="setMelhoresPor('valor')">Por valor</button><button class="${melhoresPor==='compras'?'active':''}" onclick="setMelhoresPor('compras')">Por compras</button><button onclick="alternarMelhoresAno()">${melhoresAno?'Em '+new Date().getFullYear():'Sempre'} ▾</button></div>`:''}`
     : '';
   const campoBusca = document.getElementById('busca-clientes');
   campoBusca.style.display = S.clientes.length ? 'block' : 'none';
@@ -7822,9 +7846,11 @@ function abrirDetalheCliente(id){
     if(!part) return;
     const r = resumoParticipante(cons, part.id);
     const atrasos = mesesEmAtraso(cons, part.id);
+    let prox = null;
+    for(let m=1;m<=cons.duracaoMeses && !part.desistiu;m++){ const d=vencimentoMes(cons,m); if(d>hojeISO() && !pgtoConsorcio(cons,part.id,m)){ prox={data:d, valor:cons.mensalidadeCents}; break; } }
     blocosCons.push(`<div class="info-card" style="margin-bottom:8px;font-size:13px;line-height:1.5;${part.desistiu?'opacity:.6':''}">
       <b>${escapeHtml(cons.nome)}</b>${part.desistiu?' <span class="badge badge-interno">desistiu</span>':''}<br>
-      Pagou <b>${r.pgs.length}</b> de ${cons.duracaoMeses} mensalidades · ${formatMoney(r.total)}${atrasos.length?` · <span style="color:var(--danger)">atraso: mês ${atrasos.join(', ')}</span>`:''}<br>
+      Pagou <b>${r.pgs.length}</b> de ${cons.duracaoMeses} mensalidades · ${formatMoney(r.total)}${atrasos.length?` · <span style="color:var(--danger)">atraso: mês ${atrasos.join(', ')}</span>`:''}${prox?' · '+textoProxima(prox):''}<br>
       ${r.sorteio ? `🏆 Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'<b>entregue</b>':'<b>ainda não entregue</b>'}${r.sorteio.pedidoCents>0?` · pedido de ${formatMoney(r.sorteio.pedidoCents)}`:''}` : 'Ainda não foi sorteada'}
     </div>`);
   });
