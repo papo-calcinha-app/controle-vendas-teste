@@ -411,7 +411,12 @@ body .par .btn.btn{margin:0!important}
 #cp-lista-contas .pagamento-item{gap:10px}
 #cp-lista-contas .pagamento-item span:first-child{flex:1}
 #pd-qtd::placeholder{font-size:16px;font-weight:600}
-.chip-select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.ev-sel.prod-wrap{display:block}
+.prod-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-size:15px;color:var(--text);background:var(--bg2);border:1px solid var(--accent);border-radius:14px;padding:10px 14px;cursor:pointer}
+.prod-sel b{display:block;font-weight:600}
+.prod-sel small{display:block;font-size:12px;color:var(--text2);margin-top:2px}
+.prod-sel[aria-expanded="true"] .ev-sel-seta{transform:rotate(0)}
+.prod-wrap .ev-sel-menu{width:100%;min-width:0;max-width:none}
 .link-pix{display:block;margin:10px auto 0;background:none;border:none;padding:4px 8px;color:var(--primary);font:inherit;font-size:13px;cursor:pointer}
 .link-pix[hidden], #pg-faltar[hidden]{display:none}
 .pf .fv{white-space:nowrap}
@@ -585,15 +590,11 @@ body .par .btn.btn{margin:0!important}
 
   <div id="screen-lancar" class="screen">
     <div class="tela-topo"><h2 class="screen-title" style="margin-bottom:0">Nova venda</h2></div>
-    <div class="tipo-grid" style="grid-template-columns:1fr 1fr;margin:0 0 4px">
-      <button type="button" class="tipo-btn sel" >Lingerie</button>
-      <button type="button" class="tipo-btn" onclick="abrirOutroProduto()">Outro produto</button>
-    </div>
+    <div id="lancar-produto"></div>
     <div id="lancar-sem-lote" class="alert a-warn" style="display:none">
       Nenhum lote aberto. Cadastre um lote em <b>Produtos</b> antes de lançar vendas.
     </div>
     <div id="lancar-form">
-      <div id="lancar-lote-chip" style="margin-top:12px"></div>
       <select id="lancar-lote-select" style="display:none"></select>
 
       <div class="slabel">Tipo</div>
@@ -744,11 +745,7 @@ body .par .btn.btn{margin:0!important}
   <div class="screen" id="modal-venda">
       <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <h2 class="screen-title" id="vd-titulo"></h2>
-      <div class="tipo-grid" id="vd-produto" style="grid-template-columns:1fr 1fr;margin:0 0 4px">
-        <button type="button" class="tipo-btn sel">Lingerie</button>
-        <button type="button" class="tipo-btn" onclick="trocarParaOutro()">Outro produto</button>
-      </div>
-      <div id="vd-lote-chip" style="margin-top:12px"></div>
+      <div id="vd-produto"></div>
       <select id="vd-lote-select" style="display:none"></select>
       <div class="slabel">Tipo</div>
       <div class="tipo-grid" id="vd-tipos">
@@ -789,11 +786,7 @@ body .par .btn.btn{margin:0!important}
 
   <div class="screen" id="modal-pedido">
       <h2 class="screen-title" id="pd-titulo">Nova venda</h2>
-      <div class="tipo-grid" id="pd-produto" style="grid-template-columns:1fr 1fr;margin:0 0 4px">
-        <button type="button" class="tipo-btn" onclick="trocarParaLingerie()">Lingerie</button>
-        <button type="button" class="tipo-btn sel">Outro produto</button>
-      </div>
-      <div id="pd-compra-info" style="margin-top:12px"></div>
+      <div id="pd-produto"></div>
       <div class="slabel">Tipo</div>
       <div class="tipo-grid" id="pd-tipos">
         <button type="button" class="tipo-btn" data-t="venda" onclick="setPdTipo('venda')"><svg class="icon" style="width:18px;height:18px"><use href="#i-bag"/></svg><span>Venda</span></button>
@@ -985,14 +978,6 @@ body .par .btn.btn{margin:0!important}
       <textarea id="cliente-obs" class="field-input mt16" rows="2" placeholder="Observações (opcional)"></textarea>
       <button type="submit" class="btn btn-primary mt16">Salvar</button>
     </form>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-nova-venda">
-  <div class="modal">
-    <button class="modal-close" onclick="closeModal('modal-nova-venda')" aria-label="Fechar">✕</button>
-    <div class="modal-title" id="nv-titulo">O que você vendeu?</div>
-    <div id="nv-opcoes"></div>
   </div>
 </div>
 
@@ -4651,29 +4636,7 @@ let pdCompraSel = '__novo';
 function pedidosAbertosDaMarca(marcaId){
   return S.compras.filter(c=>c.marcaId===marcaId && c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm);
 }
-function renderCompraInfoPedido(){
-  const marcaAtual = document.getElementById('pd-marca').value;
-  const rotulo = id => id==='__novo' ? 'novo pedido' : id ? 'pedido de '+formatDate((compra(id)||{data:hojeISO()}).data).slice(0,5) : 'sem pedido';
-  const opcoes = [];
-  S.marcas.forEach(m=>{
-    const ids = pedidosAbertosDaMarca(m.id).map(c=>c.id);
-    if(m.id===marcaAtual && !ids.includes(pdCompraSel)) ids.unshift(pdCompraSel);
-    if(!ids.length) ids.push('__novo');
-    ids.forEach(id=>opcoes.push({v:m.id+'|'+id, t:m.nome+' · '+rotulo(id)}));
-  });
-  const atual = marcaAtual+'|'+pdCompraSel, mm = marca(marcaAtual);
-  document.getElementById('pd-compra-info').innerHTML = '<div class="ev-sel"><span class="event-chip"><b>'+escapeHtml(mm?mm.nome:'Produto')+'</b> · '+rotulo(pdCompraSel)
-    + ' <svg class="icon ev-sel-seta" style="width:11px;height:11px;flex-shrink:0"><use href="#i-chevron"/></svg></span><select class="chip-select" aria-label="Pedido ao fornecedor" onchange="escolherPedidoChip(this)">'
-    + opcoes.map(o=>'<option value="'+o.v+'"'+(o.v===atual?' selected':'')+'>'+escapeHtml(o.t)+'</option>').join('')
-    + '<option value="__nova|">＋ Outro fornecedor...</option></select></div>';
-}
-function escolherPedidoChip(sel){
-  const [m,c] = sel.value.split('|');
-  document.getElementById('pd-marca').value = m;
-  if(m==='__nova'){ aoMudarMarcaPedido(); renderCompraInfoPedido(); return; }
-  marcaAnteriorId = m; pdCompraSel = c;
-  renderCompraInfoPedido();
-}
+function renderCompraInfoPedido(){ renderProduto('pd'); }
 // devolve o id do pedido ao fornecedor escolhido, criando quando for "novo pedido"
 function resolverCompraPedido(marcaId){
   if(!pdCompraSel) return null;
@@ -6171,41 +6134,7 @@ function renderRecebi(){
 }
 
 // Nova venda: abre direto o Lançar venda de lingerie (é o que ela mais faz, várias vezes por dia).
-// Para uma marca (Boticário, Natura...), "Outro produto" no topo pergunta qual.
 function abrirNovaVenda(){ go('lancar'); window.scrollTo(0,0); }
-function abrirOutroProduto(){
-  trocandoVenda = false;
-  document.getElementById('nv-titulo').textContent = 'Qual produto?';
-  const ultima = localStorage.getItem('cvt_ultima_venda') || '';
-  const opcoes = S.marcas.map(m=>({id:m.id, nome:m.nome, sub:''}));
-  opcoes.sort((a,b)=>(b.id===ultima)-(a.id===ultima));
-  document.getElementById('nv-opcoes').innerHTML = opcoes.map((o,i)=>
-    `<button class="btn ${i===0&&o.id===ultima?'btn-primary':''} mt8" style="justify-content:space-between" onclick="escolherNovaVenda('${o.id}')"><span>${escapeHtml(o.nome)}</span><span style="font-size:12px;opacity:.75">${o.sub||(o.id===ultima?'última':'')}</span></button>`).join('');
-  openModal('modal-nova-venda');
-}
-function escolherNovaVenda(id){
-  if(trocandoVenda){ trocandoVenda = false; closeModal('modal-nova-venda', {silent:true}); virarOutroProduto(id); return; }
-  localStorage.setItem('cvt_ultima_venda', id);
-  closeModal('modal-nova-venda', {silent:true});
-  if(id==='lingerie'){
-    if(!S.lotes.some(l=>l.status==='aberto')){ go('lotes'); toast('Abra um lote para lançar vendas de lingerie'); return; }
-    go('lancar');
-  } else {
-    const abertas = S.compras.filter(c=>c.marcaId===id && c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm);
-    if(!abertas.length) abrirNovoPedido(id, '__novo');
-    else if(abertas.length===1) abrirNovoPedido(id, abertas[0].id);
-    else {
-      document.getElementById('nv-titulo').textContent = 'Em qual pedido?';
-      document.getElementById('nv-opcoes').innerHTML = abertas.map(c=>`<button class="btn mt8" style="justify-content:space-between" onclick="escolherPedidoNovaVenda('${id}','${c.id}')"><span>Pedido de ${formatDate(c.data).slice(0,5)}</span><span style="font-size:12px;opacity:.75">${itensDaCompra(c.id).length} venda(s)</span></button>`).join('')
-        + `<button class="btn btn-primary mt8" onclick="escolherPedidoNovaVenda('${id}','__novo')">＋ Novo pedido</button>`;
-      openModal('modal-nova-venda');
-    }
-  }
-}
-function escolherPedidoNovaVenda(marcaId, compraId){
-  closeModal('modal-nova-venda', {silent:true});
-  abrirNovoPedido(marcaId, compraId);
-}
 
 function go(tela){
   if(tela!=='lancar' && pedidoRecebidoAtual){ pedidoRecebidoAtual = null; fotosAtuais = []; }
@@ -6611,37 +6540,102 @@ function seloHtml(negrito, resto, onclick){
   return '<span class="event-chip"'+(onclick?' style="cursor:pointer" onclick="'+onclick+'"':'')+'><b>'+escapeHtml(negrito)+'</b>'+(resto?' · '+resto:'')+(onclick?' <svg class="icon" style="width:11px;height:11px;display:inline;vertical-align:-1px;opacity:.6;transform:rotate(180deg)"><use href="#i-chevron"/></svg>':'')+'</span>';
 }
 // Lote ativo no mesmo modelo do "evento ativo" do Reembolso: um selo com o nome; se há mais de um lote aberto, tocar troca.
-function renderChipLote(){
-  const el = document.getElementById('lancar-lote-chip'); if(!el) return;
-  const abertos = S.lotes.filter(l=>l.status==='aberto');
-  const l = lote(document.getElementById('lancar-lote-select').value);
-  if(!l){ el.innerHTML=''; return; }
-  // Igual ao seletor de evento do Reembolso: o selo abre uma lista pequena logo abaixo dele.
-  el.innerHTML = '<div class="ev-sel"><button type="button" class="event-chip" aria-haspopup="listbox" aria-expanded="false" onclick="toggleSeletorLote(event)"><b>'+escapeHtml(l.nome)+'</b> · '+estoqueRestanteLote(l)+' em estoque <svg class="icon ev-sel-seta" style="width:11px;height:11px;flex-shrink:0"><use href="#i-chevron"/></svg></button><div class="ev-sel-menu" role="listbox" hidden></div></div>';
+function renderChipLote(){ renderProduto('lancar'); }
+// Seletor de produto: um campo só, no topo das três telas de venda (lançar, editar e outro produto).
+// Valores: "l:<lote>" (lingerie) e "m:<marca>|<pedido ao fornecedor>".
+const rotuloPedido = id => id==='__novo' ? 'novo pedido' : id ? 'pedido de '+formatDate((compra(id)||{data:hojeISO()}).data).slice(0,5) : 'sem pedido';
+const subLote = l => l.nome+' · '+(l.status==='aberto' ? estoqueRestanteLote(l)+' em estoque' : 'encerrado');
+function produtoAtual(ctx){
+  if(ctx==='pd') return 'm:'+document.getElementById('pd-marca').value+'|'+pdCompraSel;
+  return 'l:'+document.getElementById(ctx+'-lote-select').value;
 }
-function fecharSeletorLote(){
-  document.querySelectorAll('.ev-sel-menu').forEach(m=>m.hidden=true);
-  document.querySelectorAll('.event-chip[aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'));
+function opcoesProduto(ctx){
+  const atual = produtoAtual(ctx), out = [];
+  const venda = ctx==='vd' ? S.vendas.find(x=>x.id===vendaDetalheId) : null;
+  S.lotes.filter(l=>l.status==='aberto' || (venda && l.id===venda.loteId)).sort((a,b)=>b.criadoEm-a.criadoEm)
+    .forEach(l=>out.push({v:'l:'+l.id, t:nomeLingerie(), s:subLote(l)}));
+  const marcaAtual = ctx==='pd' ? document.getElementById('pd-marca').value : '';
+  S.marcas.forEach(m=>{
+    const ids = pedidosAbertosDaMarca(m.id).map(c=>c.id);
+    if(m.id===marcaAtual && !ids.includes(pdCompraSel)) ids.unshift(pdCompraSel);
+    if(!ids.length) ids.push('__novo');
+    ids.forEach(id=>out.push({v:'m:'+m.id+'|'+id, t:m.nome, s:rotuloPedido(id)}));
+  });
+  return out.map(o=>({...o, sel:o.v===atual}));
 }
-function toggleSeletorLote(e){
+function renderProduto(ctx){
+  const el = document.getElementById(ctx+'-produto'); if(!el) return;
+  const o = opcoesProduto(ctx).find(x=>x.sel) || {t:nomeLingerie(), s:'nenhum lote aberto'};
+  el.innerHTML = '<div class="ev-sel prod-wrap"><button type="button" class="prod-sel" aria-haspopup="listbox" aria-expanded="false" onclick="toggleProduto(event,\''+ctx+'\')"><span><b>'+escapeHtml(o.t)+'</b><small>'+escapeHtml(o.s)+'</small></span><svg class="icon ev-sel-seta" style="width:14px;height:14px;flex-shrink:0"><use href="#i-chevron"/></svg></button><div class="ev-sel-menu" role="listbox" hidden></div></div>';
+}
+function toggleProduto(e, ctx){
   e.stopPropagation();
   const btn = e.currentTarget, menu = btn.parentElement.querySelector('.ev-sel-menu');
-  if(!menu) return;
   const estavaAberto = !menu.hidden;
   fecharSeletorLote();
   if(estavaAberto) return;
-  const atual = document.getElementById('lancar-lote-select').value;
-  menu.innerHTML = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm).map(l=>{
-    const sel = l.id===atual;
-    return '<button type="button" class="ev-sel-item'+(sel?' sel':'')+'" role="option" aria-selected="'+sel+'" onclick="escolherLoteChip(\''+l.id+'\')"><span>'+escapeHtml(l.nome)+'<small>'+estoqueRestanteLote(l)+' em estoque</small></span>'+(sel?'<span class="ev-sel-ok">✓</span>':'')+'</button>';
-  }).join('');
+  const item = (v,t,s,sel) => '<button type="button" class="ev-sel-item'+(sel?' sel':'')+'" role="option" aria-selected="'+sel+'" onclick="escolherProduto(\''+ctx+'\',\''+v+'\')"><span>'+escapeHtml(t)+(s?'<small>'+escapeHtml(s)+'</small>':'')+'</span>'+(sel?'<span class="ev-sel-ok">✓</span>':'')+'</button>';
+  menu.innerHTML = opcoesProduto(ctx).map(o=>item(o.v,o.t,o.s,o.sel)).join('') + item('__nova','＋ Outro fornecedor...','',false);
   menu.hidden = false;
   btn.setAttribute('aria-expanded','true');
 }
-function escolherLoteChip(id){
+// o que já foi preenchido acompanha a troca de produto numa venda nova
+function setClienteCampo(id, valor){ const s=document.getElementById(id); s.value = valor||''; s.append(''); }
+function tirarDoLancar(){
+  const v = document.getElementById('lancar-valor');
+  const f = { tipo:tipoAtual, cliente:document.getElementById('lancar-cliente-select').value, benef:document.getElementById('lancar-beneficiario').value,
+    data:document.getElementById('lancar-data').value, qtd:document.getElementById('lancar-qtd').value, cents:parseInt(v.dataset.cents||'0',10), fotos:fotosAtuais };
+  v.value=''; v.dataset.cents='0'; document.getElementById('lancar-qtd').value=''; document.getElementById('lancar-beneficiario').value=''; setClienteCampo('lancar-cliente-select','');
+  setTipoVenda('venda'); fotosAtuais = []; renderFotosAtuais('lancar');
+  return f;
+}
+function tirarDoPedido(){
+  return { tipo:pdTipo, cliente:document.getElementById('pd-cliente').value, benef:document.getElementById('pd-beneficiario').value,
+    data:document.getElementById('pd-data').value, qtd:document.getElementById('pd-qtd').value, cents:getCents('pd-valor'), fotos:pdFotos };
+}
+function porNoPedido(f){
+  setPdTipo(f.tipo); setClienteCampo('pd-cliente', f.cliente);
+  document.getElementById('pd-beneficiario').value = f.benef;
+  if(f.data) document.getElementById('pd-data').value = f.data;
+  document.getElementById('pd-qtd').value = f.qtd;
+  setDinheiro('pd-valor', f.cents);
+  pdFotos = f.fotos; pdFotos.filter(x=>x.lendo).forEach(pdAgendarLeitura); pdRenderFotos(); atualizarParcelasPreview();
+}
+function porNoLancar(f){
+  setTipoVenda(f.tipo); setClienteCampo('lancar-cliente-select', f.cliente);
+  document.getElementById('lancar-beneficiario').value = f.benef;
+  if(f.data) document.getElementById('lancar-data').value = f.data;
+  document.getElementById('lancar-qtd').value = f.qtd;
+  const v = document.getElementById('lancar-valor'); v.dataset.cents = f.cents; v.value = f.cents ? formatMoney(f.cents) : '';
+  fotosAtuais = f.fotos; fotosAtuais.filter(x=>x.lendo).forEach(lcAgendarLeitura); renderFotosAtuais('lancar');
+}
+function escolherProduto(ctx, v){
   fecharSeletorLote();
-  document.getElementById('lancar-lote-select').value = id;
-  renderChipLote();
+  const lingerie = v.startsWith('l:'), nova = v==='__nova';
+  const [marcaId, compraId] = v.slice(2).split('|');
+  if(lingerie){
+    if(ctx==='pd'){
+      if(pedidoEditId || troca){ trocarParaLingerie(v.slice(2)); return; }
+      const f = tirarDoPedido();
+      closeModal('modal-pedido'); go('lancar');
+      porNoLancar(f);
+      ctx = 'lancar';
+    }
+    document.getElementById(ctx+'-lote-select').value = v.slice(2);
+    renderProduto(ctx);
+    return;
+  }
+  const destino = nova ? ((S.marcas[0]||{}).id || null) : marcaId;
+  if(ctx==='lancar'){ const f = tirarDoLancar(); abrirNovoPedido(destino); porNoPedido(f); }
+  else if(ctx==='vd') virarOutroProduto(destino);
+  const sel = document.getElementById('pd-marca');
+  if(nova){ sel.value = '__nova'; aoMudarMarcaPedido(); return; }
+  sel.value = marcaId; marcaAnteriorId = marcaId; pdCompraSel = compraId;
+  renderProduto('pd');
+}
+function fecharSeletorLote(){
+  document.querySelectorAll('.ev-sel-menu').forEach(m=>m.hidden=true);
+  document.querySelectorAll('.event-chip[aria-expanded], .prod-sel[aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'));
 }
 document.addEventListener('click', fecharSeletorLote);
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') fecharSeletorLote(); });
@@ -7086,7 +7080,7 @@ function duplicarVenda(){
 }
 // ---- Editar venda: tipo e troca Lingerie <-> outro produto ----
 // A venda mantém o mesmo id, então os pagamentos acompanham. Nada muda antes do Salvar.
-let troca = null, trocandoVenda = false, vdTipo = 'venda';
+let troca = null, vdTipo = 'venda';
 function setVdTipo(tipo){
   vdTipo = tipo;
   document.querySelectorAll('#vd-tipos .tipo-btn').forEach(b=>b.classList.toggle('sel', b.dataset.t===tipo));
@@ -7100,7 +7094,6 @@ function trocarPagina(de, para){
   document.getElementById(para).classList.add('open','active');
   paginaAberta = para;
 }
-function trocarParaOutro(){ abrirOutroProduto(); trocandoVenda = true; }
 function virarOutroProduto(marcaId){
   const v = S.vendas.find(x=>x.id===vendaDetalheId); if(!v) return;
   const cli = document.getElementById('vd-cliente').value || v.clienteId || '';
@@ -7111,15 +7104,12 @@ function virarOutroProduto(marcaId){
   trocarPagina('modal-venda','modal-pedido');
   abrirEditarPedido(v.id, rascunho);
 }
-function trocarParaLingerie(){
+function trocarParaLingerie(loteId){
   const id = pedidoEditId || (troca && troca.id);
-  if(!id){ closeModal('modal-pedido'); go('lancar'); return; }   // venda nova: é a tela de lingerie
   const jaEra = S.vendas.find(x=>x.id===id);
-  if(jaEra){ trocarPagina('modal-pedido','modal-venda'); abrirDetalheVenda(id); return; }   // desistiu da troca
+  if(jaEra){ trocarPagina('modal-pedido','modal-venda'); abrirDetalheVenda(id); document.getElementById('vd-lote-select').value = loteId; renderProduto('vd'); return; }   // desistiu da troca
   const p = pedido(id);
-  const aberto = S.lotes.find(l=>l.status==='aberto');
-  if(!aberto){ toast('Abra um lote para lançar vendas de lingerie'); return; }
-  const rascunho = {...p, tipo:pdTipo, loteId:aberto.id, quantidadePecas:p.quantidade||1,
+  const rascunho = {...p, tipo:pdTipo, loteId, quantidadePecas:p.quantidade||1,
     valorTotalCents:getCents('pd-valor')||p.valorVendaCents, clienteId:document.getElementById('pd-cliente').value||p.clienteId,
     data:document.getElementById('pd-data').value||p.data, fotos:pdFotos, beneficiario:document.getElementById('pd-beneficiario').value};
   troca = { para:'venda', id, rascunho };
@@ -7288,32 +7278,7 @@ function pdRemoverFoto(i){
   pdRenderFotos();
 }
 // Seletor de lote igual ao do Nova venda: um selo que abre uma lista pequena logo abaixo.
-function renderVdChipLote(){
-  const el = document.getElementById('vd-lote-chip');
-  const l = lote(document.getElementById('vd-lote-select').value);
-  if(!l){ el.innerHTML=''; return; }
-  el.innerHTML = '<div class="ev-sel"><button type="button" class="event-chip" aria-haspopup="listbox" aria-expanded="false" onclick="toggleVdLote(event)"><b>'+escapeHtml(l.nome)+'</b>'+(l.status==='aberto'?' · '+estoqueRestanteLote(l)+' em estoque':' · encerrado')+' <svg class="icon ev-sel-seta" style="width:11px;height:11px;flex-shrink:0"><use href="#i-chevron"/></svg></button><div class="ev-sel-menu" role="listbox" hidden></div></div>';
-}
-function toggleVdLote(e){
-  e.stopPropagation();
-  const btn = e.currentTarget, menu = btn.parentElement.querySelector('.ev-sel-menu');
-  const estavaAberto = !menu.hidden;
-  fecharSeletorLote();
-  if(estavaAberto) return;
-  const v = S.vendas.find(x=>x.id===vendaDetalheId);
-  const atual = document.getElementById('vd-lote-select').value;
-  menu.innerHTML = S.lotes.filter(l=>l.status==='aberto' || l.id===v.loteId).sort((a,b)=>b.criadoEm-a.criadoEm).map(l=>{
-    const sel = l.id===atual;
-    return '<button type="button" class="ev-sel-item'+(sel?' sel':'')+'" role="option" aria-selected="'+sel+'" onclick="escolherVdLote(\''+l.id+'\')"><span>'+escapeHtml(l.nome)+'<small>'+(l.status==='aberto'?estoqueRestanteLote(l)+' em estoque':'encerrado')+'</small></span>'+(sel?'<span class="ev-sel-ok">✓</span>':'')+'</button>';
-  }).join('');
-  menu.hidden = false;
-  btn.setAttribute('aria-expanded','true');
-}
-function escolherVdLote(id){
-  fecharSeletorLote();
-  document.getElementById('vd-lote-select').value = id;
-  renderVdChipLote();
-}
+function renderVdChipLote(){ renderProduto('vd'); }
 function renderVdClientes(idSel){
   const sel = document.getElementById('vd-cliente');
   sel.innerHTML = '<option value="">Escolha a cliente</option>' + S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>'<option value="'+c.id+'">'+escapeHtml(c.nome)+'</option>').join('');
