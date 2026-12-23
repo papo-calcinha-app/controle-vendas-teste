@@ -754,7 +754,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       </div>
       <div style="display:none"><input type="number" id="pd-margem"><input type="text" id="pd-custo"><div id="pd-lucro-info"></div></div>
   
-      <details class="mais" id="pd-mais"><summary><span>Pagamento, entrega e observação</span><small>opcional ▾</small></summary>
+      <div id="pd-mais">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
         <div>
           <div class="slabel">Entrega</div>
@@ -766,11 +766,11 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <div>
           <div class="slabel">Pagamento</div>
           <select id="pd-forma" class="field-select" onchange="aoMudarFormaPedido()">
-            <option value="">A combinar</option>
+            <option value="" hidden>Escolha</option>
             <option value="pix">Pix</option>
             <option value="dinheiro">Dinheiro</option>
-            <option value="cartao">Cartão (de uma vez)</option>
-            <option value="outro">Outro</option>
+            <option value="cartao">Cartão</option>
+            <option value="outro" hidden>Outro</option>
           </select>
         </div>
       </div>
@@ -783,7 +783,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
       </div>
       <div id="pd-parc-lista"></div>
       <input type="text" id="pd-obs" class="field-input mt8" placeholder="Observações (opcional)">
-      </details>
+      </div>
   
       <div id="pd-area-pagamento" style="display:none">
         <div id="pd-resumo-pagamento" class="total-bar mt16">
@@ -4459,7 +4459,7 @@ function abrirNovoPedido(marcaId, compraId){
   document.getElementById('pd-area-pagamento').style.display='none';
   document.getElementById('pd-btn-excluir').style.display='none';
   document.getElementById('pd-brinde').checked = false;
-  document.getElementById('pd-forma').value = '';
+  document.getElementById('pd-forma').value = 'pix';
   document.getElementById('pd-parcelas').value = 1;
   document.getElementById('pd-parc-data').value = addMesesISO(hojeISO(),1);
   renderParcelasPedido(null); aoMudarFormaPedido();
