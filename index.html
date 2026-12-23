@@ -404,6 +404,9 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .screen>.screen-title,#cd-titulo,#cs-titulo{display:flex;align-items:center;min-height:40px}
 .modal-close{width:40px;height:40px;padding:0;margin:-8px -8px 0 8px}
 #modal-sorteio .modal-close{position:absolute;top:12px;right:12px;margin:0}
+/* som e fechar lado a lado no alto; o título fica numa linha própria, livre do WhatsApp */
+#modal-sorteio #sr-som{position:absolute;top:12px;right:60px;height:40px;margin:0}
+#modal-sorteio #sr-titulo{margin-top:44px}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 .pagamento-item .tr{width:34px;height:34px}
 a.btn{text-decoration:none}
@@ -5729,11 +5732,11 @@ function musicaGiro(seg){
   }
 }
 function somTique(){ nota(1700, 0, 0.035, 'square', 0.05); }
-function somSuspense(seg){
+function somSuspense(seg, em){
   // rufo cada vez mais rápido e um chiado subindo até a revelação
   let t = 0, passo = 0.14;
-  while(t < seg-0.05){ chiado(t, 0.07, 1500, 0.08+0.18*(t/seg)); nota(98+90*(t/seg), t, 0.08, 'sine', 0.14); t += passo; passo = Math.max(0.045, passo*0.93); }
-  chiado(0, seg, 300, 0.07, 9000);
+  while(t < seg-0.05){ chiado(em+t, 0.07, 1500, 0.08+0.18*(t/seg)); nota(98+90*(t/seg), em+t, 0.08, 'sine', 0.14); t += passo; passo = Math.max(0.045, passo*0.93); }
+  chiado(em, seg, 300, 0.07, 9000);
 }
 function musicaVitoria(){
   bumbo(0, 0.7); chiado(0, 1.6, 3500, 0.3);
@@ -5859,10 +5862,11 @@ function montarRoleta(pessoas, c){
   if(n===1){ s += '<circle r="100" fill="'+ROLETA_COR[0]+'" stroke="'+ROLETA_BORDA[0]+'"/>'; }
   eleg.forEach((p,i)=>{
     const k = (i%pessoas.length)%8, a1=(i*A-90)*Math.PI/180, a2=((i+1)*A-90)*Math.PI/180, m=((i*A+A/2)-90)*Math.PI/180;
-    const nome = nomeParticipante(c,p.id), curto = nome.length>11 ? nome.slice(0,10)+'…' : nome;
+    const nome = nomeParticipante(c,p.id), curto = nome.length>18 ? nome.slice(0,17)+'…' : nome;
+    const fn = Math.max(7, Math.min(fs, (deitado?76:68)/(curto.length*0.58))).toFixed(1);   // nome comprido diminui em vez de cortar
     const raio = deitado ? 57 : 64, tx=(raio*Math.cos(m)).toFixed(1), ty=(raio*Math.sin(m)).toFixed(1);
     if(n>1) s += '<path d="M0 0L'+(100*Math.cos(a1)).toFixed(1)+' '+(100*Math.sin(a1)).toFixed(1)+'A100 100 0 0 1 '+(100*Math.cos(a2)).toFixed(1)+' '+(100*Math.sin(a2)).toFixed(1)+'Z" class="sr-fat" fill="'+ROLETA_COR[k]+'" stroke="'+ROLETA_BORDA[k]+'" stroke-width="1"/>';
-    s += '<text class="sr-fat" x="'+tx+'" y="'+ty+'" font-size="'+fs+'" font-weight="600" fill="'+ROLETA_BORDA[k]+'" text-anchor="middle" dominant-baseline="central" transform="rotate('+(i*A+A/2-(deitado?90:0))+' '+tx+' '+ty+')">'+escapeHtml(curto)+'</text>';
+    s += '<text class="sr-fat" x="'+tx+'" y="'+ty+'" font-size="'+fn+'" font-weight="600" fill="'+ROLETA_BORDA[k]+'" text-anchor="middle" dominant-baseline="central" transform="rotate('+(i*A+A/2-(deitado?90:0))+' '+tx+' '+ty+')">'+escapeHtml(curto)+'</text>';
   });
   s += '<circle r="12" fill="#993556"/></g><path id="sr-pont" d="M-11 -124L11 -124L0 -96Z" fill="#e63946" stroke="#fff" stroke-width="1.5"/></svg>';
   const rd = document.getElementById('sr-roda'); rd.innerHTML = s; rd.className = 'parada';
@@ -5907,20 +5911,14 @@ function iniciarSorteio(){
     const pont = document.getElementById('sr-pont');
     if(dur){
       musicaGiro(dur/1000);
+      somSuspense(3.5, dur/1000-3.5);
       passagensRoda(antes, roletaRot, A, dur).forEach(t=>sorteioTicks.push(setTimeout(()=>{
         somTique();
         pont.style.transform = 'rotate(-22deg)'; setTimeout(()=>{ pont.style.transform=''; }, 50);
       }, t)));
     }
-    sorteioTimer = setTimeout(suspense, dur+150);
-  };
-  // Roda parou: tambor e "E a sorteada é…" antes de revelar
-  const suspense = ()=>{
-    document.getElementById('sr-rotulo').textContent = 'E a sorteada é…';
-    nomeEl.textContent = '❓'; nomeEl.style.color = 'var(--text2)'; nomeEl.classList.remove('pop'); void nomeEl.offsetWidth; nomeEl.classList.add('pop');
-    if(navigator.vibrate) navigator.vibrate([60,40,60,40,60,40,120]);
-    somSuspense(2.6);
-    sorteioTimer = setTimeout(revelar, 2600);
+    // parou, já mostra: o rufo fica nos últimos segundos do giro, quando ainda não dá para saber
+    sorteioTimer = setTimeout(revelar, dur+150);
   };
   const revelar = ()=>{
     sorteioAnimando = false; sorteioTimer = null; sorteioTicks = [];
