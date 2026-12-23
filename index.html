@@ -6257,13 +6257,22 @@ function dadosCompra(c){
     mostrarLucro: c.valorTotalCents>0
   };
 }
-// mesmos dados e mesmas palavras em todo cartão de consórcio
+// três valores em cima e três informações embaixo (mesma estrutura dos cartões de produto)
+function tresLinhasCartao(rot1, v1, rot2, v2, rot3, v3){
+  const din = v => v===null ? '—' : formatMoney(v);
+  return rsLnH(rot1, din(v1)) + rsLnH(rot2, din(v2), 'var(--wine,#8e2a54)') + rsLnH(rot3, din(v3), v3<0?'var(--danger)':'var(--ok)');
+}
 function linhasCartaoConsorcio(c, cx){
   const aReceber = c.participantes.reduce((s,p)=>s+devidoParticipante(c,p),0);
-  return linhaCard('Mês', String(mesAtualConsorcio(c)))
-    + linhaCard('Prêmios a entregar', String(cx.sorteados-cx.entregues))
-    + linhaCard('A receber', formatMoney(aReceber), aReceber>0?'var(--warn)':'')
-    + linhaCard('Lucro previsto', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)');
+  // aberto mostra o previsto; encerrado, o que aconteceu de fato
+  const enc = !!c.encerrado;
+  const total = enc ? cx.arrecadado : cx.previstoArrecadar;
+  const lucro = enc ? cx.resultado : cx.resultadoPrevisto;
+  const tr = (t,v,cor)=>'<div><small>'+t+'</small><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
+  return tresLinhasCartao('Total do consórcio', total, 'Custo dos prêmios', total-lucro, enc?'Meu lucro':'Lucro previsto', lucro)
+    + '<div class="rs-sep"></div><div class="rs-tres">'
+    + tr('A receber', formatMoney(aReceber), aReceber>0?(enc?'var(--danger)':'var(--warn)'):'')
+    + tr('Mês', mesAtualConsorcio(c)) + tr('Prêmios a entregar', cx.sorteados-cx.entregues) + '</div>';
 }
 function cardConsorcio(c){
     const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
@@ -6427,9 +6436,11 @@ function cardCompraResumo(c){
   const enc = c.status==='finalizado';
   const d = dadosCompra(c);
   const aEntregar = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
+  // vendeu mas o valor do pedido ainda não foi informado: não dá para saber o repasse nem o lucro
+  const repasseConhecido = c.valorTotalCents>0 || !d.vendido;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="abrirResumoCompra('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)} · Pedido de ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
-      ${rsLnH('Vendido', formatMoney(d.vendido))}${rsLnH(enc?'Pago ao fornecedor':'A pagar ao fornecedor', formatMoney(enc?d.pago:d.aPagar), 'var(--wine,#8e2a54)')}${d.mostrarLucro?rsLnH(enc?'Meu lucro':'Lucro previsto', formatMoney(d.lucro), d.lucro<0?'var(--danger)':'var(--ok)'):''}
+      ${tresLinhasCartao('Vendido', d.vendido, 'Repasse ao fornecedor', repasseConhecido ? c.valorTotalCents : null, enc?'Meu lucro':'Lucro previsto', repasseConhecido ? d.lucro : null)}
       <div class="rs-sep"></div>
       <div class="rs-tres"><div><small>A receber</small><b${d.aReceber>0?' style="color:'+(enc?'var(--danger)':'var(--warn)')+'"':''}>${formatMoney(d.aReceber)}</b></div><div><small>Produtos vendidos</small><b>${qtdVendida(itensDaCompra(c.id))}</b></div><div><small>A entregar</small><b>${aEntregar}</b></div></div>
     </div>`;
