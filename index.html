@@ -5934,7 +5934,7 @@ function iniciarSorteio(){
   // a sorteada já está escolhida (idx); aqui só se escolhe em qual das fatias dela a roda para
   const alvo = idx + n*indiceAleatorio(rp);
   const reduzir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dur = (reduzir || n===1) ? 0 : 13000;
+  const dur = (reduzir || n===1) ? 0 : 20000;
   const bip = (f)=>{ nota(f, 0, 0.18, 'sine', 0.18); bumbo(0, 0.4); };
   novaMesaSom();
   sorteioTicks = [];
@@ -5944,7 +5944,7 @@ function iniciarSorteio(){
     rd.className = '';
     const jitter = (indiceAleatorio(1000)/1000 - .5) * A * .6;
     const antes = roletaRot;
-    roletaRot = Math.ceil(roletaRot/360)*360 + 360*11 - (alvo*A + A/2) + jitter;
+    roletaRot = Math.ceil(roletaRot/360)*360 + 360*16 - (alvo*A + A/2) + jitter;
     const g = document.getElementById('sr-roda-g');
     g.style.transition = dur ? 'transform '+(dur/1000)+'s cubic-bezier('+CURVA_GIRO.join(',')+')' : 'none';
     void g.getBoundingClientRect();
