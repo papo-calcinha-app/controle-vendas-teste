@@ -209,6 +209,12 @@ details>summary::-webkit-details-marker{display:none}
 #modal-sorteio #sr-nome{font-size:clamp(34px,10vw,48px)!important;min-height:1.1em;line-height:1.1;margin-top:14px!important}
 #modal-sorteio #sr-rotulo{font-size:16px!important;letter-spacing:.04em;text-transform:uppercase}
 #modal-sorteio #sr-concorrem{justify-content:center}
+#modal-sorteio #sr-info .slabel{text-align:center}
+#sr-fora .slabel{margin-top:18px}
+.sr-grupo{display:flex;align-items:flex-start;justify-content:center;gap:8px;margin-bottom:8px}
+.sr-grupo>span{flex:none;font-size:12px;color:var(--text2);min-width:44px;padding-top:4px;text-align:right}
+.sr-grupo>div{display:flex;flex-wrap:wrap;gap:6px}
+.sr-grupo i{font-style:normal;font-size:12px;padding:4px 10px;border-radius:99px;background:var(--bg3);color:var(--text2)}
 #modal-sorteio .modal-title{font-size:20px}
 #modal-sorteio #sr-btn-sortear{padding:18px;font-size:18px;border-radius:14px}
 .tag-btn-solo{height:30px;padding:0 12px;border-radius:8px;border:.5px solid var(--border2);background:transparent;color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;flex-shrink:0}
@@ -470,6 +476,22 @@ body .par .btn.btn{margin:0!important}
 .link-pix[hidden], #pg-faltar[hidden]{display:none}
 .pf .fv{white-space:nowrap}
 #pg-faltar{border-top:1px solid var(--border2);margin-top:5px;padding-top:5px}
+
+/* sorteio: segue o tema do app, com as mesmas luzes e brilhos no claro e no escuro */
+:root{--sr-c0:#FBEAF0;--sr-t0:#993556;--sr-c1:#EEEDFE;--sr-t1:#534AB7;--sr-c2:#FAEEDA;--sr-t2:#854F0B;--sr-c3:#E1F5EE;--sr-t3:#0F6E56;--sr-c4:#FAECE7;--sr-t4:#993C1D;--sr-c5:#E6F1FB;--sr-t5:#185FA5;--sr-c6:#EAF3DE;--sr-t6:#3B6D11;--sr-c7:#FCEBEB;--sr-t7:#A32D2D;--sr-disco:#fff;--sr-aro:#993556;--sr-glow:rgba(181,64,107,.35)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sr-c0:#4a1c30;--sr-t0:#ff9dbd;--sr-c1:#2c2552;--sr-t1:#b9b0ff;--sr-c2:#4a3510;--sr-t2:#ffd27a;--sr-c3:#0f3d33;--sr-t3:#7fe3c4;--sr-c4:#4c2414;--sr-t4:#ffb294;--sr-c5:#12324f;--sr-t5:#8fc9ff;--sr-c6:#263d12;--sr-t6:#c2e88a;--sr-c7:#4d1a1d;--sr-t7:#ffa3a3;--sr-disco:#0d090b;--sr-aro:#e46a92;--sr-glow:rgba(228,106,146,.45)}}
+[data-theme="dark"]{--sr-c0:#4a1c30;--sr-t0:#ff9dbd;--sr-c1:#2c2552;--sr-t1:#b9b0ff;--sr-c2:#4a3510;--sr-t2:#ffd27a;--sr-c3:#0f3d33;--sr-t3:#7fe3c4;--sr-c4:#4c2414;--sr-t4:#ffb294;--sr-c5:#12324f;--sr-t5:#8fc9ff;--sr-c6:#263d12;--sr-t6:#c2e88a;--sr-c7:#4d1a1d;--sr-t7:#ffa3a3;--sr-disco:#0d090b;--sr-aro:#e46a92;--sr-glow:rgba(228,106,146,.45)}
+#modal-sorteio .modal{background:radial-gradient(130% 55% at 50% 30%,var(--sr-glow) 0%,transparent 70%),var(--bg);justify-content:flex-start;overflow-y:auto}
+/* a roda vem primeiro e nada se sobrepõe; a lista de nomes fica embaixo do botão */
+#modal-sorteio .modal>*{flex-shrink:0}
+#modal-sorteio #sr-palco{order:1;min-height:0!important;margin:6px 0 14px!important;box-shadow:0 0 34px var(--sr-glow)}
+#modal-sorteio #sr-btn-sortear{order:2;box-shadow:0 0 24px var(--sr-glow),0 6px 16px var(--sr-glow)}
+#modal-sorteio #sr-som{box-shadow:0 0 14px var(--sr-glow)}
+#modal-sorteio #sr-pos{order:3}
+#modal-sorteio #sr-info{order:4;margin-top:18px}
+#modal-sorteio #sr-pergunta{order:5}
+#modal-sorteio #sr-roda svg{filter:drop-shadow(0 0 12px var(--sr-glow))}
+#modal-sorteio #sr-contagem{text-shadow:0 0 30px var(--bg),0 0 12px var(--bg)}
 </style>
 </head>
 <body>
@@ -1276,10 +1298,10 @@ body .par .btn.btn{margin:0!important}
     <button class="modal-close" onclick="cancelarSorteio()" aria-label="Fechar">✕</button>
     <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px"><div class="modal-title" id="sr-titulo" style="margin-bottom:0">Sorteio</div><button type="button" id="sr-som" class="btn btn-sm btn-ghost" style="width:auto;padding:4px 8px" onclick="alternarSomSorteio()" title="Som"></button></div>
 
-    <div style="text-align:left">
+    <div id="sr-info" style="text-align:left">
       <div class="slabel" id="sr-concorrem-titulo" style="margin-top:0">Concorrem</div>
       <div id="sr-concorrem" style="display:flex;flex-wrap:wrap;gap:6px"></div>
-      <div id="sr-fora" style="font-size:12px;color:var(--text2);margin-top:8px;line-height:1.5"></div>
+      <div id="sr-fora"></div>
     </div>
 
     <div id="sr-palco" style="margin:18px 0 6px;padding:18px 10px;border-radius:14px;background:var(--bg2);min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center">
@@ -5839,16 +5861,21 @@ function abrirSorteio(){
   if(!eleg.length){ toast('Todos já foram sorteados'); return; }
   pararAnimacaoSorteio();
   sorteioPick = null;
-  document.getElementById('sr-titulo').textContent = `Sorteio · ${c.nome} · mês ${mesVisto}`;
+  document.getElementById('sr-titulo').textContent = `Sorteio · ${c.nome} · Mês ${mesVisto}`;
   document.getElementById('sr-concorrem-titulo').textContent = `Concorrem (${eleg.length})`;
   document.getElementById('sr-concorrem').innerHTML = eleg.map(p=>`<span class="badge badge-parcial" style="font-size:12px;padding:4px 10px">${escapeHtml(nomeParticipante(c,p.id))}</span>`).join('');
-  const fora = [];
+  // quem ficou fora, agrupado por mês, no mesmo formato de etiquetas de quem concorre
+  const grupos = new Map();
   c.participantes.forEach(p=>{
     const s = sorteiosDoConsorcio(c).find(x=>x.participanteId===p.id);
-    if(s) fora.push(`${escapeHtml(nomeParticipante(c,p.id))} — já sorteada no mês ${s.mes}`);
-    else if(p.desistiu) fora.push(`${escapeHtml(nomeParticipante(c,p.id))} — desistiu`);
+    const chave = s ? s.mes : p.desistiu ? 999 : null;
+    if(chave===null) return;
+    if(!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(nomeParticipante(c,p.id));
   });
-  document.getElementById('sr-fora').innerHTML = fora.length ? '<b>Fora do sorteio:</b><br>' + fora.join('<br>') : '';
+  const total = [...grupos.values()].reduce((t,l)=>t+l.length, 0);
+  document.getElementById('sr-fora').innerHTML = total ? '<div class="slabel">Fora do sorteio ('+total+')</div>' + [...grupos.keys()].sort((x,y)=>x-y).map(m=>
+    '<div class="sr-grupo"><span>'+(m===999?'Desistiu':'Mês '+m)+'</span><div>'+grupos.get(m).map(n=>'<i>'+escapeHtml(n)+'</i>').join('')+'</div></div>').join('') : '';
   atualizarBotaoSom();
   document.getElementById('sr-rotulo').textContent = 'Toque em Sortear';
   document.getElementById('sr-nome').textContent = '';
@@ -5865,26 +5892,24 @@ function abrirSorteio(){
 // Roleta: os nomes passam rápido e vão desacelerando até parar na sorteada.
 // A sorteada é decidida antes de começar; a animação só revela.
 let roletaRot = 0;
-const ROLETA_COR = ['#FBEAF0','#EEEDFE','#FAEEDA','#E1F5EE','#FAECE7','#E6F1FB','#EAF3DE','#FCEBEB'];
-const ROLETA_BORDA = ['#993556','#534AB7','#854F0B','#0F6E56','#993C1D','#185FA5','#3B6D11','#A32D2D'];
 // Vezes que cada nome aparece: igual para todas, então a chance não muda.
 function repeticoesRoleta(qtd){ return (qtd>1 && qtd<5) ? Math.ceil(10/qtd) : 1; }
 function montarRoleta(pessoas, c){
   const eleg = []; for(let r=0;r<repeticoesRoleta(pessoas.length);r++) eleg.push(...pessoas);
   const n = eleg.length, A = 360/n, fs = n<=8 ? 12 : n<=12 ? 11 : 9, deitado = n>5;   // muitas fatias: o nome vai do centro para a borda
-  let s = '<svg viewBox="-112 -127 224 239" style="width:min(80vw,310px);height:auto"><circle r="106" fill="#fff" stroke="#993556" stroke-width="2"/>';
+  let s = '<svg viewBox="-112 -127 224 239" style="width:min(80vw,310px);height:auto"><circle r="106" style="fill:var(--sr-disco);stroke:var(--sr-aro)" stroke-width="2"/>';
   for(let L=0;L<20;L++){ const al=(L*18)*Math.PI/180; s += '<circle class="sr-luz" cx="'+(103*Math.cos(al)).toFixed(1)+'" cy="'+(103*Math.sin(al)).toFixed(1)+'" r="3" fill="'+(L%2?'#ffd166':'#e63946')+'"/>'; }
   s += '<g id="sr-roda-g" style="transform:rotate(0deg)">';
-  if(n===1){ s += '<circle r="100" fill="'+ROLETA_COR[0]+'" stroke="'+ROLETA_BORDA[0]+'"/>'; }
+  if(n===1){ s += '<circle r="100" style="fill:var(--sr-c0);stroke:var(--sr-t0)"/>'; }
   eleg.forEach((p,i)=>{
     const k = (i%pessoas.length)%8, a1=(i*A-90)*Math.PI/180, a2=((i+1)*A-90)*Math.PI/180, m=((i*A+A/2)-90)*Math.PI/180;
     const nome = nomeParticipante(c,p.id), curto = nome.length>18 ? nome.slice(0,17)+'…' : nome;
     const fn = Math.max(7, Math.min(fs, (deitado?76:68)/(curto.length*0.58))).toFixed(1);   // nome comprido diminui em vez de cortar
     const raio = deitado ? 57 : 64, tx=(raio*Math.cos(m)).toFixed(1), ty=(raio*Math.sin(m)).toFixed(1);
-    if(n>1) s += '<path d="M0 0L'+(100*Math.cos(a1)).toFixed(1)+' '+(100*Math.sin(a1)).toFixed(1)+'A100 100 0 0 1 '+(100*Math.cos(a2)).toFixed(1)+' '+(100*Math.sin(a2)).toFixed(1)+'Z" class="sr-fat" fill="'+ROLETA_COR[k]+'" stroke="'+ROLETA_BORDA[k]+'" stroke-width="1"/>';
-    s += '<text class="sr-fat" x="'+tx+'" y="'+ty+'" font-size="'+fn+'" font-weight="600" fill="'+ROLETA_BORDA[k]+'" text-anchor="middle" dominant-baseline="central" transform="rotate('+(i*A+A/2-(deitado?90:0))+' '+tx+' '+ty+')">'+escapeHtml(curto)+'</text>';
+    if(n>1) s += '<path d="M0 0L'+(100*Math.cos(a1)).toFixed(1)+' '+(100*Math.sin(a1)).toFixed(1)+'A100 100 0 0 1 '+(100*Math.cos(a2)).toFixed(1)+' '+(100*Math.sin(a2)).toFixed(1)+'Z" class="sr-fat" style="fill:var(--sr-c'+k+');stroke:var(--sr-t'+k+')" stroke-width="1"/>';
+    s += '<text class="sr-fat" x="'+tx+'" y="'+ty+'" font-size="'+fn+'" font-weight="600" style="fill:var(--sr-t'+k+')" text-anchor="middle" dominant-baseline="central" transform="rotate('+(i*A+A/2-(deitado?90:0))+' '+tx+' '+ty+')">'+escapeHtml(curto)+'</text>';
   });
-  s += '<circle r="12" fill="#993556"/></g><path id="sr-pont" d="M-11 -124L11 -124L0 -96Z" fill="#e63946" stroke="#fff" stroke-width="1.5"/></svg>';
+  s += '<circle r="13" style="fill:var(--sr-aro);stroke:var(--sr-disco)" stroke-width="3"/></g><path id="sr-pont" d="M-11 -124L11 -124L0 -96Z" fill="#e63946" stroke="#fff" stroke-width="1.5"/></svg>';
   const rd = document.getElementById('sr-roda'); rd.innerHTML = s; rd.className = 'parada';
   roletaRot = 0;
 }
@@ -5953,6 +5978,7 @@ function iniciarSorteio(){
     if(navigator.vibrate) navigator.vibrate([120,60,120,60,260]);
     musicaVitoria();
     lancarConfete();
+    document.getElementById('sr-palco').scrollIntoView({block:'nearest', behavior:'smooth'});
   };
   document.getElementById('sr-rotulo').style.fontWeight = ''; document.getElementById('sr-rotulo').style.color = '';
   if(dur){
