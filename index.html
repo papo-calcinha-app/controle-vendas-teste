@@ -140,6 +140,9 @@ details.mais[open]>summary{margin-bottom:4px}
 .filtro-cli .formas button{flex:1 1 auto}
 .filtro-cli.prod-wrap .ev-sel-menu{left:auto;right:0;width:200px}
 #modal-pedido.sem-cliente #pd-area-pagamento{display:none!important}
+/* um respiro entre o nome e a linha de detalhes */
+.cliente-row{padding-top:11px!important;padding-bottom:11px!important}
+.cliente-row .vc-info{margin-top:6px!important}
 .btn-zap{flex:none;width:40px;height:40px;border-radius:50%;border:none;background:rgba(46,125,50,.14);color:#2e7d32;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #lista-clientes .cliente-row{padding-left:19px}
 .lote-card{padding-left:19px}
@@ -4498,7 +4501,8 @@ function pedidoCardHtml(p, semAcoes, ctx){
   const badge = status==='pago' ? '<span class="badge badge-pago">Pago</span>'
     : status==='parcial' ? '<span class="badge badge-parcial">Parcial</span>'
     : '<span class="badge badge-pendente">A receber</span>';
-  const chip = p.status==='entregue' ? '' : (p.brinde ? '<span style="color:var(--ok)">🎁 ganho do fornecedor</span>' : p.compraId ? (ctx==='vendas' && compra(p.compraId) ? '<span class="vz vz-n">'+escapeHtml('Pedido de '+formatDate(compra(p.compraId).data).slice(0,5))+'</span>' : '') : '<span style="color:var(--warn)">sem pedido</span>');
+  const chip = p.compraId && ctx==='vendas' && compra(p.compraId) ? '<span class="vz-n">'+escapeHtml('Pedido '+formatDate(compra(p.compraId).data).slice(0,5))+'</span>'
+    : p.status==='entregue' ? '' : p.brinde ? '<span style="color:var(--ok)">🎁 ganho do fornecedor</span>' : p.compraId ? '' : '<span style="color:var(--warn)">sem pedido</span>';
   // faixa: verde = tudo resolvido; laranja = falta pedir ao fornecedor ou cobrar; azul = aguardando entrega
   const faixa = (p.status==='entregue' && saldo<=0) ? 'st-ok'
     : (p.status==='entregue') ? 'st-warn'
@@ -5820,7 +5824,7 @@ function compraCardHtml(c){
     : '<span class="badge badge-interno">Sem pagamento</span>';
   const n = qtdClientes(itensDaCompra(c.id));
   return `<div class="venda-card" onclick="abrirEditarCompra('${c.id}')">
-    <div class="vc-top"><span class="vc-nome">Pedido de ${formatDate(c.data).slice(0,5)} · ${m?escapeHtml(m.nome):'—'}</span>${badge}</div>
+    <div class="vc-top"><span class="vc-nome">Pedido ${formatDate(c.data).slice(0,5)} · ${m?escapeHtml(m.nome):'—'}</span>${badge}</div>
     <div class="vc-info">${formatMoney(c.valorTotalCents)} · ${c.consorcioId ? '🎁 prêmio do consórcio '+escapeHtml((consorcio(c.consorcioId)||{nome:''}).nome) : pl(n,'cliente','clientes')+(n?' ('+escapeHtml(nomesClientesCompra(c.id))+')':'')}${cs.length?' · '+cs.filter(x=>x.pago).length+'/'+cs.length+(cs.length===1?' parcela paga':' parcelas pagas'):''}</div>
   </div>`;
 }
@@ -5874,7 +5878,7 @@ function abrirNovaCompra(marcaId){
 function abrirEditarCompra(id){
   const c = compra(id);
   compraEditId = id; compraTotalManual = !!c.totalManual;
-  document.getElementById('cp-titulo').textContent = (marca(c.marcaId)?marca(c.marcaId).nome+' · ':'')+'Pedido de '+formatDate(c.data).slice(0,5);
+  document.getElementById('cp-titulo').textContent = (marca(c.marcaId)?marca(c.marcaId).nome+' · ':'')+'Pedido '+formatDate(c.data).slice(0,5);
   preencherSelectMarcaCompra(c.marcaId);
   document.getElementById('cp-marca').disabled = true; document.getElementById('cp-marca-wrap').style.display = 'none';
   document.getElementById('cp-data').value = c.data;
@@ -6441,7 +6445,7 @@ function cardCompraResumo(c){
   // vendeu mas o valor do pedido ainda não foi informado: não dá para saber o repasse nem o lucro
   const repasseConhecido = c.valorTotalCents>0 || !d.vendido;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="abrirResumoCompra('${c.id}')">
-      <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)} · Pedido de ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(m.nome)} · Pedido ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
       ${tresLinhasCartao('Vendido', d.vendido, 'Repasse ao fornecedor', repasseConhecido ? c.valorTotalCents : null, enc?'Meu lucro':'Lucro previsto', repasseConhecido ? d.lucro : null)}
       <div class="rs-sep"></div>
       <div class="rs-tres"><div><small>A receber</small><b${d.aReceber>0?' style="color:'+(enc?'var(--danger)':'var(--warn)')+'"':''}>${formatMoney(d.aReceber)}</b></div><div><small>Produtos vendidos</small><b>${qtdVendida(itensDaCompra(c.id))}</b></div><div><small>A entregar</small><b>${aEntregar}</b></div></div>
@@ -6457,7 +6461,7 @@ function abrirResumoCompra(id){
   const aEntregar = ps.filter(p=>p.status!=='entregue').length;
   const pct = d.vendido>0 ? Math.min(100,Math.round(d.recebido*100/d.vendido)) : 0;
   document.getElementById('rl-corpo').dataset.lote = '';
-  document.getElementById('rl-titulo').textContent = m.nome+' · Pedido de '+formatDate(c.data).slice(0,5);
+  document.getElementById('rl-titulo').textContent = m.nome+' · Pedido '+formatDate(c.data).slice(0,5);
   document.getElementById('rl-corpo').innerHTML =
     rsBoxH('Dados do pedido',
       rsInfoH('Fornecedor', escapeHtml(m.nome)) + rsInfoH('Data do pedido', formatDate(c.data)) + (c.valorTotalCents>0 ? rsInfoH('Valor do pedido', formatMoney(c.valorTotalCents)) : ''))
@@ -6492,7 +6496,7 @@ function cardCompra(c, curto){
   const d = dadosCompra(c);
   const aEntregar = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="abrirEditarCompra('${c.id}')">
-      <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(m.nome)+' · '}Pedido de ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
+      <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(m.nome)+' · '}Pedido ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
       <div class="vc-info" style="margin-top:2px">${pl(itensDaCompra(c.id).reduce((s,p)=>s+(p.quantidade||1),0),'item','itens')} · ${pl(qtdClientes(itensDaCompra(c.id)),'cliente','clientes')}</div>
       ${acoesCard('compra', c.id, {enc})}
     </div>`;
@@ -6603,7 +6607,7 @@ function seloHtml(negrito, resto, onclick){
 function renderChipLote(){ renderProduto('lancar'); }
 // Seletor de produto: um campo só, no topo das três telas de venda (lançar, editar e outro produto).
 // Valores: "l:<lote>" (lingerie) e "m:<marca>|<pedido ao fornecedor>".
-const rotuloPedido = id => id==='__novo' ? 'novo pedido' : id ? 'pedido de '+formatDate((compra(id)||{data:hojeISO()}).data).slice(0,5) : 'sem pedido';
+const rotuloPedido = id => id==='__novo' ? 'novo pedido' : id ? 'pedido '+formatDate((compra(id)||{data:hojeISO()}).data).slice(0,5) : 'sem pedido';
 const subLote = l => l.nome+' · '+(l.status==='aberto' ? estoqueRestanteLote(l)+' em estoque' : 'encerrado');
 function produtoAtual(ctx){
   if(ctx==='pd') return 'm:'+document.getElementById('pd-marca').value+'|'+pdCompraSel;
@@ -6768,6 +6772,8 @@ function addVenda(){
   if(veioDaCaixa) concluirRecebido();
 }
 
+// "Lote fevereiro/2027" aparece como "Lote fev/2027" no cartão (o nome gravado não muda)
+function nomeLoteCurto(nome){ return String(nome||'').replace(/\b(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?=\s*\/\s*\d)/gi, m=>m.slice(0,3)); }
 function vendaCardHtml(v, ctx){
   const l = lote(v.loteId);
   const cli = v.clienteId ? cliente(v.clienteId) : null;
@@ -6780,7 +6786,7 @@ function vendaCardHtml(v, ctx){
   const atras = vendaAtrasada(v);
   const faixaV = v.tipo!=='venda' ? 'var(--border2)' : atras ? 'var(--danger)' : pend ? 'var(--warn)' : 'var(--ok)';
   return `<div class="cliente-row" style="--faixa:${faixaV}" onclick="abrirDetalheVenda('${v.id}')">
-    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${ctx==='vendas'&&v.tipo==='venda'?'':marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${pl(v.quantidadePecas,'peça','peças')} · ${formatMoney(v.valorTotalCents)}${ctx==='vendas'?(l&&vendasComLote?' · <span class="vz">'+escapeHtml(l.nome)+'</span>':''):' · '+formatDate(v.data).slice(0,5)}${status==='parcial'?(ctx==='vendas' ? ' · <span class="vfalta">a receber '+formatMoney(saldoVenda(v))+'</span>' : ' · parcial'):''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}${atras?' · <span style="color:var(--danger)">venceu '+formatDate(vencimentoVenda(v)).slice(0,5)+'</span>':''}</div></div>
+    <div style="min-width:0"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}${ctx==='vendas'&&v.tipo==='venda'?'':marcadores}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${pl(v.quantidadePecas,'peça','peças')} · ${formatMoney(v.valorTotalCents)}${ctx==='vendas'?(l&&vendasComLote?' · '+escapeHtml(nomeLoteCurto(l.nome)):''):' · '+formatDate(v.data).slice(0,5)}${status==='parcial'?(ctx==='vendas' ? ' · <span class="vfalta">a receber '+formatMoney(saldoVenda(v))+'</span>' : ' · parcial'):''}${l && !ctx ?(' · '+escapeHtml(l.nome)):''}${atras?' · <span style="color:var(--danger)">venceu '+formatDate(vencimentoVenda(v)).slice(0,5)+'</span>':''}</div></div>
     ${dir}
   </div>`;
 }
