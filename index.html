@@ -6421,7 +6421,7 @@ function abrirResumoConsorcio(id){
       + rsInfoH('Participantes', ativos+(ativos!==c.participantes.length?' (de '+c.participantes.length+')':'')) + rsInfoH('Sorteios por mês', String(c.sorteiosPorMes)) + rsInfoH('Prêmio', formatMoney(c.premioCents)) + (c.margemPercentual>0 ? rsInfoH('Custo estimado do prêmio', formatMoney(custoPremioCents(c))) : ''))
     + rsBoxH('Números do consórcio',
       rsLnH('Mês', String(mesAtualConsorcio(c))) + rsLnH('Prêmios sorteados', String(cx.sorteados)) + rsLnH('Prêmios entregues', String(cx.entregues))
-      + rsLnH('Em atraso', atrasados.length ? pl(atrasados.length,'pessoa','pessoas') : 'ninguém', atrasados.length?'var(--danger)':'')
+      + rsLnH('Em atraso', String(atrasados.length), atrasados.length?'var(--danger)':'')
       + '<div class="rs-sep"></div>'
       + rsLnH('Arrecadado', formatMoney(cx.arrecadado)) + rsLnH('Custo dos prêmios', formatMoney(cx.custoSorteados), 'var(--wine,#8e2a54)')
       + rsLnH('Lucro até agora', formatMoney(cx.resultado), cx.resultado<0?'var(--danger)':'var(--ok)') + rsLnH('Lucro previsto no fim', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)'), true)
