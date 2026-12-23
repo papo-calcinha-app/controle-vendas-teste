@@ -6255,8 +6255,8 @@ function dadosCompra(c){
 function linhasCartaoConsorcio(c, cx){
   const aReceber = c.participantes.reduce((s,p)=>s+devidoParticipante(c,p),0);
   return linhaCard('Mês', String(mesAtualConsorcio(c)))
-    + linhaCard('A receber', formatMoney(aReceber), aReceber>0?'var(--warn)':'')
     + linhaCard('Prêmios a entregar', String(cx.sorteados-cx.entregues))
+    + linhaCard('A receber', formatMoney(aReceber), aReceber>0?'var(--warn)':'')
     + linhaCard('Lucro previsto', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)');
 }
 function cardConsorcio(c){
