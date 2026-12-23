@@ -6298,7 +6298,7 @@ function cardConsorcio(c){
     const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
     return `<div class="ciclo" style="--faixa:${atr?'var(--danger)':(c.encerrado?'var(--border2)':'var(--ok)')}" onclick="abrirDetalheConsorcio('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Lucro até agora', formatMoney(cx.resultado),'var(--ok)')}
+      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}
       ${acoesCard('consorcio', c.id, {enc:!!c.encerrado})}
     </div>`;
 }
@@ -6508,7 +6508,7 @@ function cardCompra(c, curto){
   const aEntregar = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
   return `<div class="ciclo" style="--faixa:${faixaRe(d.aReceber,enc)}" onclick="abrirEditarCompra('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${curto?'':escapeHtml(m.nome)+' · '}Pedido de ${formatDate(c.data).slice(0,5)}</span>${enc?'<span class="badge badge-pago">Encerrado</span>':(aEntregar?`<span class="badge badge-parcial">${aEntregar} a entregar</span>`:'')}</div>
-      ${linhasProduto(d, enc, null, itensDaCompra(c.id).reduce((s,p)=>s+(p.quantidade||1),0))}
+      <div class="vc-info" style="margin-top:2px">${itensDaCompra(c.id).reduce((s,p)=>s+(p.quantidade||1),0)} item(ns) · ${itensDaCompra(c.id).length} cliente(s)</div>
       ${acoesCard('compra', c.id, {enc})}
     </div>`;
 }
