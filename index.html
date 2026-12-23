@@ -6359,8 +6359,8 @@ function resumoLoteNumeros(l, x, conta){
   return ln('', 'Vendido', formatMoney(x.d.vendido))
     + (conta && x.custoInterno>0 ? ln('', repasseFornecedorLote(l.id,'presente')>0 ? 'Uso próprio e presente' : 'Uso próprio', formatMoney(x.custoInterno)) : '')
     + ln('', 'Repasse ao fornecedor', formatMoney(x.repasse), 'var(--wine,#8e2a54)')
-    + ln('', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)')
-    + (x.bonusEstimado>0 && l.dataDevolucao ? '<div style="font-size:11px;color:var(--text2);margin-top:2px">Já com '+l.bonusPontualidadePercentual+'% de bônus por devolver no prazo ('+formatMoney(x.bonusEstimado)+')</div>' : '');
+    + (x.bonusEstimado>0 && l.dataDevolucao ? '<div style="font-size:11px;color:var(--text2);margin:-2px 0 4px">já com '+l.bonusPontualidadePercentual+'% de desconto por devolver no prazo (−'+formatMoney(x.bonusEstimado)+')</div>' : '')
+    + ln('', x.enc?'Lucro líquido':'Lucro líquido previsto', formatMoney(x.lucroLiq), x.lucroLiq<0?'var(--danger)':'var(--ok)');
 }
 function cardLoteResumo(l){
   const x = resumoLoteDados(l);
