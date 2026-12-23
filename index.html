@@ -132,6 +132,9 @@ details.mais[open]>summary{margin-bottom:4px}
 .cliente-row{padding-left:18px}
 .btn-zap.sem{background:var(--bg3)!important;color:var(--text2)!important;opacity:.7}
 .cliente-row.atrasada{background:color-mix(in srgb, var(--danger) 9%, var(--bg))!important}
+#vendas-filtros .formas button{font-size:12.5px;padding:0 4px;min-width:0}
+.lista-qtd{font-size:12.5px;color:var(--text2);text-align:right;margin:-4px 4px 6px}
+#vendas-filtros .formas button[aria-haspopup] span{display:inline-block;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .filtro-cli{margin-bottom:10px}
 .filtro-cli .formas button{font-size:12.5px;padding:0 4px;white-space:nowrap}
 .filtro-cli .formas button{flex:1 1 auto}
@@ -7903,28 +7906,27 @@ function renderListaVendas(){
     return !!((c && clienteCombinaBusca(c,q)) || (i.extra && normBusca(i.extra).includes(normBusca(q))));
   };
   const nProd = id => itens.filter(i=> id==='lingerie' ? i.tipo==='l' : i.marcaId===id).length;
-  // uma linha só, igual à de Clientes: o que é menos usado fica em "Mais"
+  // uma linha só, igual à de Clientes: as situações na linha e os produtos em "Produtos"
   const porStatus = { todas:()=>true, atrasadas:i=>i.atras, areceber:i=>i.falta, pagas:i=>i.paga };
-  const extras = [['pagas','Pagas',itens.filter(porStatus.pagas).length]]
-    .concat(itens.some(i=>i.tipo==='l') ? [['lingerie',escapeHtml(nomeCurtoLingerie()),nProd('lingerie')]] : [])
+  const extras = [].concat(itens.some(i=>i.tipo==='l') ? [['lingerie',escapeHtml(nomeCurtoLingerie()),nProd('lingerie')]] : [])
     .concat(marcasUsadas.map(m=>[m.id,escapeHtml(m.nome),nProd(m.id)]));
   if(!porStatus[vendasFiltro] && !extras.some(e=>e[0]===vendasFiltro)) vendasFiltro = 'todas';
   const extraSel = extras.find(e=>e[0]===vendasFiltro);
   const faixaBtn = (id,rotulo)=>'<button type="button" class="'+(vendasFiltro===id?'sel':'')+'" onclick="setFiltroVendas(\''+id+'\')">'+rotulo+'</button>';
   document.getElementById('vendas-filtros').innerHTML = itens.length
     ? '<div class="ev-sel prod-wrap filtro-cli"><div class="formas">'
-        + faixaBtn('todas','Todas') + faixaBtn('atrasadas','Atrasadas '+itens.filter(porStatus.atrasadas).length) + faixaBtn('areceber','A receber '+itens.filter(porStatus.areceber).length)
-        + '<button type="button" class="'+(extraSel?'sel':'')+'" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+(extraSel?extraSel[1]+' '+extraSel[2]:'Mais')+' ▾</button></div>'
+        + faixaBtn('todas','Todas') + faixaBtn('atrasadas','Atrasadas') + faixaBtn('areceber','A receber') + faixaBtn('pagas','Pagas')
+        + '<button type="button" class="'+(extraSel?'sel':'')+'" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+'<span>'+(extraSel?extraSel[1]:'Produtos')+'</span> ▾</button></div>'
         + '<div class="ev-sel-menu" role="listbox" hidden>'+extras.map(e=>'<button type="button" class="ev-sel-item'+(e[0]===vendasFiltro?' sel':'')+'" role="option" onclick="setFiltroVendas(\''+e[0]+'\')"><span>'+e[1]+' '+e[2]+'</span></button>').join('')+'</div></div>'
     : '';
-  const porSituacao = vendasFiltro!=='todas' && !!porStatus[vendasFiltro];
   const passa = i => porStatus[vendasFiltro] ? porStatus[vendasFiltro](i) : vendasFiltro==='lingerie' ? i.tipo==='l' : i.marcaId===vendasFiltro;
   const ordem = (x,y)=> x.data<y.data ? 1 : x.data>y.data ? -1 : y.cri-x.cri;
   const filtrados = itens.filter(i=>passa(i) && daBusca(i));
-  // Lote/pedido encerrado fica num bloco recolhido no fim da lista (mesmo padrão do Resumo).
-  // Em Atrasadas, A receber e Pagas mostra tudo junto, inclusive os encerrados.
-  const emAndamento = filtrados.filter(i=>porSituacao || !i.enc).sort(ordem);
-  const encerrados = porSituacao ? [] : filtrados.filter(i=>i.enc).sort(ordem);
+  // a quantidade do filtro escolhido fica numa linha própria, para os botões respirarem
+  if(filtrados.length) mostrarQtdFiltro('vendas-filtros', pl(filtrados.length,'venda','vendas'));
+  // Mesma regra em todo filtro: encerrado e já resolvido fica recolhido no fim; o que falta receber continua à vista.
+  const emAndamento = filtrados.filter(i=>!i.enc || i.falta).sort(ordem);
+  const encerrados = filtrados.filter(i=>i.enc && !i.falta).sort(ordem);
   const alvo = document.getElementById('vendas-lista');
   if(!emAndamento.length && !encerrados.length){
     alvo.innerHTML = '<div class="empty">'+(itens.length ? (q.trim() ? 'Nenhuma venda de “'+escapeHtml(q.trim())+'”.' : 'Nenhuma venda neste filtro.') : 'Nenhuma venda lançada ainda. Toque em Nova venda.')+'</div>';
@@ -7947,7 +7949,7 @@ function renderListaVendas(){
   if(emAndamento.length>mostrar.length) html += '<button class="btn mt8" onclick="maisVendas()">Mostrar mais ('+(emAndamento.length-mostrar.length)+')</button>';
   if(encerrados.length){
     const mEnc = encerrados.slice(0, vendasLimite);
-    html += '<details class="mt16" id="vendas-enc"'+(vendasEncAberto?' open':'')+' ontoggle="lembrarVendasEnc(this)"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+encerrados.length+')'+(encerrados.some(i=>i.falta) ? ' <span style="color:var(--danger)">· '+encerrados.filter(i=>i.falta).length+' a receber</span>' : '')+'</summary>'+porDia(mEnc)
+    html += '<details class="mt16" id="vendas-enc"'+(vendasEncAberto?' open':'')+' ontoggle="lembrarVendasEnc(this)"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+encerrados.length+')'+'</summary>'+porDia(mEnc)
       + (encerrados.length>mEnc.length ? '<button class="btn mt8" onclick="maisVendas()">Mostrar mais ('+(encerrados.length-mEnc.length)+')</button>' : '')+'</details>';
   }
   alvo.innerHTML = html;
@@ -7975,7 +7977,7 @@ function renderClientes(){
   // o que é menos usado fica em "Mais"
   const extras = [['emdia','Em dia '+n.emdia]].concat(n.melhores?[['melhores','Melhores']]:[], n.semtel?[['semtel','Sem fone '+n.semtel]]:[]);
   const extraSel = extras.find(e=>e[0]===filtroClientes);
-  const filtros = `<div class="ev-sel prod-wrap filtro-cli"><div class="formas">${faixaBtn('todas','Todas')}${faixaBtn('atrasadas','Atrasadas '+n.atrasadas)}${faixaBtn('devem','A receber '+n.devem)}<button type="button" class="${extraSel?'sel':''}" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">${extraSel?extraSel[1]:'Mais'} ▾</button></div><div class="ev-sel-menu" role="listbox" hidden>${extras.map(e=>`<button type="button" class="ev-sel-item${e[0]===filtroClientes?' sel':''}" role="option" onclick="setFiltroClientes('${e[0]}')"><span>${e[1]}</span></button>`).join('')}</div></div>`;
+  const filtros = `<div class="ev-sel prod-wrap filtro-cli"><div class="formas">${faixaBtn('todas','Todas')}${faixaBtn('atrasadas','Atrasadas')}${faixaBtn('devem','A receber')}<button type="button" class="${extraSel?'sel':''}" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">${extraSel?extraSel[1].replace(/ \d+$/,''):'Mais'} ▾</button></div><div class="ev-sel-menu" role="listbox" hidden>${extras.map(e=>`<button type="button" class="ev-sel-item${e[0]===filtroClientes?' sel':''}" role="option" onclick="setFiltroClientes('${e[0]}')"><span>${e[1]}</span></button>`).join('')}</div></div>`;
   const devedoras = S.clientes.filter(dev);
   const totalDevido = devedoras.reduce((s,c)=>s+saldoGeralCliente(c.id),0);
   const faixa = devedoras.length
@@ -7992,15 +7994,19 @@ function renderClientes(){
     const ano = melhoresAno ? new Date().getFullYear() : null;
     const rank = S.clientes.filter(c=>clienteCombinaBusca(c,q)).map(c=>({c,t:totalComprasCliente(c.id,ano)})).filter(x=>x.t.n>0)
       .sort((a,b)=> melhoresPor==='valor' ? (b.t.total-a.t.total)||(b.t.n-a.t.n) : (b.t.n-a.t.n)||(b.t.total-a.t.total));
+    if(rank.length) mostrarQtdFiltro('aviso-clientes', pl(rank.length,'cliente','clientes'));
     document.getElementById('lista-clientes').innerHTML = rank.length ? rank.map((x,i)=>clienteMelhorHtml(x.c,i+1,x.t)).join('') : '<div class="empty">Nenhuma compra '+(melhoresAno?'neste ano':'registrada')+'.</div>';
     return;
   }
   // atrasadas no topo, depois em ordem alfabética
   const lista = S.clientes.filter(ok).sort((x,y)=>(atrasadoCliente(y.id)>0)-(atrasadoCliente(x.id)>0) || x.nome.localeCompare(y.nome,'pt-BR'));
+  if(lista.length) mostrarQtdFiltro('aviso-clientes', pl(lista.length,'cliente','clientes'));
   document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">'+(S.clientes.length?(q.trim()?'Nenhuma cliente com “'+escapeHtml(q.trim())+'”.':'Nenhuma cliente neste filtro.'):'Nenhuma cliente cadastrada')+'</div>';
 }
 // Campo de busca de cliente: transforma um <select data-busca> em caixa de
 // digitação com lista filtrada e a sugestão "Adicionar <nome digitado>".
+// quantidade do filtro escolhido, logo abaixo da linha (Vendas e Clientes)
+function mostrarQtdFiltro(id, texto){ document.getElementById(id).insertAdjacentHTML('beforeend', '<div class="lista-qtd">'+texto+'</div>'); }
 function normBusca(s){ return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); }
 // Regra única de busca de cliente (aba Clientes e campos de escolher cliente nos formulários):
 // vale pedaço do nome, sem acento e sem diferenciar maiúscula, ou pedaço do telefone (só números).
