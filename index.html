@@ -146,6 +146,12 @@ details.mais[open]>summary{margin-bottom:4px}
 .ja-pagou{display:flex;align-items:center;gap:10px;margin:12px 0 8px;font-size:14px;cursor:pointer}
 .ja-pagou input{width:20px;height:20px;margin:0;accent-color:var(--primary,#8a2342)}
 .nome-peca{width:100%;border:0;background:transparent;padding:0;font:inherit;font-size:12px;color:var(--text2);text-overflow:ellipsis}
+.mf-linha{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.filtro-cli.mf{position:relative;margin:0}
+.mf-chip{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:99px;padding:6px 11px;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+.mf .ev-sel-menu{position:absolute;top:calc(100% + 4px);left:50%;right:auto;transform:translateX(-50%);width:max-content;min-width:150px;max-width:220px;z-index:30}
+.mf:first-child .ev-sel-menu{left:0;transform:none}
+.mf:last-child .ev-sel-menu{left:auto;right:0;transform:none}
 .btn-zap{flex:none;width:40px;height:40px;border-radius:50%;border:none;background:rgba(46,125,50,.14);color:#2e7d32;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #lista-clientes .cliente-row{padding-left:19px}
 .lote-card{padding-left:19px}
@@ -8026,9 +8032,14 @@ function totalComprasCliente(id, ano, prod){
   const lista = itens.filter(i=>(!ano || String(i.d).slice(0,4)===String(ano)) && (!prod || i.k===prod));
   return { n: lista.length, total: lista.reduce((s,i)=>s+i.v,0), ultima: lista.map(i=>i.d).filter(Boolean).sort().pop()||'' };
 }
-let melhoresPor = 'valor', melhoresAno = true;
+let melhoresPor = 'valor', melhoresAno = '';   // ano vazio = todos os anos
 function setMelhoresPor(x){ melhoresPor = x; renderClientes(); }
-function alternarMelhoresAno(){ melhoresAno = !melhoresAno; renderClientes(); }
+function setMelhoresAno(x){ melhoresAno = x; renderClientes(); }
+function anosComVenda(){
+  const d = S.vendas.filter(v=>v.tipo==='venda' && v.clienteId).map(v=>v.data)
+    .concat(S.pedidos.filter(p=>p.clienteId).map(p=>p.data), participacoesConsorcio().map(x=>x.data));
+  return [...new Set(d.filter(Boolean).map(x=>String(x).slice(0,4)))].sort().reverse();
+}
 let melhoresProd = '';
 function setMelhoresProd(x){ melhoresProd = x; renderClientes(); }
 // só os produtos que têm alguma venda para cliente
@@ -8040,16 +8051,20 @@ function produtosComVenda(){
   return l;
 }
 function melhoresBarraHtml(){
-  const prods = produtosComVenda();
+  const prods = produtosComVenda(), anos = anosComVenda();
   if(melhoresProd && !prods.some(p=>p[0]===melhoresProd)) melhoresProd = '';
-  const sel = prods.find(p=>p[0]===melhoresProd);
-  const item = (id,rot)=>'<button type="button" class="ev-sel-item'+(id===melhoresProd?' sel':'')+'" role="option" onclick="setMelhoresProd(\''+id+'\')"><span>'+escapeHtml(rot)+'</span></button>';
-  return '<div class="ev-sel prod-wrap filtro-cli" style="margin:6px 0 0"><div class="sub-tabs">'
-    + '<button class="'+(melhoresPor==='valor'?'active':'')+'" onclick="setMelhoresPor(\'valor\')">Por valor</button>'
-    + '<button class="'+(melhoresPor==='compras'?'active':'')+'" onclick="setMelhoresPor(\'compras\')">Por compras</button>'
-    + '<button onclick="alternarMelhoresAno()">'+(melhoresAno?'Em '+new Date().getFullYear():'Sempre')+' ▾</button>'
-    + '<button class="'+(sel?'active':'')+'" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+escapeHtml(sel?sel[1]:'Produtos')+' ▾</button>'
-    + '</div><div class="ev-sel-menu" role="listbox" hidden>'+item('','Todos os produtos')+prods.map(p=>item(p[0],p[1])).join('')+'</div></div>';
+  if(melhoresAno && !anos.includes(melhoresAno)) melhoresAno = '';
+  // um seletor pequeno: mostra o escolhido e abre a lista
+  const seletor = (opcoes, atual, funcao)=>{
+    const sel = opcoes.find(o=>o[0]===atual) || opcoes[0];
+    return '<div class="filtro-cli mf"><button type="button" class="mf-chip" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+escapeHtml(sel[1])+' ▾</button><div class="ev-sel-menu" role="listbox" hidden>'
+      + opcoes.map(o=>'<button type="button" class="ev-sel-item'+(o[0]===atual?' sel':'')+'" role="option" onclick="'+funcao+'(\''+o[0]+'\')"><span>'+escapeHtml(o[1])+'</span></button>').join('')+'</div></div>';
+  };
+  return '<div class="mf-linha">'
+    + seletor([['','Todos os produtos']].concat(prods), melhoresProd, 'setMelhoresProd')
+    + seletor([['valor','Por valor'],['compras','Por quantidade']], melhoresPor, 'setMelhoresPor')
+    + seletor([['','Todos os anos']].concat(anos.map(x=>[x,x])), melhoresAno, 'setMelhoresAno')
+    + '</div>';
 }
 function clienteMelhorHtml(c, pos, t){
   const medalha = pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':'';
@@ -8234,11 +8249,11 @@ function renderClientes(){
   const q = campoBusca.value;
   const ok = c => (filtroClientes==='devem' ? dev(c) : filtroClientes==='emdia' ? !dev(c) : filtroClientes==='semtel' ? semTelefone(c) : filtroClientes==='atrasadas' ? atrasadoCliente(c.id)>0 : true) && clienteCombinaBusca(c,q);
   if(filtroClientes==='melhores'){
-    const ano = melhoresAno ? new Date().getFullYear() : null;
+    const ano = melhoresAno || null;
     const rank = S.clientes.filter(c=>clienteCombinaBusca(c,q)).map(c=>({c,t:totalComprasCliente(c.id,ano,melhoresProd)})).filter(x=>x.t.n>0)
       .sort((a,b)=> melhoresPor==='valor' ? (b.t.total-a.t.total)||(b.t.n-a.t.n) : (b.t.n-a.t.n)||(b.t.total-a.t.total));
     if(rank.length) mostrarQtdFiltro('aviso-clientes', pl(rank.length,'cliente','clientes'));
-    document.getElementById('lista-clientes').innerHTML = rank.length ? rank.map((x,i)=>clienteMelhorHtml(x.c,i+1,x.t)).join('') : '<div class="empty">Nenhuma compra '+(melhoresAno?'neste ano':'registrada')+'.</div>';
+    document.getElementById('lista-clientes').innerHTML = rank.length ? rank.map((x,i)=>clienteMelhorHtml(x.c,i+1,x.t)).join('') : '<div class="empty">Nenhuma compra '+(melhoresAno?'em '+melhoresAno:'registrada')+'.</div>';
     return;
   }
   // atrasadas no topo, depois em ordem alfabética
