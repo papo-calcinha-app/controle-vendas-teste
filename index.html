@@ -570,14 +570,13 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 
       <div class="slabel" style="margin:16px 0 8px">Foto de cada peça</div>
       <div id="lancar-fotos-list"></div>
-      <div style="display:grid;grid-template-columns:5fr 3fr 3fr;gap:8px;margin-top:8px">
-        <input type="text" id="lancar-novo-valor" class="field-input" inputmode="numeric" placeholder="Valor da peça" oninput="mascaraValor(this)">
-        <button type="button" class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="lcAddFoto('lancar-foto-camera')"><svg class="icon" style="width:16px;height:16px"><use href="#i-camera"/></svg> Câmera</button>
-        <button type="button" class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="lcAddFoto('lancar-foto-galeria')"><svg class="icon" style="width:16px;height:16px"><use href="#i-file"/></svg> Galeria</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+        <button type="button" class="btn btn-ghost" style="padding:11px 0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="document.getElementById('lancar-foto-camera').click()"><svg class="icon" style="width:16px;height:16px"><use href="#i-camera"/></svg> Câmera</button>
+        <button type="button" class="btn btn-ghost" style="padding:11px 0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="document.getElementById('lancar-foto-galeria').click()"><svg class="icon" style="width:16px;height:16px"><use href="#i-file"/></svg> Galeria</button>
       </div>
-      <div style="font-size:11px;color:var(--text2);margin-top:6px">Opcional. Cada foto soma 1 peça e o valor dela nos campos de cima.</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:6px">Opcional. O valor é lido da etiqueta: confira. Cada foto soma 1 peça e o valor dela nos campos de cima.</div>
       <input type="file" id="lancar-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="lcFotoEscolhida(event)">
-      <input type="file" id="lancar-foto-galeria" accept="image/*" style="display:none" onchange="lcFotoEscolhida(event)">
+      <input type="file" id="lancar-foto-galeria" accept="image/*" multiple style="display:none" onchange="lcFotoEscolhida(event)">
       <input type="file" id="lancar-foto-trocar" accept="image/*" style="display:none" onchange="lcFotoTrocada(event)">
 
       <button class="btn btn-primary mt16" onclick="addVenda()">➕ Adicionar</button>
@@ -3643,40 +3642,98 @@ function lcAjustar(dq, dv){
   const c = Math.max(0, parseInt(val.dataset.cents||'0',10) + dv);
   val.dataset.cents = c; val.value = c ? formatMoney(c) : '';
 }
-function lcAddFoto(inputId){
-  const nv = document.getElementById('lancar-novo-valor');
-  if(!parseInt(nv.dataset.cents||'0',10)){ toast('Informe o valor da peça'); nv.focus(); return; }
-  document.getElementById(inputId).click();
+// Leitura do preço da etiqueta (mesmo esquema do link de pedido): tesseract baixado só quando precisa.
+let lcLeitor=null, lcFila=Promise.resolve();
+function lcCarregarLeitor(){
+  if(lcLeitor) return lcLeitor;
+  lcLeitor=new Promise((ok,falha)=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/tesseract.js@7/dist/tesseract.min.js';
+    s.onload=()=>window.Tesseract.createWorker('por').then(ok,falha);
+    s.onerror=falha;
+    document.head.appendChild(s);
+  }).catch(e=>{ lcLeitor=null; throw e; });
+  return lcLeitor;
+}
+function lcPrecos(t){
+  const r=[], re=/R\s*\$\s*([\d.]*\d,\d{2})/g; let m;
+  while((m=re.exec(t))) r.push(Math.round(parseFloat(m[1].replace(/\./g,'').replace(',','.'))*100));
+  return r.filter((x,i)=>x>=100 && x<=999900 && r.indexOf(x)===i);
+}
+function lcReduzir(dataUrl,max){
+  return new Promise((ok,falha)=>{
+    const img=new Image();
+    img.onload=()=>{ let w=img.naturalWidth,hh=img.naturalHeight; if(Math.max(w,hh)>max){const k=max/Math.max(w,hh); w=Math.round(w*k); hh=Math.round(hh*k);} const c=document.createElement('canvas'); c.width=w; c.height=hh; c.getContext('2d').drawImage(img,0,0,w,hh); ok(c.toDataURL('image/jpeg',0.85)); };
+    img.onerror=falha; img.src=dataUrl;
+  });
+}
+// tenta em 3 tamanhos até achar um preço só
+async function lcLerPreco(dataUrl){
+  const w=await lcCarregarLeitor();
+  for(const t of [0,1300,1000]){
+    const fonte=t?await lcReduzir(dataUrl,t):dataUrl;
+    const r=await w.recognize(fonte);
+    const a=lcPrecos(r.data.text);
+    if(a.length===1) return a[0];
+  }
+  return 0;
+}
+function lcAgendarLeitura(f){
+  f.lendo=true; f.dica='Lendo o preço…';
+  lcFila=lcFila.then(async()=>{
+    if(fotosAtuais.indexOf(f)<0) return;
+    try{
+      const c=await lcLerPreco(f.data);
+      if(fotosAtuais.indexOf(f)>=0 && !f.editado){
+        if(c){ lcAjustar(0, c-(f.valorCents||0)); f.valorCents=c; f.dica='Lido da etiqueta — confira'; }
+        else f.dica='Não consegui ler: digite o valor';
+      }
+    }catch(e){ if(!f.editado) f.dica='Digite o valor'; }
+    f.lendo=false;
+    if(fotosAtuais.indexOf(f)>=0) renderFotosAtuais();
+  });
+}
+function lcValorPeca(i, el){
+  const f=fotosAtuais[i]; if(!f) return;
+  const n=parseInt(el.value.replace(/\D/g,'')||'0',10);
+  lcAjustar(0, n-(f.valorCents||0)); f.valorCents=n; f.editado=true; f.dica='';
+  el.value = n ? formatMoney(n) : '';
+  const d=el.parentElement.querySelector('.dica'); if(d) d.textContent='';
 }
 function lcFotoEscolhida(e){
-  const f = e.target.files[0]; if(!f) return;
-  const nv = document.getElementById('lancar-novo-valor');
-  const cents = parseInt(nv.dataset.cents||'0',10);
-  corrigirOrientacaoImagem(f).then(dataUrl=>{
-    fotosAtuais.push({ name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null, valorCents:cents });
-    lcAjustar(1, cents);
-    nv.value=''; nv.dataset.cents=0;
-    renderFotosAtuais();
-  }).catch(()=>{ toast('Não foi possível carregar a foto'); });
-  e.target.value='';
+  const files=[...e.target.files]; e.target.value='';
+  files.forEach(f0=>{
+    corrigirOrientacaoImagem(f0).then(dataUrl=>{
+      const f={ name: f0.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null, valorCents:0, editado:false, lendo:true, dica:'' };
+      fotosAtuais.push(f);
+      lcAjustar(1,0);
+      renderFotosAtuais();
+      lcAgendarLeitura(f);
+    }).catch(()=>{ toast('Não foi possível carregar a foto'); });
+  });
 }
 function lcTrocarFoto(i){ lcTrocarIdx = i; document.getElementById('lancar-foto-trocar').click(); }
 function lcFotoTrocada(e){
-  const f = e.target.files[0], i = lcTrocarIdx; if(!f || i===null || !fotosAtuais[i]) return;
-  corrigirOrientacaoImagem(f).then(dataUrl=>{
-    Object.assign(fotosAtuais[i], { name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null });
+  const f0=e.target.files[0], i=lcTrocarIdx; e.target.value=''; if(!f0 || i===null || !fotosAtuais[i]) return;
+  corrigirOrientacaoImagem(f0).then(dataUrl=>{
+    const f=fotosAtuais[i];
+    Object.assign(f, { name: f0.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null });
     renderFotosAtuais();
+    if(!f.editado) lcAgendarLeitura(f);
   }).catch(()=>{ toast('Não foi possível carregar a foto'); });
-  e.target.value='';
 }
 function renderFotosAtuais(){
   const el = document.getElementById('lancar-fotos-list');
   el.innerHTML = fotosAtuais.map((f,i)=>`
-    <div class="thumb" onclick="zoomFotoUrl(this.querySelector('img').src)" style="cursor:pointer">
-      <img src="${f.data}" alt="" style="width:56px;height:56px">
-      <span class="tn">Peça ${i+1}${f.valorCents?' · '+formatMoney(f.valorCents):''}</span>
-      <button class="tr" style="color:var(--text2)" onclick="event.stopPropagation();lcTrocarFoto(${i})" title="Trocar a foto" aria-label="Trocar a foto">↻</button>
-      <button class="tr" onclick="event.stopPropagation();rmFotoAtual(${i})" title="Tirar a peça" aria-label="Tirar a peça">✕</button>
+    <div class="thumb" style="align-items:center">
+      <img src="${f.data}" alt="" style="width:56px;height:56px;cursor:pointer" onclick="zoomFotoUrl(this.src)">
+      <div style="flex:1;min-width:0">
+        <div class="tn" style="font-size:12px;color:var(--text2)">Peça ${i+1}</div>
+        <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da peça ${i+1}" value="${f.valorCents?formatMoney(f.valorCents):''}" oninput="lcValorPeca(${i},this)" style="padding:7px 10px;margin-top:2px">
+        <div class="dica" style="font-size:11px;color:var(--text2);margin-top:2px">${f.dica||''}</div>
+      </div>
+      <button class="tr" style="color:var(--text2)" onclick="lcTrocarFoto(${i})" title="Trocar a foto" aria-label="Trocar a foto">↻</button>
+      <button class="tr" onclick="rmFotoAtual(${i})" title="Tirar a peça" aria-label="Tirar a peça">✕</button>
     </div>`).join('');
 }
 function rmFotoAtual(i){
@@ -6466,7 +6523,6 @@ function addVenda(){
   const v=document.getElementById('lancar-valor'); v.value=''; v.dataset.cents='0';
   fotosAtuais = [];
   renderFotosAtuais('lancar');
-  { const nv=document.getElementById('lancar-novo-valor'); nv.value=''; nv.dataset.cents=0; }
   linkProdutoAtual = '';
   renderLancar();
   if(veioDaCaixa) concluirRecebido();
