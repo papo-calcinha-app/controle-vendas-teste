@@ -378,6 +378,37 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 .pagamento-item .tr{width:34px;height:34px}
 a.btn{text-decoration:none}
+/* consórcio: respiros e alinhamentos */
+#modal-participante .slabel{margin:0!important}
+#cs-sorteios .slabel{margin:16px 0 8px!important}
+.premio{margin-bottom:14px}
+.premio summary{list-style:none;cursor:pointer;background:var(--bg2);border-radius:16px;padding:10px 13px}
+.premio summary::-webkit-details-marker{display:none}
+.premio-ln{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+.premio-ln span{color:var(--text2);font-size:13px}
+.premio-ln .field-input{width:130px;flex:none;text-align:right;margin:0;background:var(--bg)}
+#cs-sorteios-titulo{display:block}
+#cs-btn-sortear{margin-top:4px}
+.par{display:flex;gap:8px;margin-top:12px}
+body .par .btn{flex:1;width:auto;margin:0!important;padding-left:8px;padding-right:8px}
+/* botões pequenos; quando há dois, um ao lado do outro */
+body .btn{display:flex;width:fit-content;min-width:0;min-height:36px;padding:7px 20px;font-size:13.5px;margin-left:auto;margin-right:auto}
+body .btn:has(+ .btn), body .btn + .btn{display:inline-flex;width:calc(50% - 7px);padding-left:8px;padding-right:8px;margin-left:0;margin-right:0;vertical-align:top}
+body .btn:has(+ .btn){margin-right:8px}
+body .btn:has(+ .btn), body .btn + .btn{margin-top:12px!important}
+body .tela-topo .btn{width:fit-content;margin:0!important}
+body .topo-novo .btn{margin:0!important}
+.formas{display:flex;gap:8px}
+.formas button{flex:1;min-height:36px;border:none;border-radius:12px;background:var(--bg3);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.formas{background:var(--bg3);border-radius:12px;padding:3px;gap:0}
+.formas button{min-height:32px;background:transparent;border-radius:9px;color:var(--text2);font-weight:500}
+.formas button.sel{background:var(--bg);color:var(--primary);font-weight:600}
+.linha-foto .btn{width:100%!important;min-height:44px;margin:0!important;align-self:stretch}
+body .linha-foto .btn{width:100%!important;margin:0!important}
+.link-pix{display:block;margin:10px auto 0;background:none;border:none;padding:4px 8px;color:var(--primary);font:inherit;font-size:13px;cursor:pointer}
+.link-pix[hidden], #pg-faltar[hidden]{display:none}
+.pf .fv{white-space:nowrap}
+#pg-faltar{border-top:1px solid var(--border2);margin-top:5px;padding-top:5px}
 </style>
 </head>
 <body>
@@ -475,7 +506,7 @@ a.btn{text-decoration:none}
   </div>
 
   <div id="screen-compras" class="screen">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+    <div class="topo-novo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Pedidos aos fornecedores</h2>
       <button class="btn btn-primary" onclick="abrirNovaCompra()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
@@ -484,7 +515,7 @@ a.btn{text-decoration:none}
   </div>
 
   <div id="screen-consorcios" class="screen">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+    <div class="topo-novo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0" id="consorcios-titulo">Consórcios</h2>
       <button class="btn btn-primary" onclick="abrirNovoConsorcio()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
@@ -505,7 +536,7 @@ a.btn{text-decoration:none}
 
     <div id="cs-corpo">
       <div id="cs-mensalidades"></div>
-      <div id="cs-marcar-todos"><button type="button" class="btn mt8" onclick="marcarTodosPagosMes()">Marcar todos como pagos</button></div>
+      <div class="par" id="cs-acoes"><button type="button" class="btn" id="cs-adicionar" onclick="abrirAddParticipante()"><svg class="icon"><use href="#i-plus"/></svg> Participante</button><button type="button" class="btn" id="cs-marcar-todos" onclick="marcarTodosPagosMes()">Marcar todos pagos</button></div>
 
       <div>
         <div class="slabel" id="cs-sorteios-titulo">Prêmio do mês</div>
@@ -528,7 +559,7 @@ a.btn{text-decoration:none}
 
   <div id="screen-pedidos" class="screen">
 <div id="marcas-escolha">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+      <div class="topo-novo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
         <h2 class="screen-title" style="margin-bottom:0">Produtos</h2>
         <button class="btn btn-primary" onclick="abrirNovoProduto()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo produto</button>
       </div>
@@ -537,7 +568,7 @@ a.btn{text-decoration:none}
       <div id="marcas-apoio"></div>
     </div>
     <div id="marcas-detalhe" style="display:none">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+      <div class="topo-novo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
         <h2 class="screen-title" style="margin-bottom:0" id="marca-titulo"></h2>
         <button class="btn btn-primary" onclick="abrirNovaCompra(marcaSel)" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo pedido</button>
       </div>
@@ -606,7 +637,7 @@ a.btn{text-decoration:none}
   </div>
 
   <div id="screen-lotes" class="screen">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+    <div class="topo-novo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Lotes</h2>
       <button class="btn btn-primary" onclick="abrirNovoLote()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
     </div>
@@ -622,7 +653,7 @@ a.btn{text-decoration:none}
   </div>
 
   <div id="screen-clientes" class="screen">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
+    <div class="topo-novo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0">Clientes</h2>
       <button class="btn btn-primary" onclick="abrirNovoCliente(false)" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Nova</button>
     </div>
@@ -703,7 +734,7 @@ a.btn{text-decoration:none}
   
       <div class="slabel" style="margin-top:20px">Pagamento ao fornecedor</div>
       <div id="cp-lista-contas"></div>
-      <button class="btn mt8" onclick="abrirPlanoPagamento()"><svg class="icon"><use href="#i-wallet"/></svg> Definir como pago ao fornecedor</button>
+      <button class="btn mt8" onclick="abrirPlanoPagamento()">Pago ao fornecedor</button>
   
       <button class="btn btn-primary mt16" onclick="salvarCompra()">Salvar</button>
       <span id="cp-btn-excluir" style="display:none"></span><span id="cp-btn-finalizar" style="display:none"></span>
@@ -726,7 +757,7 @@ a.btn{text-decoration:none}
       <input type="text" id="vd-obs" class="field-input mt8" placeholder="Observações (opcional)">
       <div class="slabel" style="margin-top:16px">Peças</div>
       <div id="vd-fotos-list"></div>
-      <div style="display:grid;grid-template-columns:5fr 3fr 3fr;gap:8px;margin-top:8px">
+      <div class="linha-foto" style="display:grid;grid-template-columns:5fr 3fr 3fr;gap:8px;margin-top:8px">
         <input type="text" id="vd-novo-valor" class="field-input" inputmode="numeric" placeholder="Valor da peça" oninput="mascaraValor(this)">
         <button class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="vdAddFoto('vd-foto-camera')"><svg class="icon" style="width:16px;height:16px"><use href="#i-camera"/></svg> Câmera</button>
         <button class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="vdAddFoto('vd-foto-galeria')"><svg class="icon" style="width:16px;height:16px"><use href="#i-file"/></svg> Galeria</button>
@@ -831,7 +862,7 @@ a.btn{text-decoration:none}
     </div>
     <div class="slabel" style="margin-top:16px">Receber por Pix</div>
     <div class="info-card" style="font-size:13px">
-      Aparece como "Cobrar por Pix" ao registrar um pagamento. Fica salvo na conta conectada.
+      Aparece como "Gerar código Pix" ao registrar um pagamento. Fica salvo na conta conectada.
       <input type="text" id="cfg-pix-chave" class="field-input mt8" placeholder="Chave Pix (e-mail, telefone, CPF...)" autocapitalize="off">
       <div style="display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:8px">
         <input type="text" id="cfg-pix-nome" class="field-input" placeholder="Nome de quem recebe">
@@ -842,11 +873,13 @@ a.btn{text-decoration:none}
     <div class="slabel" style="margin-top:16px">Armazenamento</div>
     <div class="info-card" style="font-size:13px">
       Os dados ficam salvos no Google Drive da conta conectada — sincronizam automaticamente entre qualquer aparelho que fizer login com essa mesma conta. Também é mantida uma cópia local para uso offline.
-      <button class="btn btn-sm mt8" onclick="exportarBackup()"><svg class="icon"><use href="#i-download"/></svg> Exportar backup</button>
-      <label class="btn btn-sm mt8" style="cursor:pointer">
+      <div class="par">
+      <button class="btn btn-sm" onclick="exportarBackup()"><svg class="icon"><use href="#i-download"/></svg> Exportar backup</button>
+      <label class="btn btn-sm" style="cursor:pointer">
         <svg class="icon"><use href="#i-folder"/></svg> Importar backup
         <input type="file" accept="application/json" style="display:none" onchange="importarBackup(this)">
       </label>
+      </div>
     </div>
     <div class="slabel" style="margin-top:16px">Instalar app</div>
     <div class="info-card" style="font-size:13px">
@@ -983,20 +1016,23 @@ a.btn{text-decoration:none}
     <button class="modal-close" onclick="closeModal('modal-pagamento')" aria-label="Fechar">✕</button>
     <div class="modal-title">Registrar pagamento</div>
     <input type="hidden" id="pagamento-venda-id">
+    <div class="rs-box" id="pg-resumo"></div>
     <div class="slabel">Valor pago</div>
-    <input type="text" id="pagamento-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
-    <div class="slabel" style="margin-top:12px">Data</div>
-    <input type="date" id="pagamento-data" class="field-input">
-    <div class="slabel" style="margin-top:12px">Forma (opcional)</div>
-    <select id="pagamento-forma" class="field-select">
+    <input type="text" id="pagamento-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);mostrarVaiFaltar()">
+    <div style="position:relative;margin-top:12px">
+      <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
+      <input type="date" id="pagamento-data" class="field-input" aria-label="Data do pagamento" style="text-align:center;padding-left:40px;padding-right:40px">
+    </div>
+    <div class="formas" id="pg-formas" style="margin-top:12px" aria-label="Forma de pagamento"><button type="button" data-f="pix" onclick="escolherForma('pix')">Pix</button><button type="button" data-f="dinheiro" onclick="escolherForma('dinheiro')">Dinheiro</button><button type="button" data-f="cartao" onclick="escolherForma('cartao')">Cartão</button></div>
+    <select id="pagamento-forma" class="field-select" hidden style="display:none">
       <option value="">—</option>
       <option value="pix">Pix</option>
       <option value="dinheiro">Dinheiro</option>
       <option value="cartao">Cartão</option>
       <option value="outro">Outro</option>
     </select>
+    <button type="button" class="link-pix" id="pg-btn-pix" onclick="pixDoPagamento()">Gerar código Pix</button>
     <button class="btn btn-primary mt16" onclick="confirmarPagamento()">Confirmar</button>
-    <button class="btn btn-ghost mt8" id="pg-btn-pix" onclick="pixDoPagamento()">Cobrar por Pix</button>
   </div>
 </div>
 
@@ -1144,18 +1180,11 @@ a.btn{text-decoration:none}
     <div class="slabel" style="margin-top:12px">Quem foi sorteada</div>
     <select id="sm-part" class="field-select"></select>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
-      <div>
-        <div class="slabel">Pedido dela</div>
-        <input type="text" id="sm-pedido" class="field-input" inputmode="numeric" placeholder="catálogo" oninput="mascaraValor(this)">
-      </div>
-      <div>
-        <div class="slabel">Meu pedido</div>
-        <input type="text" id="sm-custo" class="field-input" inputmode="numeric" placeholder="fornecedor" oninput="mascaraValor(this)">
-      </div>
-    </div>
-    <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4">Pedido dela: valor de catálogo do que ela escolheu. Meu pedido: quanto você pagou ao fornecedor (é o custo real).</div>
-    <input type="text" id="sm-desc" class="field-input mt8" placeholder="O que ela pediu? (opcional)">
+    <div class="slabel">Valor do pedido dela no catálogo</div>
+    <input type="text" id="sm-pedido" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
+    <div class="slabel">Valor do meu pedido ao fornecedor</div>
+    <input type="text" id="sm-custo" class="field-input" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
+    <input type="text" id="sm-desc" hidden class="field-input mt8" placeholder="O que ela pediu? (opcional)">
 
     <div class="slabel" style="margin-top:12px">Já recebeu o prêmio?</div>
     <select id="sm-entregue" class="field-select" onchange="aoMudarEntregueManual()">
@@ -3802,6 +3831,7 @@ function esconderTodasPaginas(){
   paginaAberta = null; paginaPilha = [];
 }
 function openModal(id){
+  if(id==='modal-pagamento') prepararPagamento();
   if(PAGINAS[id]){
     if(paginaAberta===id) return;
     const el=document.getElementById(id);
@@ -4470,7 +4500,7 @@ function pedidoCardHtml(p, semAcoes, ctx){
 let pagParcelaId = null;
 function abrirRecebiPedido(id){
   const p = pedido(id);
-  document.getElementById('pagamento-venda-id').value = p.id; document.getElementById('pg-btn-pix').style.display='none';
+  document.getElementById('pagamento-venda-id').value = p.id; document.getElementById('pg-btn-pix').style.display='';
   document.getElementById('pagamento-data').value = hojeISO();
   const el = document.getElementById('pagamento-valor');
   const pr = proxParcela(p);
@@ -4589,7 +4619,7 @@ function abrirEditarPedido(id){
   document.getElementById('pd-status').value = p.status==='entregue' ? 'entregue':'aberto';
   document.getElementById('pd-obs').value = p.observacoes||'';
   document.getElementById('pd-area-pagamento').style.display='block';
-  document.getElementById('pd-btn-excluir').style.display='block';
+  document.getElementById('pd-btn-excluir').style.display='';
   document.getElementById('pd-brinde').checked = !!p.brinde;
   document.getElementById('pd-forma').value = p.formaPagamento || '';
   document.getElementById('pd-parcelas').value = 1;
@@ -4714,7 +4744,7 @@ function abrirEditarProduto(id){
   document.getElementById('prod-titulo').textContent = 'Editar produto';
   document.getElementById('prod-nome').value = m.nome;
   document.getElementById('prod-margem').value = (!fixo && m.margemPercentual!=null) ? m.margemPercentual : '';
-  document.getElementById('prod-btn-excluir').style.display = 'block';
+  document.getElementById('prod-btn-excluir').style.display = '';
   openModal('modal-produto');
 }
 function salvarProduto(){
@@ -5084,12 +5114,8 @@ function mudarMesConsorcio(delta){
     mesAnimando = false;
   }, 140);
 }
-function renderConsorcioDetalhe(){
-  const c = consorcio(consorcioAtualId);
-  if(!c) return;
-  document.getElementById('cd-btn-encerrar').textContent = c.encerrado ? 'Reabrir consórcio' : 'Encerrar consórcio';
-  const m = marca(c.marcaId), cx = caixaConsorcio(c);
-  document.getElementById('cs-titulo').textContent = c.nome;
+function renderNumerosConsorcio(c){
+  const cx = caixaConsorcio(c);
   const aReceber = c.participantes.reduce((s,p)=>s+devidoParticipante(c,p),0);
   document.getElementById('cs-numeros').innerHTML =
       rsLnH('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)
@@ -5098,6 +5124,14 @@ function renderConsorcioDetalhe(){
     + rsLnH('Recebido', formatMoney(cx.arrecadado), 'var(--ok)')
     + rsLnH('A receber', formatMoney(aReceber), aReceber>0?'var(--warn)':'')
     + rsLnH('Lucro previsto', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)');
+}
+function renderConsorcioDetalhe(){
+  const c = consorcio(consorcioAtualId);
+  if(!c) return;
+  document.getElementById('cd-btn-encerrar').textContent = c.encerrado ? 'Reabrir consórcio' : 'Encerrar consórcio';
+  const m = marca(c.marcaId), cx = caixaConsorcio(c);
+  document.getElementById('cs-titulo').textContent = c.nome;
+  renderNumerosConsorcio(c);
 
   const venc = vencimentoMes(c, mesVisto);
   const nomeMes = new Date(venc+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(' de ',' ');
@@ -5107,6 +5141,7 @@ function renderConsorcioDetalhe(){
   const desist = c.participantes.filter(p=>p.desistiu);
   const pagos = ativos.filter(p=>pgtoConsorcio(c,p.id,mesVisto)).length;
   document.getElementById('cs-marcar-todos').style.display = (ativos.length && pagos<ativos.length) ? '' : 'none';
+  document.getElementById('cs-adicionar').style.display = ((ativos.length || desist.length) && ativos.length<vagasConsorcio(c)) ? '' : 'none';
   document.getElementById('cs-mes-venc').textContent = `mês ${mesVisto} de ${c.duracaoMeses}` + (ativos.length ? ` · ${pagos} de ${ativos.length} pagaram` : '');
   const sorteadas = sorteiosDoConsorcio(c);
   const pill = (ok)=> ok
@@ -5124,12 +5159,12 @@ function renderConsorcioDetalhe(){
     return `<div class="cliente-row" style="--faixa:${pg?'var(--ok)':atras?'var(--danger)':'var(--border2)'}" onclick="abrirOpcoesParticipante('${p.id}')">
       <div style="min-width:0;flex:1"><div class="vc-nome" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nomeParticipante(c,p.id))}${ganhou?' 🏆':''}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">${info}</div></div>
       ${pg ? `<button type="button" class="rs-pago" style="cursor:pointer;font-family:inherit" aria-label="Desmarcar pagamento" title="Pago" onclick="event.stopPropagation();alternarMensalidade('${p.id}')">R$</button>`
-           : `<button type="button" class="tag-btn-solo btn-sim r" aria-label="Marcar como pago" title="Marcar como pago" onclick="event.stopPropagation();alternarMensalidade('${p.id}')">R$</button>`}
+           : `<button type="button" class="tag-btn-solo btn-sim r" style="${atras?'':'border-color:var(--border2);color:var(--text2)'}" aria-label="Marcar como pago" title="Marcar como pago" onclick="event.stopPropagation();alternarMensalidade('${p.id}')">R$</button>`}
     </div>`;
   };
   const cartaoDesist = p=>`<div class="cliente-row" style="opacity:.55" onclick="abrirOpcoesParticipante('${p.id}')"><div style="min-width:0;flex:1"><div class="vc-nome" style="font-size:14.5px">${escapeHtml(nomeParticipante(c,p.id))}</div><div class="vc-info" style="margin:1px 0 0;font-size:12px">desistiu</div></div></div>`;
   document.getElementById('cs-mensalidades').innerHTML = (ativos.length || desist.length)
-    ? ativos.map(cartao).join('') + desist.map(cartaoDesist).join('') + (ativos.length<vagasConsorcio(c) ? '<button type="button" class="btn" onclick="abrirAddParticipante()"><svg class="icon"><use href="#i-plus"/></svg> Adicionar participante</button>' : '')
+    ? ativos.map(cartao).join('') + desist.map(cartaoDesist).join('')
     : '<div class="empty-sm">Quem participa deste consórcio?</div><button type="button" class="btn btn-primary" onclick="abrirAddParticipante()"><svg class="icon"><use href="#i-plus"/></svg> Adicionar participante</button>';
 
   // Premiada(s) do mês que está aberto, uma linha por sorteio. (As anteriores já aparecem com 🏆 na lista de participantes.)
@@ -5137,30 +5172,25 @@ function renderConsorcioDetalhe(){
   const todas = feitos;
   document.getElementById('cs-sorteios-titulo').textContent = `${c.sorteiosPorMes>1?'Prêmios':'Prêmio'} do mês ${mesVisto} · ${feitos.length} de ${c.sorteiosPorMes} sorteado${feitos.length===1?'':'s'}`;
   document.getElementById('cs-sorteios').innerHTML = todas.length
-    ? todas.map(s=>`<details style="background:var(--bg2);border-radius:16px;margin-bottom:10px;overflow:hidden">
-        <summary style="display:flex;align-items:center;gap:10px;min-height:46px;padding:0 10px;cursor:pointer;list-style:none">
-          <b style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🏆 ${escapeHtml(nomeParticipante(c,s.participanteId))}</b>
-          <button class="btn btn-sm" style="flex:none;width:auto;padding:5px 12px;font-size:12.5px;${pill(s.entregue)}" onclick="event.stopPropagation();event.preventDefault();alternarEntregaPremio('${s.id}')">${s.entregue?'✓ Entregue':'Entregar'}</button>
+    ? todas.map(s=>`<details class="premio"${(!s.entregue || !s.pedidoCents || !s.custoMarcaCents)?' open':''}>
+        <summary>
+          <div style="display:flex;align-items:center;gap:10px">
+            <b style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px">🏆 ${escapeHtml(nomeParticipante(c,s.participanteId))}</b>
+            <button class="btn btn-sm" style="flex:none;width:auto;${pill(s.entregue)}" onclick="event.stopPropagation();event.preventDefault();alternarEntregaPremio('${s.id}')">${s.entregue?'✓ Entregue':'Entregar'}</button>
+          </div>
+          <div class="vc-info" style="font-size:12px;margin-top:2px">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?' · entregue em '+formatDate(s.dataEntrega):''}${s.entregaDescricao?' · '+escapeHtml(s.entregaDescricao):''}</div>
         </summary>
-        <div style="padding:2px 12px 12px;border-top:1px solid var(--border)">
-          <div style="font-size:12px;color:var(--text2);margin:8px 0 0">sorteada em ${formatDate(s.data)}${s.entregue&&s.dataEntrega?' · entregue em '+formatDate(s.dataEntrega):''}</div>
-          <input type="text" class="field-input mt8" placeholder="O que foi pedido/entregue? (opcional)" value="${escapeHtml(s.entregaDescricao||'')}" onchange="salvarDescricaoEntrega('${s.id}', this.value)">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-            <div>
-              <div class="slabel">Pedido dela</div>
-              <input type="text" class="field-input" inputmode="numeric" placeholder="catálogo" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','pedidoCents', this)">
-            </div>
-            <div>
-              <div class="slabel">Meu pedido</div>
-              <input type="text" class="field-input" inputmode="numeric" placeholder="fornecedor" value="${s.custoMarcaCents?formatMoney(s.custoMarcaCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','custoMarcaCents', this)">
-            </div>
-          </div>
-          <div style="font-size:11px;color:var(--text2);margin-top:4px">custo para você ${formatMoney(custoSorteio(c,s))}${s.custoMarcaCents>0||(s.pedidoCents>0&&c.margemPercentual>0)?'':' (estimado pelo prêmio)'}</div>
-          ${s.pedidoCents>c.premioCents ? '<div style="font-size:12px;color:var(--warn);margin-top:4px;font-weight:600">Passou '+formatMoney(s.pedidoCents-c.premioCents)+' do prêmio de '+formatMoney(c.premioCents)+' (você absorve)</div>' : ''}
-          <div style="display:flex;gap:8px;margin-top:8px">
-            <button class="btn btn-sm btn-ghost" style="flex:1" onclick="compartilharSorteio('${s.id}')"><svg class="icon"><use href="#i-whats"/></svg> WhatsApp</button>
-            <button class="btn btn-sm btn-danger btn-ghost" style="flex:1" onclick="excluirSorteio('${s.id}')">Desfazer</button>
-          </div>
+        <div class="slabel">Valores dos pedidos</div>
+        <div class="rs-box">
+          <label class="premio-ln"><span>${escapeHtml(nomeParticipante(c,s.participanteId).split(' ')[0])}, no catálogo</span>
+            <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" value="${s.pedidoCents?formatMoney(s.pedidoCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','pedidoCents', this)"></label>
+          <label class="premio-ln"><span>Meu, ao fornecedor</span>
+            <input type="text" class="field-input" inputmode="numeric" placeholder="R$ 0,00" value="${s.custoMarcaCents?formatMoney(s.custoMarcaCents):''}" oninput="mascaraValor(this)" onchange="salvarValorSorteio('${s.id}','custoMarcaCents', this)"></label>
+          <div id="ganho-${s.id}">${ganhoSorteioHtml(c,s)}</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-sm btn-ghost" style="flex:1" onclick="compartilharSorteio('${s.id}')"><svg class="icon"><use href="#i-whats"/></svg> WhatsApp</button>
+          <button class="btn btn-sm btn-danger btn-ghost" style="flex:1" onclick="excluirSorteio('${s.id}')">Desfazer</button>
         </div>
       </details>`).join('')
     : '';
@@ -5223,8 +5253,8 @@ function renderOpcoesParticipante(){
     (r.sorteio ? `<br>🏆 Sorteada no mês ${r.sorteio.mes} · prêmio ${r.sorteio.entregue?'entregue':'<b>a entregar</b>'}` : '') +
     (p.desistiu ? '<br><b>Desistiu do consórcio</b>' : '');
   renderMesesParticipante();
-  document.getElementById('pp-btn-desistiu').style.display = p.desistiu ? 'none' : 'block';
-  document.getElementById('pp-btn-voltou').style.display = p.desistiu ? 'block' : 'none';
+  document.getElementById('pp-btn-desistiu').style.display = p.desistiu ? 'none' : '';
+  document.getElementById('pp-btn-voltou').style.display = p.desistiu ? '' : 'none';
 }
 function marcarDesistente(sim){
   const c = consorcio(consorcioAtualId);
@@ -5256,11 +5286,23 @@ function removerParticipanteConfirmar(){
   renderConsorcioDetalhe();
   renderTelaAtual();
 }
+// Ganho só aparece com os dois valores preenchidos: o prêmio que as mensalidades pagam menos o que foi ao fornecedor.
+function ganhoSorteioHtml(c,s){
+  let t = '';
+  if(s.pedidoCents>0 && s.custoMarcaCents>0){
+    const g = c.premioCents - s.custoMarcaCents;
+    t += '<div class="rs-sep"></div><div class="rs-ln"><span>'+(g<0?'Prejuízo':'Meu ganho')+'</span><b style="color:var('+(g<0?'--danger':'--ok')+')">'+formatMoney(Math.abs(g))+'</b></div>';
+  }
+  if(s.pedidoCents>c.premioCents) t += '<div style="font-size:12px;color:var(--warn);margin-top:4px;font-weight:600">Passou '+formatMoney(s.pedidoCents-c.premioCents)+' do prêmio de '+formatMoney(c.premioCents)+' (você absorve)</div>';
+  return t;
+}
 function salvarValorSorteio(sorteioId, campo, el){
-  S.sorteios.find(x=>x.id===sorteioId)[campo] = parseInt(el.dataset.cents||'0',10);
+  const s = S.sorteios.find(x=>x.id===sorteioId);
+  s[campo] = parseInt(el.dataset.cents||'0',10);
   salvar();
-  renderConsorcioDetalhe();
-  renderTelaAtual();
+  const c = consorcio(s.consorcioId);
+  document.getElementById('ganho-'+sorteioId).innerHTML = ganhoSorteioHtml(c,s);
+  renderNumerosConsorcio(c);
 }
 
 // Sorteio que já aconteceu antes de usar o app (ou fora dele)
@@ -5770,7 +5812,7 @@ function abrirEditarCompra(id){
   document.getElementById('cp-marca').disabled = true; document.getElementById('cp-marca-wrap').style.display = 'none';
   document.getElementById('cp-data').value = c.data;
   document.getElementById('cp-obs').value = c.observacoes || '';
-  document.getElementById('cp-btn-excluir').style.display = 'block';
+  document.getElementById('cp-btn-excluir').style.display = '';
   compraSel = new Set(itensDaCompra(id).map(p=>p.id));
   renderItensCompra();
   renderConsorcioCompra(c.consorcioId || null);
@@ -5840,7 +5882,7 @@ function atualizarResumoCompra(){
   const pagoCt = cs.filter(c=>c.pago).reduce((s,c)=>s+c.valorCents,0);
   const dd = { vendido:venda, recebido:rec, aReceber:aRec, aPagar: cs.length ? cs.filter(c=>!c.pago).reduce((s,c)=>s+c.valorCents,0) : total, pago:pagoCt, lucro:venda-total, mostrarLucro: total>0 };
   el.innerHTML = (sel.length ? '<div class="info-card" style="font-size:14px;color:var(--text)">'+linhasProduto(dd, !!(cfin && cfin.status==='finalizado'))+'</div>' : '<div style="font-size:12px;color:var(--text2)">Lance as vendas das clientes dentro deste pedido</div>')
-    + (diverge ? '<div style="font-size:12px;color:var(--warn);margin-top:6px">⚠️ As parcelas somam '+formatMoney(somaContas)+', diferente do valor do pedido. Toque em "Definir como pago" para refazer.</div>' : '');
+    + (diverge ? '<div style="font-size:12px;color:var(--warn);margin-top:6px">⚠️ As parcelas somam '+formatMoney(somaContas)+', diferente do valor do pedido. Toque em "Pago ao fornecedor" para refazer.</div>' : '');
   el.style.whiteSpace = 'normal';
   el.style.color = '';
 }
@@ -5865,7 +5907,7 @@ function salvarCompra(opts){
     compraEditId = id;
     document.getElementById('cp-titulo').textContent = 'Pedido ao fornecedor';
     document.getElementById('cp-marca').disabled = true; document.getElementById('cp-marca-wrap').style.display = 'none';
-    document.getElementById('cp-btn-excluir').style.display = 'block';
+    document.getElementById('cp-btn-excluir').style.display = '';
     renderItensCompra();
     renderContasCompra();
     renderTelaAtual();
@@ -6005,11 +6047,11 @@ function renderContas(){
   if(atrasadas.length) blocos.push(`<div class="slabel" style="color:var(--danger)">Atrasadas · ${soma(atrasadas)}</div>`+atrasadas.map(contaCardHtml).join(''));
   if(aVencer.length) blocos.push(`<div class="slabel" style="margin-top:16px">A pagar · ${soma(aVencer)}</div>`+aVencer.map(contaCardHtml).join(''));
   if(pagas.length) blocos.push('<div class="slabel" style="margin-top:16px">Pagas recentemente</div>'+pagas.map(contaCardHtml).join(''));
-  document.getElementById('lista-contas').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhuma conta ainda. Abra um pedido ao fornecedor e toque em "Definir como pago ao fornecedor".</div>';
+  document.getElementById('lista-contas').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhuma conta ainda. Abra um pedido ao fornecedor e toque em "Pago ao fornecedor".</div>';
 }
 function abrirModalPagamentoPedido(){
   const p = pedido(pedidoEditId);
-  document.getElementById('pagamento-venda-id').value = p.id; document.getElementById('pg-btn-pix').style.display='none';
+  document.getElementById('pagamento-venda-id').value = p.id; document.getElementById('pg-btn-pix').style.display='';
   document.getElementById('pagamento-data').value = hojeISO();
   const el = document.getElementById('pagamento-valor');
   const pr0 = proxParcela(p);
@@ -6028,7 +6070,7 @@ function rcVoltar(){ recebiCliente = null; renderRecebi(); }
 function rcEscolher(id){ recebiCliente = id; renderRecebi(); }
 function abrirRecebiVenda(id){
   const v = S.vendas.find(x=>x.id===id);
-  document.getElementById('pagamento-venda-id').value = v.id; document.getElementById('pg-btn-pix').style.display='block';
+  document.getElementById('pagamento-venda-id').value = v.id; document.getElementById('pg-btn-pix').style.display='';
   document.getElementById('pagamento-data').value = hojeISO();
   const el = document.getElementById('pagamento-valor');
   const valor = Math.max(0, saldoVenda(v));
@@ -7115,16 +7157,47 @@ function pixPayload(cfg, cents){
   return p + pixCrc(p);
 }
 let pixCents = 0, pixEditando = false, pixCodigo = '', pixVendaId = null;
+// De quem é a cobrança, mostrado no pagamento e no Pix.
+function quadroCobranca(id, rotulo, cents, cor){
+  const v = S.vendas.find(x=>x.id===id), p = v ? null : pedido(id), o = v || p; if(!o) return '';
+  const c = o.clienteId ? cliente(o.clienteId) : null, m = p ? marca(p.marcaId) : null;
+  return '<div style="font-weight:600">'+escapeHtml(c?c.nome:'')+'</div>'
+    + '<div class="vc-info">'+escapeHtml(v?nomeLingerie():(m?m.nome:''))+(o.data?' · compra de '+formatDate(o.data).slice(0,5):'')+'</div>'
+    + '<div class="rs-ln" style="margin-top:6px"><span>'+rotulo+'</span><b'+(cor?' style="color:'+cor+'"':'')+'>'+(cents>0?formatMoney(cents):'Qualquer valor')+'</b></div>';
+}
+function mostrarVaiFaltar(){
+  const el = document.getElementById('pg-faltar'); if(!el) return;
+  const id = document.getElementById('pagamento-venda-id').value;
+  const v = S.vendas.find(x=>x.id===id), p = v ? null : pedido(id);
+  const falta = v ? saldoVenda(v) : p ? saldoPedido(p) : 0;
+  const pago = getCents('pagamento-valor'), resta = falta - pago;
+  el.hidden = !(pago>0 && resta>0);
+  el.querySelector('b').textContent = formatMoney(Math.max(0,resta));
+}
+function escolherForma(f){
+  document.getElementById('pagamento-forma').value = f;
+  document.querySelectorAll('#pg-formas button').forEach(b=>b.classList.toggle('sel', b.dataset.f===f));
+  document.getElementById('pg-btn-pix').hidden = f!=='pix';
+}
+function prepararPagamento(){
+  const id = document.getElementById('pagamento-venda-id').value;
+  const v = S.vendas.find(x=>x.id===id), p = v ? null : pedido(id);
+  const falta = v ? saldoVenda(v) : p ? saldoPedido(p) : 0;
+  document.getElementById('pg-resumo').innerHTML = quadroCobranca(id, 'A receber', Math.max(0,falta), 'var(--warn)') + '<div class="rs-ln" id="pg-faltar" hidden><span>Vai faltar</span><b></b></div>';
+  mostrarVaiFaltar();
+  escolherForma(document.getElementById('pagamento-forma').value || 'pix');
+}
 function pixDoPagamento(){
   const id = document.getElementById('pagamento-venda-id').value;
   if(!id) return;
+  const digitado = getCents('pagamento-valor');
   closeModal('modal-pagamento');
-  abrirPix(id);
+  abrirPix(id, digitado);
 }
-function abrirPix(id){
+function abrirPix(id, valorCents){
   pixVendaId = id || vendaDetalheId;
-  const v = S.vendas.find(x=>x.id===pixVendaId); if(!v) return;
-  pixCents = Math.max(0, saldoVenda(v));
+  const v = S.vendas.find(x=>x.id===pixVendaId), p = v ? null : pedido(pixVendaId); if(!v && !p) return;
+  pixCents = valorCents>0 ? valorCents : Math.max(0, v ? saldoVenda(v) : saldoPedido(p));
   pixEditando = !(S.pix && S.pix.chave);
   renderPix(); openModal('modal-pix');
 }
@@ -7139,10 +7212,10 @@ function renderPix(){
   }
   pixCodigo = pixPayload(c, pixCents);
   const q = qrcode(0,'M'); q.addData(pixCodigo); q.make();
-  el.innerHTML = `<div style="text-align:center;font-size:22px;font-weight:700;margin:4px 0 10px">${pixCents>0?formatMoney(pixCents):'Qualquer valor'}</div>
+  el.innerHTML = `<div class="rs-box" style="margin-bottom:12px">${quadroCobranca(pixVendaId,'Valor do Pix',pixCents)}</div>
     <div style="display:flex;justify-content:center;background:#fff;border-radius:12px;padding:10px">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div>
     <button class="btn btn-primary mt16" onclick="copiarPix()">Copiar código Pix</button>
-    ${pixTelefoneCliente() ? '<button class="btn btn-ghost mt8" onclick="enviarPixWhats()">Enviar para a cliente no WhatsApp</button>' : ''}
+    ${pixTelefoneCliente() ? '<button class="btn btn-ghost mt8" onclick="enviarPixWhats()"><svg class="icon"><use href="#i-whats"/></svg> WhatsApp</button>' : ''}
     <div class="aviso-peq" style="font-size:12px;color:var(--text2);margin-top:10px;text-align:center">Para ${escapeHtml(c.nome||'')} · <a href="#" onclick="pixEditando=true;renderPix();return false">Ajustes</a></div>`;
   const svg = el.querySelector('svg'); if(svg){ svg.style.width='220px'; svg.style.height='220px'; }
 }
@@ -7166,14 +7239,14 @@ function salvarPix(){
   salvar(); pixEditando = false; renderPix();
 }
 function pixTelefoneCliente(){
-  const v = S.vendas.find(x=>x.id===pixVendaId); const c = v && v.clienteId ? cliente(v.clienteId) : null;
+  const v = S.vendas.find(x=>x.id===pixVendaId) || pedido(pixVendaId); const c = v && v.clienteId ? cliente(v.clienteId) : null;
   let d = c ? String(c.telefone||'').replace(/\D/g,'') : '';
   if(d.length<10) return '';
   return d.length<=11 ? '55'+d : d;
 }
 function enviarPixWhats(){
   const tel = pixTelefoneCliente(); if(!tel) return;
-  const v = S.vendas.find(x=>x.id===pixVendaId), c = cliente(v.clienteId), cfg = S.pix || {};
+  const v = S.vendas.find(x=>x.id===pixVendaId) || pedido(pixVendaId), c = cliente(v.clienteId), cfg = S.pix || {};
   const primeiro = String(c.nome||'').trim().split(/\s+/)[0];
   const texto = 'Olá' + (primeiro ? ', ' + primeiro : '') + '! Segue o Pix para pagamento' + (pixCents>0 ? ' de ' + formatMoney(pixCents) : '') + (cfg.nome ? ' (para ' + cfg.nome + ')' : '') + '.\n\nPara pagar: copie o código abaixo e cole em Pix > Copia e Cola, no app do seu banco:\n' + pixCodigo;
   window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(texto), '_blank');
@@ -7185,7 +7258,7 @@ function copiarPix(){
 }
 function abrirModalPagamento(){
   const v = S.vendas.find(x=>x.id===vendaDetalheId);
-  document.getElementById('pagamento-venda-id').value = v.id; document.getElementById('pg-btn-pix').style.display='block';
+  document.getElementById('pagamento-venda-id').value = v.id; document.getElementById('pg-btn-pix').style.display='';
   document.getElementById('pagamento-data').value = hojeISO();
   const saldo = saldoVenda(v);
   const el = document.getElementById('pagamento-valor');
@@ -7331,9 +7404,9 @@ function abrirDetalheLoteAntigo(id){
     : '';
 
   ldFiltro = 'todas'; renderVendasDoLote();
-  document.getElementById('ld-btn-fechar').style.display = l.status==='aberto' ? 'block':'none';
-  document.getElementById('ld-btn-lancar').style.display = l.status==='aberto' ? 'block':'none';
-  document.getElementById('ld-btn-reabrir').style.display = l.status==='fechado' ? 'block':'none';
+  document.getElementById('ld-btn-fechar').style.display = l.status==='aberto' ? '':'none';
+  document.getElementById('ld-btn-lancar').style.display = l.status==='aberto' ? '':'none';
+  document.getElementById('ld-btn-reabrir').style.display = l.status==='fechado' ? '':'none';
   openModal('modal-lote-detalhe');
 }
 function lancarVendaNoLote(){
