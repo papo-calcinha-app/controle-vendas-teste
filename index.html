@@ -722,21 +722,17 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div class="screen" id="modal-venda">
       <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <h2 class="screen-title" id="vd-titulo"></h2>
-      <div id="vd-cliente-wrap" style="display:flex;margin-top:8px"><select id="vd-cliente" class="field-select" data-busca="venda" style="flex:1"></select></div>
-      <select id="vd-lote-select" class="field-select" style="margin-top:8px"></select>
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
-        <div>
-          <div class="slabel">Peças</div>
-          <input type="number" id="vd-qtd" class="field-input valor-grande" min="1" inputmode="numeric">
-        </div>
-        <div>
-          <div class="slabel">Valor</div>
-          <input type="text" id="vd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
-        </div>
-      </div>
+      <div class="slabel" style="margin-top:12px">Lote</div>
+      <div id="vd-lote-chip"></div>
+      <select id="vd-lote-select" style="display:none"></select>
       <div style="position:relative;margin-top:12px">
         <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
         <input type="date" id="vd-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
+      </div>
+      <div id="vd-cliente-wrap" style="display:flex;margin-top:12px"><select id="vd-cliente" class="field-select" data-busca="venda" style="flex:1"></select></div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
+        <input type="number" id="vd-qtd" class="field-input valor-grande" min="1" inputmode="numeric" placeholder="Peças">
+        <input type="text" id="vd-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this)">
       </div>
       <input type="text" id="vd-obs" class="field-input mt8" placeholder="Observações (opcional)">
       <div class="slabel" style="margin-top:16px">Peças</div>
@@ -7046,8 +7042,9 @@ function abrirDetalheVenda(id){
   document.getElementById('vd-cliente-wrap').style.display = ehVenda ? 'flex' : 'none';
   if(ehVenda) renderVdClientes(v.clienteId);
   const lotesOp = S.lotes.filter(x=>x.status==='aberto' || x.id===v.loteId);
-  document.getElementById('vd-lote-select').innerHTML = lotesOp.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nome)+(x.status!=='aberto'?' (encerrado)':'')+'</option>').join('');
+  document.getElementById('vd-lote-select').innerHTML = lotesOp.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nome)+'</option>').join('');
   document.getElementById('vd-lote-select').value = v.loteId;
+  renderVdChipLote();
   document.getElementById('vd-qtd').value = v.quantidadePecas;
   document.getElementById('vd-data').value = v.data;
   document.getElementById('vd-obs').value = v.observacoes || '';
@@ -7132,6 +7129,33 @@ function vdRemoverFoto(i){
   vdFotos.splice(i,1);
   vdAjustar(-1, -(f.valorCents||0));
   vdRenderFotos();
+}
+// Seletor de lote igual ao do Nova venda: um selo que abre uma lista pequena logo abaixo.
+function renderVdChipLote(){
+  const el = document.getElementById('vd-lote-chip');
+  const l = lote(document.getElementById('vd-lote-select').value);
+  if(!l){ el.innerHTML=''; return; }
+  el.innerHTML = '<div class="ev-sel"><button type="button" class="event-chip" aria-haspopup="listbox" aria-expanded="false" onclick="toggleVdLote(event)"><b>'+escapeHtml(l.nome)+'</b>'+(l.status==='aberto'?' · '+estoqueRestanteLote(l)+' em estoque':' · encerrado')+' <svg class="icon ev-sel-seta" style="width:11px;height:11px;flex-shrink:0"><use href="#i-chevron"/></svg></button><div class="ev-sel-menu" role="listbox" hidden></div></div>';
+}
+function toggleVdLote(e){
+  e.stopPropagation();
+  const btn = e.currentTarget, menu = btn.parentElement.querySelector('.ev-sel-menu');
+  const estavaAberto = !menu.hidden;
+  fecharSeletorLote();
+  if(estavaAberto) return;
+  const v = S.vendas.find(x=>x.id===vendaDetalheId);
+  const atual = document.getElementById('vd-lote-select').value;
+  menu.innerHTML = S.lotes.filter(l=>l.status==='aberto' || l.id===v.loteId).sort((a,b)=>b.criadoEm-a.criadoEm).map(l=>{
+    const sel = l.id===atual;
+    return '<button type="button" class="ev-sel-item'+(sel?' sel':'')+'" role="option" aria-selected="'+sel+'" onclick="escolherVdLote(\''+l.id+'\')"><span>'+escapeHtml(l.nome)+'<small>'+(l.status==='aberto'?estoqueRestanteLote(l)+' em estoque':'encerrado')+'</small></span>'+(sel?'<span class="ev-sel-ok">✓</span>':'')+'</button>';
+  }).join('');
+  menu.hidden = false;
+  btn.setAttribute('aria-expanded','true');
+}
+function escolherVdLote(id){
+  fecharSeletorLote();
+  document.getElementById('vd-lote-select').value = id;
+  renderVdChipLote();
 }
 function renderVdClientes(idSel){
   const sel = document.getElementById('vd-cliente');
