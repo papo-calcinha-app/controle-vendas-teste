@@ -5874,10 +5874,10 @@ let sorteioTicks = [];
 // ─── VÍDEO DO SORTEIO ─────────────────────────────────────────
 // O navegador não grava a tela: o app redesenha o sorteio num quadro próprio
 // (lendo o ângulo da roleta na tela) e grava esse quadro junto com a música.
-let gravacao = null, videoSorteio = null;
+let gravacao = null, videoSorteio = null, videoVez = 0;
 function tipoVideo(){
   if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return '';
-  return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']
+  return ['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']
     .find(t=>MediaRecorder.isTypeSupported(t)) || '';
 }
 function iniciarGravacao(){
@@ -5912,16 +5912,117 @@ function encerrarGravacao(){
 }
 function descartarVideo(){
   if(gravacao){ gravacao.descartar = true; encerrarGravacao(); }
-  videoSorteio = null;
+  videoSorteio = null; videoVez++;
   const el = document.getElementById('sr-video'); if(el){ el.innerHTML = ''; el.style.display = 'none'; }
 }
-function concluirVideo(g){
+// O celular grava o MP4 em pedaços de uns 3 s, e o WhatsApp e a galeria só tocam o primeiro.
+// Aqui os pedaços viram um MP4 comum, com um índice único.
+function juntarMp4(buf){
+  const d = new DataView(buf), u8 = new Uint8Array(buf);
+  const u32 = o=>d.getUint32(o), u64 = o=>u32(o)*4294967296+u32(o+4);
+  const caixas = (ini, fim)=>{ const l = []; for(let o=ini; o+8<=fim;){ let n = u32(o), cab = 8; if(n===1){ n = u64(o+8); cab = 16; } if(n===0) n = fim-o; if(n<cab || o+n>fim) break; l.push({ t:String.fromCharCode(u8[o+4],u8[o+5],u8[o+6],u8[o+7]), o, c:o+cab, f:o+n }); o += n; } return l; };
+  const filhas = c=>caixas(c.c, c.f), filha = (c,t)=>filhas(c).find(x=>x.t===t), bruta = c=>u8.subarray(c.o, c.f);
+  const topo = caixas(0, buf.byteLength), moov = topo.find(x=>x.t==='moov');
+  if(!moov || !topo.some(x=>x.t==='moof')) return null;   // já é um MP4 inteiro
+
+  const faixas = {}, mvex = filha(moov,'mvex');
+  filhas(moov).filter(x=>x.t==='trak').forEach(trak=>{
+    const tkhd = filha(trak,'tkhd'), id = u32(tkhd.c + (u8[tkhd.c] ? 20 : 12));
+    const mdia = filha(trak,'mdia'), mdhd = filha(mdia,'mdhd'), minf = filha(mdia,'minf');
+    faixas[id] = { id, tkhd, mdia, mdhd, minf, stsd:filha(filha(minf,'stbl'),'stsd'), escala:u32(mdhd.c + (u8[mdhd.c] ? 20 : 12)),
+      video:String.fromCharCode(...u8.subarray(filha(mdia,'hdlr').c+8, filha(mdia,'hdlr').c+12))==='vide',
+      padrao:{dur:0,tam:0,flags:0}, amostras:[], inicio:null, fim:0 };
+  });
+  if(mvex) filhas(mvex).filter(x=>x.t==='trex').forEach(x=>{ const f = faixas[u32(x.c+4)]; if(f) f.padrao = {dur:u32(x.c+12), tam:u32(x.c+16), flags:u32(x.c+20)}; });
+
+  const trechos = [];
+  topo.filter(x=>x.t==='moof').forEach(moof=>{
+    let proximo = moof.o;
+    filhas(moof).filter(x=>x.t==='traf').forEach((traf,i)=>{
+      const tfhd = filha(traf,'tfhd'), fl = u32(tfhd.c) & 0xffffff, f = faixas[u32(tfhd.c+4)];
+      if(!f) return;
+      let o = tfhd.c+8, base = (i===0 || (fl&0x020000)) ? moof.o : proximo;
+      const p = {...f.padrao};
+      if(fl&0x1){ base = u64(o); o += 8; }
+      if(fl&0x2) o += 4;
+      if(fl&0x8){ p.dur = u32(o); o += 4; }
+      if(fl&0x10){ p.tam = u32(o); o += 4; }
+      if(fl&0x20){ p.flags = u32(o); }
+      const tfdt = filha(traf,'tfdt');
+      if(tfdt){
+        const t = u8[tfdt.c] ? u64(tfdt.c+4) : u32(tfdt.c+4);
+        if(f.inicio===null) f.inicio = t;
+        else if(f.amostras.length && t!==f.fim){ const ult = f.amostras[f.amostras.length-1]; ult.dur = Math.max(1, ult.dur + t - f.fim); f.fim = t; }   // mantém som e imagem juntos
+        if(!f.amostras.length) f.fim = t;
+      }
+      let pos = base;
+      filhas(traf).filter(x=>x.t==='trun').forEach(trun=>{
+        const tf = u32(trun.c) & 0xffffff, n = u32(trun.c+4);
+        let q = trun.c+8, primeira = null;
+        if(tf&0x1){ pos = base + d.getInt32(q); q += 4; }
+        if(tf&0x4){ primeira = u32(q); q += 4; }
+        const trecho = { f, partes:[], n:0 };
+        for(let k=0;k<n;k++){
+          let dur = p.dur, tam = p.tam, flags = p.flags, cts = 0;
+          if(tf&0x100){ dur = u32(q); q += 4; }
+          if(tf&0x200){ tam = u32(q); q += 4; }
+          if(tf&0x400){ flags = u32(q); q += 4; } else if(k===0 && primeira!==null) flags = primeira;
+          if(tf&0x800){ cts = d.getInt32(q); q += 4; }
+          f.amostras.push({ tam, dur, cts, chave:!(flags&0x10000) });
+          trecho.partes.push(u8.subarray(pos, pos+tam)); trecho.n++; pos += tam; f.fim += dur;
+        }
+        if(trecho.n) trechos.push(trecho);
+      });
+      proximo = pos;
+    });
+  });
+  const lista = Object.values(faixas).filter(f=>f.amostras.length);
+  if(!lista.length) return null;
+
+  const num = (...v)=>{ const b = new Uint8Array(v.length*4), dv = new DataView(b.buffer); v.forEach((x,i)=>dv.setUint32(i*4, x>>>0)); return b; };
+  const unir = partes=>{ const b = new Uint8Array(partes.reduce((s,p)=>s+p.length,0)); let o = 0; partes.forEach(p=>{ b.set(p,o); o += p.length; }); return b; };
+  const caixa = (t, ...partes)=>{ const corpo = unir(partes); return unir([num(corpo.length+8), Uint8Array.from(t,c=>c.charCodeAt(0)), corpo]); };
+  const tabela = (t, linhas, ver)=>caixa(t, num((ver||0)*16777216, linhas.length), num(...linhas.flat()));
+  const repetidos = v=>v.reduce((l,x)=>{ const u = l[l.length-1]; if(u && u[1]===x) u[0]++; else l.push([1,x]); return l; }, []);
+  const comDuracao = (c, pos0, pos1, valor)=>{ const b = bruta(c).slice(), v = u8[c.c], p = (c.c-c.o) + (v ? pos1 : pos0); const dv = new DataView(b.buffer); if(v) dv.setUint32(p, 0); dv.setUint32(p + (v?4:0), valor>>>0); return b; };
+
+  const mvhd = filha(moov,'mvhd'), escala = u32(mvhd.c + (u8[mvhd.c] ? 20 : 12));
+  lista.forEach(f=>{ f.total = f.amostras.reduce((s,a)=>s+a.dur,0); f.atraso = Math.round((f.inicio||0)/f.escala*escala); f.tempo = Math.round(f.total/f.escala*escala); });
+  const montarMoov = desloc=>{
+    const traks = lista.map(f=>{
+      const am = f.amostras, meus = trechos.map((t,i)=>({t,i})).filter(x=>x.t.f===f);
+      const stbl = [ bruta(f.stsd), tabela('stts', repetidos(am.map(a=>a.dur))) ];
+      if(am.some(a=>a.cts)) stbl.push(tabela('ctts', repetidos(am.map(a=>a.cts)), am.some(a=>a.cts<0)?1:0));
+      if(f.video && am.some(a=>!a.chave)) stbl.push(tabela('stss', am.map((a,i)=>a.chave?[i+1]:null).filter(Boolean)));
+      stbl.push(tabela('stsc', meus.map((x,i)=>[i+1, x.t.n, 1])));
+      stbl.push(caixa('stsz', num(0, 0, am.length), num(...am.map(a=>a.tam))));
+      stbl.push(tabela('stco', meus.map(x=>[desloc[x.i]])));
+      const minf = caixa('minf', ...filhas(f.minf).filter(x=>x.t!=='stbl').map(bruta), caixa('stbl', ...stbl));
+      const mdia = caixa('mdia', comDuracao(f.mdhd, 16, 24, f.total), bruta(filha(f.mdia,'hdlr')), minf);
+      const edicoes = f.atraso ? [caixa('edts', caixa('elst', num(0, 2, f.atraso, 0xffffffff, 0x10000, f.tempo, 0, 0x10000)))] : [];
+      return caixa('trak', comDuracao(f.tkhd, 20, 28, f.tempo + f.atraso), ...edicoes, mdia);
+    });
+    return caixa('moov', comDuracao(mvhd, 16, 24, Math.max(...lista.map(f=>f.tempo+f.atraso))), ...traks);
+  };
+  const ftyp = caixa('ftyp', Uint8Array.from('isom',c=>c.charCodeAt(0)), num(512), Uint8Array.from('isomiso2avc1mp41',c=>c.charCodeAt(0)));
+  const tamanhos = trechos.map(t=>t.partes.reduce((s,p)=>s+p.length,0)), total = tamanhos.reduce((s,n)=>s+n,0);
+  let pos = ftyp.length + montarMoov(trechos.map(()=>0)).length + 8;
+  const desloc = tamanhos.map(n=>{ const o = pos; pos += n; return o; });
+  return [ftyp, montarMoov(desloc), num(total+8), Uint8Array.from('mdat',c=>c.charCodeAt(0)), ...trechos.flatMap(t=>t.partes)];
+}
+async function concluirVideo(g){
   g.cv.remove();
   if(g.descartar || !g.pedacos.length) return;
   const tipo = g.tipo.split(';')[0], ext = tipo==='video/mp4' ? 'mp4' : 'webm';
   const nome = (g.titulo+' '+g.sub.split(' · ')[0]).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'.'+ext;
-  const arquivo = new File(g.pedacos, nome, { type:tipo });
+  const vez = videoVez;
+  let partes = g.pedacos;
+  if(ext==='mp4'){
+    try{ partes = juntarMp4(await new Blob(g.pedacos).arrayBuffer()) || g.pedacos; }catch(e){ console.error(e); }
+  }
+  const arquivo = new File(partes, nome, { type:tipo });
   if(g.salvar){ baixarVideo(arquivo); return; }   // registrou antes de o vídeo terminar
+  if(vez!==videoVez) return;   // a tela já foi fechada
   videoSorteio = arquivo;
   const el = document.getElementById('sr-video');
   const envia = navigator.canShare && navigator.canShare({ files:[arquivo] });
