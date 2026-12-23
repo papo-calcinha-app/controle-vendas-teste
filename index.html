@@ -722,7 +722,8 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
   <div class="screen" id="modal-venda">
       <span class="exp-actions" style="float:right;margin:0 6px 0 0"><button class="danger" onclick="excluirVenda()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
       <h2 class="screen-title" id="vd-titulo"></h2>
-      <div id="vd-lote" style="margin-top:8px"></div>
+      <div id="vd-cliente-wrap" style="display:flex;margin-top:8px"><select id="vd-cliente" class="field-select" data-busca="venda" style="flex:1"></select></div>
+      <select id="vd-lote-select" class="field-select" style="margin-top:8px"></select>
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
         <div>
           <div class="slabel">Peças</div>
@@ -746,7 +747,6 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
           <div style="font-size:12px;color:var(--text2)">Total · Pago · Saldo</div>
           <div><strong id="vd-total"></strong> · <span id="vd-pago"></span> · <span id="vd-saldo"></span></div>
         </div>
-        <button class="btn btn-sm btn-primary" id="vd-btn-pagamento" onclick="abrirModalPagamento()" style="width:auto;flex:none">Registrar pagamento</button>
       </div>
       <div class="slabel" style="margin-top:16px">Pagamentos</div>
       <div id="vd-lista-pagamentos"></div>
@@ -7026,8 +7026,15 @@ function abrirDetalheVenda(id){
   const v = S.vendas.find(x=>x.id===id);
   const l = lote(v.loteId);
   const cli = v.clienteId ? cliente(v.clienteId) : null;
-  document.getElementById('vd-titulo').textContent = v.tipo==='venda' ? (cli?cli.nome:'Cliente removido') : (v.tipo==='uso_proprio'?'Uso próprio':'Presente');
-  document.getElementById('vd-lote').innerHTML = l ? seloHtml(l.nome, '', '') : '';
+  const ehVenda = v.tipo==='venda';
+  // venda: o nome da cliente vira o campo de trocar; uso próprio/presente: só o título
+  document.getElementById('vd-titulo').style.display = ehVenda ? 'none' : '';
+  document.getElementById('vd-titulo').textContent = ehVenda ? '' : (v.tipo==='uso_proprio'?'Uso próprio':'Presente');
+  document.getElementById('vd-cliente-wrap').style.display = ehVenda ? 'flex' : 'none';
+  if(ehVenda) renderVdClientes(v.clienteId);
+  const lotesOp = S.lotes.filter(x=>x.status==='aberto' || x.id===v.loteId);
+  document.getElementById('vd-lote-select').innerHTML = lotesOp.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nome)+(x.status!=='aberto'?' (encerrado)':'')+'</option>').join('');
+  document.getElementById('vd-lote-select').value = v.loteId;
   document.getElementById('vd-qtd').value = v.quantidadePecas;
   document.getElementById('vd-data').value = v.data;
   document.getElementById('vd-obs').value = v.observacoes || '';
@@ -7067,8 +7074,23 @@ function duplicarVenda(){
   renderTelaAtual();
   abrirDetalheVenda(copia.id);
 }
+function renderVdClientes(idSel){
+  const sel = document.getElementById('vd-cliente');
+  sel.innerHTML = '<option value="">Escolha a cliente</option>' + S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>'<option value="'+c.id+'">'+escapeHtml(c.nome)+'</option>').join('');
+  if(S.clientes.some(c=>c.id===idSel)) sel.value = idSel;
+}
 function salvarEdicaoVenda(){
   const v = S.vendas.find(x=>x.id===vendaDetalheId);
+  if(v.tipo==='venda' && !document.getElementById('vd-cliente').value){ toast('Escolha a cliente'); return; }
+  const loteNovo = document.getElementById('vd-lote-select').value || v.loteId;
+  const qtdNova = parseInt(document.getElementById('vd-qtd').value||'0',10);
+  const lt = lote(loteNovo);
+  if(lt){
+    const outras = vendasDoLote(lt.id).filter(x=>x.id!==v.id).reduce((s,x)=>s+x.quantidadePecas,0);
+    if(outras+qtdNova > lt.quantidadeTotalPecas && !confirm('Esse lote só tem '+Math.max(0,lt.quantidadeTotalPecas-outras)+' peça(s) livre(s) e a venda tem '+qtdNova+'. Salvar mesmo assim?')) return;
+  }
+  if(v.tipo==='venda') v.clienteId = document.getElementById('vd-cliente').value;
+  v.loteId = loteNovo;
   v.quantidadePecas = parseInt(document.getElementById('vd-qtd').value||'0',10);
   const dataNova = document.getElementById('vd-data').value;
   if(!dataNova){ toast('Escolha a data da venda'); return; }   // data vazia quebrava a lista
@@ -7809,6 +7831,8 @@ function concluirSalvarCliente(dados, vinculadoId){
     preencherSelectsPedido(novoId, document.getElementById('pd-marca').value);
   } else if(clienteContextoLancar==='consorcio'){
     adicionarParticipante(novoId);
+  } else if(clienteContextoLancar==='venda'){
+    renderVdClientes(novoId);
   }
   clienteContextoLancar = false;
   renderTelaAtual();
