@@ -739,8 +739,16 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
         <input type="date" id="vd-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
       </div>
       <input type="text" id="vd-obs" class="field-input mt8" placeholder="Observações (opcional)">
-      <div class="slabel" style="margin-top:16px">Fotos</div>
+      <div class="slabel" style="margin-top:16px">Peças</div>
       <div id="vd-fotos-list"></div>
+      <div style="display:grid;grid-template-columns:5fr 3fr 3fr;gap:8px;margin-top:8px">
+        <input type="text" id="vd-novo-valor" class="field-input" inputmode="numeric" placeholder="Valor da peça" oninput="mascaraValor(this)">
+        <button class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="vdAddFoto('vd-foto-camera')"><svg class="icon" style="width:16px;height:16px"><use href="#i-camera"/></svg> Câmera</button>
+        <button class="btn btn-ghost" style="padding:0;display:flex;align-items:center;justify-content:center;gap:5px" onclick="vdAddFoto('vd-foto-galeria')"><svg class="icon" style="width:16px;height:16px"><use href="#i-file"/></svg> Galeria</button>
+      </div>
+      <input type="file" id="vd-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="vdFotoEscolhida(event)">
+      <input type="file" id="vd-foto-galeria" accept="image/*" style="display:none" onchange="vdFotoEscolhida(event)">
+      <input type="file" id="vd-foto-trocar" accept="image/*" style="display:none" onchange="vdFotoTrocada(event)">
       <div id="vd-link-area"></div>
       <div id="vd-resumo-pagamento" class="total-bar mt16" style="gap:10px">
         <div style="min-width:0">
@@ -4071,7 +4079,7 @@ function estadoParaPersistir(){
     ...S,
     vendas: S.vendas.map(v=>({
       ...v,
-      fotos: (v.fotos||[]).map(f=>({name:f.name, type:f.type, driveId:f.driveId||null, driveLink:f.driveLink||null}))
+      fotos: (v.fotos||[]).map(f=>({name:f.name, type:f.type, driveId:f.driveId||null, driveLink:f.driveLink||null, valorCents:f.valorCents||null}))
     }))
   };
 }
@@ -6930,7 +6938,7 @@ async function aceitarRecebido(id){
   const fotos = [];
   try{
     const dados = await caixaBuscarFotos(p);
-    dados.forEach((data,i)=>fotos.push({ name:'etiqueta-'+(i+1)+'.jpg', type:'image/jpeg', data, driveId:null, driveLink:null }));
+    dados.forEach((data,i)=>fotos.push({ name:'etiqueta-'+(i+1)+'.jpg', type:'image/jpeg', data, driveId:null, driveLink:null, valorCents:(p.itens&&p.itens[i])||null }));
   }catch(e){ caixaBusy = false; toast('Não consegui buscar as fotos. Tente de novo.'); return; }
   caixaBusy = false;
   // cliente: acha pelo telefone; se não existe, cadastra
@@ -7041,13 +7049,9 @@ function abrirDetalheVenda(id){
   const valorEl = document.getElementById('vd-valor');
   valorEl.dataset.cents = v.valorTotalCents;
   valorEl.value = formatMoney(v.valorTotalCents);
-  document.getElementById('vd-fotos-list').innerHTML = (v.fotos||[]).length
-    ? v.fotos.map(f=> f.data
-        ? `<div class="thumb" onclick="zoomFotoUrl(this.querySelector('img').src)"><img src="${f.data}" alt=""><span class="tn">${escapeHtml(f.name)}</span></div>`
-        : `<div class="thumb" data-drive="${escapeHtml(f.driveId||'')}" data-link="${escapeHtml(f.driveLink||'')}"><span class="ti">🖼️</span><span class="tn">${escapeHtml(f.name)}</span></div>`
-      ).join('')
-    : '';
-  carregarFotosDrive();
+  vdFotos = (v.fotos||[]).map(f=>({...f}));
+  document.getElementById('vd-novo-valor').value=''; document.getElementById('vd-novo-valor').dataset.cents=0;
+  vdRenderFotos();
   document.getElementById('vd-link-area').innerHTML = v.linkProduto
     ? `<a class="btn btn-ghost mt8" href="${escapeHtml(v.linkProduto)}" target="_blank">🔗 Ver produto no site do fornecedor</a>`
     : '';
@@ -7074,6 +7078,56 @@ function duplicarVenda(){
   renderTelaAtual();
   abrirDetalheVenda(copia.id);
 }
+// Peças da venda: cada peça = uma foto + o valor dela. Editar aqui só vale depois do Salvar.
+let vdFotos = [], vdTrocarIdx = null;
+function vdRenderFotos(){
+  document.getElementById('vd-fotos-list').innerHTML = vdFotos.map((f,i)=>{
+    const rot = 'Peça '+(i+1)+(f.valorCents?' · '+formatMoney(f.valorCents):'');
+    const acoes = '<button class="tr" style="color:var(--text2)" onclick="event.stopPropagation();vdTrocarFoto('+i+')" title="Trocar a foto" aria-label="Trocar a foto">↻</button><button class="tr" onclick="event.stopPropagation();vdRemoverFoto('+i+')" title="Tirar a peça" aria-label="Tirar a peça">✕</button>';
+    return f.data
+      ? '<div class="thumb" onclick="zoomFotoUrl(this.querySelector(\'img\').src)"><img src="'+f.data+'" alt=""><span class="tn">'+rot+'</span>'+acoes+'</div>'
+      : '<div class="thumb" data-drive="'+escapeHtml(f.driveId||'')+'" data-link="'+escapeHtml(f.driveLink||'')+'"><span class="ti">🖼️</span><span class="tn">'+rot+'</span>'+acoes+'</div>';
+  }).join('');
+  carregarFotosDrive();
+}
+// soma/subtrai peças e valor nos campos de cima, para o total sempre bater com a lista
+function vdAjustar(dq, dv){
+  const q = document.getElementById('vd-qtd'), val = document.getElementById('vd-valor');
+  q.value = Math.max(0, (parseInt(q.value||'0',10)) + dq);
+  const c = Math.max(0, parseInt(val.dataset.cents||'0',10) + dv);
+  val.dataset.cents = c; val.value = formatMoney(c);
+}
+function vdAddFoto(inputId){
+  if(!parseInt(document.getElementById('vd-novo-valor').dataset.cents||'0',10)){ toast('Informe o valor da peça'); document.getElementById('vd-novo-valor').focus(); return; }
+  document.getElementById(inputId).click();
+}
+function vdFotoEscolhida(e){
+  const f = e.target.files[0]; if(!f) return;
+  const cents = parseInt(document.getElementById('vd-novo-valor').dataset.cents||'0',10);
+  corrigirOrientacaoImagem(f).then(data=>{
+    vdFotos.push({ name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null, valorCents:cents });
+    vdAjustar(1, cents);
+    document.getElementById('vd-novo-valor').value=''; document.getElementById('vd-novo-valor').dataset.cents=0;
+    vdRenderFotos();
+  }).catch(()=>toast('Não foi possível carregar a foto'));
+  e.target.value='';
+}
+function vdTrocarFoto(i){ vdTrocarIdx = i; document.getElementById('vd-foto-trocar').click(); }
+function vdFotoTrocada(e){
+  const f = e.target.files[0], i = vdTrocarIdx; if(!f || i===null || !vdFotos[i]) return;
+  corrigirOrientacaoImagem(f).then(data=>{
+    Object.assign(vdFotos[i], { name: f.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null });
+    vdRenderFotos();
+  }).catch(()=>toast('Não foi possível carregar a foto'));
+  e.target.value='';
+}
+function vdRemoverFoto(i){
+  const f = vdFotos[i]; if(!f) return;
+  if(!confirm('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?')) return;
+  vdFotos.splice(i,1);
+  vdAjustar(-1, -(f.valorCents||0));
+  vdRenderFotos();
+}
 function renderVdClientes(idSel){
   const sel = document.getElementById('vd-cliente');
   sel.innerHTML = '<option value="">Escolha a cliente</option>' + S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>'<option value="'+c.id+'">'+escapeHtml(c.nome)+'</option>').join('');
@@ -7091,6 +7145,7 @@ function salvarEdicaoVenda(){
   }
   if(v.tipo==='venda') v.clienteId = document.getElementById('vd-cliente').value;
   v.loteId = loteNovo;
+  v.fotos = vdFotos.map(f=>({...f}));
   v.quantidadePecas = parseInt(document.getElementById('vd-qtd').value||'0',10);
   const dataNova = document.getElementById('vd-data').value;
   if(!dataNova){ toast('Escolha a data da venda'); return; }   // data vazia quebrava a lista
