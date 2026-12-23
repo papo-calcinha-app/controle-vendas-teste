@@ -152,6 +152,23 @@ details.mais[open]>summary{margin-bottom:4px}
 .mf .ev-sel-menu{position:absolute;top:calc(100% + 4px);left:50%;right:auto;transform:translateX(-50%);width:max-content;min-width:150px;max-width:220px;z-index:30}
 .mf:first-child .ev-sel-menu{left:0;transform:none}
 .mf:last-child .ev-sel-menu{left:auto;right:0;transform:none}
+.vazio-btn{width:auto;min-width:170px;margin:14px auto 0}
+#toast-desfazer{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translate(-50%,16px);display:flex;align-items:center;gap:14px;background:var(--text);color:var(--bg);padding:8px 8px 8px 18px;border-radius:24px;font-size:13px;white-space:nowrap;opacity:0;visibility:hidden;transition:all .2s;z-index:10000}
+#toast-desfazer.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#toast-desfazer button{border:0;border-radius:18px;background:var(--primary);color:var(--primary-fg);font:inherit;font-weight:700;padding:8px 14px;cursor:pointer}
+.recebido-ok{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:10001}
+.recebido-ok div{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--bg);color:var(--text);border:1.5px solid var(--ok);border-radius:24px;padding:22px 34px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:15px;animation:recebido 1.5s ease both}
+.recebido-ok span{width:52px;height:52px;border-radius:50%;background:var(--ok);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center}
+.recebido-ok b{font-size:28px}
+@keyframes recebido{0%{transform:scale(.6);opacity:0}18%{transform:scale(1.06);opacity:1}28%{transform:scale(1)}80%{transform:scale(1);opacity:1}100%{transform:translateY(-14px);opacity:0}}
+@media (prefers-reduced-motion: no-preference){
+  .screen.active{animation:entra .24s ease-out}
+  .modal-overlay.open:not(#modal-sorteio) .modal{animation:sobe .24s cubic-bezier(.2,.8,.3,1)}
+  .btn,.cliente-row,.lote-card,nav button{transition:transform .1s}
+  .btn:active,.cliente-row:active,.lote-card:active,nav button:active{transform:scale(.97)}
+}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}}
+@keyframes sobe{from{opacity:.4;transform:translateY(40px)}}
 .btn-zap{flex:none;width:40px;height:40px;border-radius:50%;border:none;background:rgba(46,125,50,.14);color:#2e7d32;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #lista-clientes .cliente-row{padding-left:19px}
 .lote-card{padding-left:19px}
@@ -5129,13 +5146,12 @@ function salvarPedido(){
 }
 function excluirPedido(id){
   id = id || pedidoEditId;
-  const p0 = pedido(id); const pg0 = S.pagamentos.filter(p=>p.vendaId===id).length;
-  if(!confirm('Excluir esta venda'+(p0?' de '+formatMoney(p0.valorVendaCents||p0.custoCents||0):'')+(pg0?' e '+pl(pg0,'pagamento','pagamentos'):'')+'? Não pode ser desfeito.')) return;
-  S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==id);
-  S.pedidos = S.pedidos.filter(p=>p.id!==id);
+  apagarComDesfazer('Venda excluída', ()=>{
+    S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==id);
+    S.pedidos = S.pedidos.filter(p=>p.id!==id);
+  });
   salvar();
   if(document.getElementById('modal-pedido').classList.contains('open')) closeModal('modal-pedido');
-  toast('Pedido excluído');
   renderTelaAtual();
 }
 // ─── CONSÓRCIOS ─────────────────────────────────────────────
@@ -5209,7 +5225,7 @@ function caixaConsorcio(c){
 function renderConsorcios(){
   document.getElementById('consorcios-titulo').textContent = nomeConsorcio();
   const lista = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
-  document.getElementById('lista-consorcios').innerHTML = lista.length ? lista.map(cardConsorcio).join('') : '<div class="empty">Nenhum consórcio ainda. Toque em Novo para criar o primeiro.</div>';
+  document.getElementById('lista-consorcios').innerHTML = lista.length ? lista.map(cardConsorcio).join('') : vazioComBotao('Nenhum consórcio ainda.', 'Criar consórcio', 'abrirNovoConsorcio()');
 }
 
 function atualizarCustoPremioInfo(){
@@ -7666,23 +7682,55 @@ function salvarEdicaoVenda(){
   closeModal('modal-venda');
   renderTelaAtual();
 }
+// Guarda o que havia antes; "Desfazer" devolve só o que foi apagado ou mexido.
+const COLECOES_DESFAZER = ['vendas','pedidos','pagamentos'];
+function apagarComDesfazer(msg, apagar){
+  const foto = ()=>COLECOES_DESFAZER.map(k=>new Map((S[k]||[]).map(x=>[x.id, JSON.stringify(x)])));
+  const antes = foto();
+  apagar();
+  const depois = foto();
+  let el = document.getElementById('toast-desfazer');
+  if(!el){ el = document.createElement('div'); el.id = 'toast-desfazer'; document.body.appendChild(el); }
+  el.innerHTML = '<span></span><button type="button">Desfazer</button>';
+  el.firstChild.textContent = msg;
+  const fechar = ()=>el.classList.remove('show');
+  el.lastChild.onclick = ()=>{
+    fechar();
+    COLECOES_DESFAZER.forEach((k,i)=>{
+      antes[i].forEach((json, id)=>{
+        const p = S[k].findIndex(x=>x.id===id);
+        if(p<0) S[k].push(JSON.parse(json));
+        else if(depois[i].get(id)!==json && JSON.stringify(S[k][p])===depois[i].get(id)) S[k][p] = JSON.parse(json);
+      });
+    });
+    salvar();
+    if(document.getElementById('modal-venda').classList.contains('open')) abrirDetalheVenda(vendaDetalheId);
+    const ped = pedidoEditId && pedido(pedidoEditId);
+    if(ped && document.getElementById('modal-pedido').classList.contains('open')){ renderPagamentosPedido(); renderParcelasPedido(ped); }
+    renderTelaAtual();
+    toast('Desfeito');
+  };
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(fechar, 8000);
+}
 function excluirVenda(id){
   id = id || vendaDetalheId;
-  const v0 = S.vendas.find(v=>v.id===id); const pg0 = S.pagamentos.filter(p=>p.vendaId===id).length;
-  if(!confirm('Excluir esta venda'+(v0?' de '+formatMoney(v0.valorTotalCents):'')+(pg0?' e '+pl(pg0,'pagamento','pagamentos'):'')+'? Não pode ser desfeito.')) return;
-  S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==id);
-  S.vendas = S.vendas.filter(v=>v.id!==id);
+  apagarComDesfazer('Venda excluída', ()=>{
+    S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==id);
+    S.vendas = S.vendas.filter(v=>v.id!==id);
+  });
   salvar();
   if(document.getElementById('modal-venda').classList.contains('open')) closeModal('modal-venda');
-  toast('Venda excluída');
   renderTelaAtual();
 }
 function excluirPagamento(id){
-  if(!confirm('Excluir este pagamento?')) return;
   const pgto = S.pagamentos.find(p=>p.id===id);
   const doPedido = pgto && pedido(pgto.vendaId);
-  S.pagamentos = S.pagamentos.filter(p=>p.id!==id);
-  if(doPedido) marcarParcelas(doPedido);
+  apagarComDesfazer('Pagamento excluído', ()=>{
+    S.pagamentos = S.pagamentos.filter(p=>p.id!==id);
+    if(doPedido) marcarParcelas(doPedido);
+  });
   salvar();
   if(doPedido){ renderPagamentosPedido(); renderParcelasPedido(doPedido); } else abrirDetalheVenda(vendaDetalheId);
   renderTelaAtual();
@@ -7812,6 +7860,13 @@ function abrirModalPagamento(){
   document.getElementById('pagamento-forma').value='';
   openModal('modal-pagamento');
 }
+function festejarRecebido(cents){
+  const el = document.createElement('div');
+  el.className = 'recebido-ok';
+  el.innerHTML = '<div><span>✓</span>Recebido<b>'+formatMoney(cents)+'</b></div>';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 1500);
+}
 function confirmarPagamento(){
   const vendaId = document.getElementById('pagamento-venda-id').value;
   const valorCents = parseInt(document.getElementById('pagamento-valor').dataset.cents||'0',10);
@@ -7835,12 +7890,15 @@ function confirmarPagamento(){
   pagParcelaId = null;
   salvar();
   closeModal('modal-pagamento');
-  toast('Pagamento registrado');
+  festejarRecebido(valorCents);
   if(vendaDetalheId===vendaId) abrirDetalheVenda(vendaId);
   if(pedidoEditId===vendaId) renderPagamentosPedido();
   renderTelaAtual();
 }
 
+function vazioComBotao(texto, rotulo, acao){
+  return '<div class="empty">'+texto+'<button type="button" class="btn btn-primary vazio-btn" onclick="'+acao+'">'+rotulo+'</button></div>';
+}
 function loteCardHtml(l){
   const restante = estoqueRestanteLote(l);
   return `<div class="lote-card" onclick="abrirDetalheLote('${l.id}')">
@@ -7855,7 +7913,7 @@ function renderLotes(){
   const blocos=[];
   if(abertos.length) blocos.push('<div class="slabel">Abertos</div>'+abertos.map(l=>cardLote(l,true)).join(''));
   if(fechados.length) blocos.push('<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+fechados.length+')</summary>'+fechados.map(l=>cardLote(l,true)).join('')+'</details>');
-  document.getElementById('lista-lotes').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum lote cadastrado</div>';
+  document.getElementById('lista-lotes').innerHTML = blocos.length ? blocos.join('') : vazioComBotao('Nenhum lote cadastrado.', 'Cadastrar lote', 'abrirNovoLote()');
 }
 // O nome do lote é o mês da devolução (ex.: "Lote fevereiro de 2027")
 let nomeLoteSugerido = '';
@@ -8176,15 +8234,28 @@ function telefoneWhats(c){
 function consorcioVencidoCliente(clienteId){
   return S.consorcios.reduce((t,c)=>t+c.participantes.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+mesesEmAtraso(c,p.id).length*c.mensalidadeCents,0),0);
 }
+// mensagem de cobrança: o que está em aberto, o total e o Pix copia e cola
+function textoCobranca(id){
+  const c = cliente(id), primeiro = String(c.nome||'').trim().split(/\s+/)[0];
+  const dia = d => d ? ' de '+String(d).slice(8,10)+'/'+String(d).slice(5,7) : '';
+  const linhas = []; let total = 0;
+  const por = (rotulo, v)=>{ if(v>0){ linhas.push('• '+rotulo+': '+formatMoney(v)); total += v; } };
+  S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).sort((x,y)=>String(x.data).localeCompare(String(y.data)))
+    .forEach(v=>por('Lingerie'+dia(v.data)+(v.quantidadePecas?' ('+pl(v.quantidadePecas,'peça','peças')+')':''), saldoVenda(v)));
+  S.pedidos.filter(p=>p.clienteId===id).sort((x,y)=>String(x.data).localeCompare(String(y.data)))
+    .forEach(p=>por((marca(p.marcaId)||{}).nome ? marca(p.marcaId).nome+dia(p.data) : 'Pedido'+dia(p.data), saldoPedido(p)));
+  S.consorcios.forEach(cons=>cons.participantes.filter(p=>p.clienteId===id).forEach(p=>
+    por(cons.nome+' (mensalidade em atraso)', mesesEmAtraso(cons,p.id).length*cons.mensalidadeCents)));
+  if(!total) return 'Oi, '+primeiro+'!';
+  let t = 'Oi, '+primeiro+'! Passando para lembrar do pagamento:\n\n'+linhas.join('\n')+'\n\n*Total: '+formatMoney(total)+'*';
+  const cfg = S.pix || {};
+  if(cfg.chave && cfg.nome) t += '\n\nPix copia e cola:\n'+pixPayload(cfg, total);
+  return t+'\n\nPode me avisar quando fizer? Obrigada!';
+}
 function chamarWhatsCliente(id){
   const c = cliente(id); if(!c) return;
   const tel = telefoneWhats(c); if(!tel) return;
-  const saldo = saldoClienteTotal(id) + consorcioVencidoCliente(id);
-  const primeiro = String(c.nome||'').trim().split(/\s+/)[0];
-  const texto = saldo>0
-    ? 'Oi, '+primeiro+'! Passando para lembrar do pagamento de '+formatMoney(saldo)+'. Pode me avisar quando fizer? Obrigada!'
-    : 'Oi, '+primeiro+'!';
-  window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(texto), '_blank');
+  window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(textoCobranca(id)), '_blank');
 }
 function clienteCardHtml(c){
   const saldo = saldoGeralCliente(c.id);
@@ -8278,7 +8349,7 @@ function renderListaVendas(){
   const encerrados = filtrados.filter(i=>i.enc && !i.falta).sort(ordem);
   const alvo = document.getElementById('vendas-lista');
   if(!emAndamento.length && !encerrados.length){
-    alvo.innerHTML = '<div class="empty">'+(itens.length ? (q.trim() ? 'Nenhuma venda de “'+escapeHtml(q.trim())+'”.' : ({atrasadas:'Nenhuma venda atrasada.', areceber:'Nenhuma venda a receber.', pagas:'Nenhuma venda paga.'})[vendasFiltro] || 'Nenhuma venda neste filtro.') : 'Nenhuma venda lançada ainda. Toque em Nova venda.')+'</div>';
+    alvo.innerHTML = !itens.length ? vazioComBotao('Nenhuma venda lançada ainda.', 'Lançar venda', 'abrirNovaVenda()') : '<div class="empty">'+(itens.length ? (q.trim() ? 'Nenhuma venda de “'+escapeHtml(q.trim())+'”.' : ({atrasadas:'Nenhuma venda atrasada.', areceber:'Nenhuma venda a receber.', pagas:'Nenhuma venda paga.'})[vendasFiltro] || 'Nenhuma venda neste filtro.') : 'Nenhuma venda lançada ainda. Toque em Nova venda.')+'</div>';
     return;
   }
   const porDia = arr => {
@@ -8350,7 +8421,7 @@ function renderClientes(){
   // atrasadas no topo, depois em ordem alfabética
   const lista = S.clientes.filter(ok).sort((x,y)=>(atrasadoCliente(y.id)>0)-(atrasadoCliente(x.id)>0) || x.nome.localeCompare(y.nome,'pt-BR'));
   if(lista.length) mostrarQtdFiltro('aviso-clientes', pl(lista.length,'cliente','clientes'));
-  document.getElementById('lista-clientes').innerHTML = lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">'+(S.clientes.length?(q.trim()?'Nenhuma cliente com “'+escapeHtml(q.trim())+'”.':({atrasadas:'Nenhuma cliente atrasada.', devem:'Nenhuma cliente a receber.', emdia:'Nenhuma cliente em dia.'})[filtroClientes] || 'Nenhuma cliente neste filtro.'):'Nenhuma cliente cadastrada')+'</div>';
+  document.getElementById('lista-clientes').innerHTML = !S.clientes.length ? vazioComBotao('Nenhuma cliente cadastrada.', 'Cadastrar cliente', 'abrirNovoCliente()') : lista.length ? lista.map(clienteCardHtml).join('') : '<div class="empty">'+(S.clientes.length?(q.trim()?'Nenhuma cliente com “'+escapeHtml(q.trim())+'”.':({atrasadas:'Nenhuma cliente atrasada.', devem:'Nenhuma cliente a receber.', emdia:'Nenhuma cliente em dia.'})[filtroClientes] || 'Nenhuma cliente neste filtro.'):'Nenhuma cliente cadastrada')+'</div>';
 }
 // Campo de busca de cliente: transforma um <select data-busca> em caixa de
 // digitação com lista filtrada e a sugestão "Adicionar <nome digitado>".
