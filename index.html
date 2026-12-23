@@ -521,7 +521,7 @@ body .par .btn.btn{margin:0!important}
     <div id="rs-lingerie"></div>
     <div id="rs-marcas"></div>
 
-    <div class="slabel" id="rs-cons-titulo" style="margin-top:22px">Consórcios · em andamento</div>
+    <div class="slabel" id="rs-cons-titulo" style="margin-top:22px">Consórcios</div>
     <div id="rs-consorcios"></div>
 
     <details class="mt16" id="rs-enc-det"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados <span id="rs-enc-n"></span></summary><div id="rs-encerrados"></div></details>
@@ -5172,8 +5172,8 @@ function renderNumerosConsorcio(c){
   const cx = caixaConsorcio(c);
   const aReceber = c.participantes.reduce((s,p)=>s+devidoParticipante(c,p),0);
   document.getElementById('cs-numeros').innerHTML =
-      rsLnH('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)
-    + rsLnH('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')
+      rsLnH('Mês', String(mesAtualConsorcio(c)))
+    + rsLnH('Prêmios a entregar', String(cx.sorteados-cx.entregues))
     + '<div class="rs-sep"></div>'
     + rsLnH('Recebido', formatMoney(cx.arrecadado), 'var(--ok)')
     + rsLnH('A receber', formatMoney(aReceber), aReceber>0?'var(--warn)':'')
@@ -6251,11 +6251,19 @@ function dadosCompra(c){
     mostrarLucro: c.valorTotalCents>0
   };
 }
+// mesmos dados e mesmas palavras em todo cartão de consórcio
+function linhasCartaoConsorcio(c, cx){
+  const aReceber = c.participantes.reduce((s,p)=>s+devidoParticipante(c,p),0);
+  return linhaCard('Mês', String(mesAtualConsorcio(c)))
+    + linhaCard('A receber', formatMoney(aReceber), aReceber>0?'var(--warn)':'')
+    + linhaCard('Prêmios a entregar', String(cx.sorteados-cx.entregues))
+    + linhaCard('Lucro previsto', formatMoney(cx.resultadoPrevisto), cx.resultadoPrevisto<0?'var(--danger)':'var(--ok)');
+}
 function cardConsorcio(c){
     const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
     return `<div class="ciclo" style="--faixa:${atr?'var(--danger)':(c.encerrado?'var(--border2)':'var(--ok)')}" onclick="abrirDetalheConsorcio('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}
+      ${linhasCartaoConsorcio(c, cx)}
       ${acoesCard('consorcio', c.id, {enc:!!c.encerrado})}
     </div>`;
 }
@@ -6377,7 +6385,7 @@ function cardConsorcioResumo(c){
   const cx = caixaConsorcio(c), atr = totalAtrasosConsorcio(c);
   return `<div class="ciclo" style="--faixa:${atr?'var(--danger)':(c.encerrado?'var(--border2)':'var(--ok)')}" onclick="abrirResumoConsorcio('${c.id}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(c.nome)}</span>${c.encerrado?'<span class="badge badge-pago">Encerrado</span>':atr?`<span class="badge badge-pendente">${atr} em atraso</span>`:'<span class="badge badge-pago">Em dia</span>'}</div>
-      ${linhaCard('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses)}${linhaCard('Prêmios entregues', cx.entregues+' de '+cx.sorteados+' sorteados')}${linhaCard('Lucro até agora', formatMoney(cx.resultado), cx.resultado<0?'var(--danger)':'var(--ok)')}
+      ${linhasCartaoConsorcio(c, cx)}
     </div>`;
 }
 function abrirResumoConsorcio(id){
@@ -6397,7 +6405,7 @@ function abrirResumoConsorcio(id){
       rsInfoH('Início', formatDate(c.inicio)) + rsInfoH('Duração', c.duracaoMeses+' meses') + rsInfoH('Mensalidade', formatMoney(c.mensalidadeCents))
       + rsInfoH('Participantes', ativos+(ativos!==c.participantes.length?' (de '+c.participantes.length+')':'')) + rsInfoH('Sorteios por mês', String(c.sorteiosPorMes)) + rsInfoH('Prêmio', formatMoney(c.premioCents)) + (c.margemPercentual>0 ? rsInfoH('Custo estimado do prêmio', formatMoney(custoPremioCents(c))) : ''))
     + rsBoxH('Números do consórcio',
-      rsLnH('Mês', mesAtualConsorcio(c)+' de '+c.duracaoMeses) + rsLnH('Prêmios sorteados', cx.sorteados+' de '+cx.premiosTotais) + rsLnH('Prêmios entregues', cx.entregues+' de '+cx.sorteados)
+      rsLnH('Mês', String(mesAtualConsorcio(c))) + rsLnH('Prêmios sorteados', String(cx.sorteados)) + rsLnH('Prêmios entregues', String(cx.entregues))
       + rsLnH('Em atraso', atrasados.length ? pl(atrasados.length,'pessoa','pessoas') : 'ninguém', atrasados.length?'var(--danger)':'')
       + '<div class="rs-sep"></div>'
       + rsLnH('Arrecadado', formatMoney(cx.arrecadado)) + rsLnH('Custo dos prêmios', formatMoney(cx.custoSorteados), 'var(--wine,#8e2a54)')
@@ -6489,7 +6497,7 @@ function renderResumo(){
   // Consórcios
   const ativos = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
   const cardCons = cardConsorcioResumo;
-  document.getElementById('rs-cons-titulo').textContent = nomeConsorcio()+' · em andamento';
+  document.getElementById('rs-cons-titulo').textContent = nomeConsorcio();
   document.getElementById('rs-cons-titulo').style.display = document.getElementById('rs-consorcios').style.display = S.produtosFixos.consorcio.oculto ? 'none' : '';
   document.getElementById('rs-consorcios').innerHTML = ativos.length ? ativos.map(cardCons).join('') : '<div class="empty-sm">Nenhum consórcio em andamento.</div>';
 
