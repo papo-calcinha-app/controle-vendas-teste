@@ -46,6 +46,7 @@ input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px
 .peca .pn{font-size:13px;color:var(--text2);margin-bottom:4px}
 .peca input{padding:9px 10px}
 .peca .rx{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--text2);font-size:16px;padding:4px;font-family:inherit}
+.peca input.pnome{width:100%;border:0;border-bottom:1px dashed #d9b8c4;border-radius:0;background:transparent;box-shadow:none;padding:2px 0;margin:0 0 6px;min-height:0;height:auto;font-family:system-ui,sans-serif;font-style:normal;font-weight:400;font-size:13px;color:var(--text2)}
 .dica{font-size:12px;margin-top:4px;min-height:15px;color:var(--text2)}
 .dica.lido{color:#9a6b00;font-weight:600}
 .dica.nao{color:var(--danger)}
@@ -2559,14 +2560,16 @@ var qrcode = function() {
     var n = feitas.length, t = feitas.reduce(function(s,p){ return s + (p.cents||0); }, 0);
     $('tot-n').textContent = n + (n===1 ? ' peça' : ' peças');
     $('tot-v').textContent = moeda(t);
-    feitas.forEach(function(p,i){ p.titulo.textContent = 'Peça ' + (i+1) + (p.produto ? ' · ' + p.produto : ''); });
+    feitas.forEach(function(p,i){ p.titulo.textContent = 'Peça ' + (i+1); if(!p.nomeEditado) p.nomeInp.value = p.produto||''; });
   }
   function novaLinha(p){
     var d = document.createElement('div'); d.className = 'peca';
-    d.innerHTML = '<div class="pf"><img alt=""></div><div class="pc"><div class="pn"></div><input inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da peça"><div class="dica"></div></div><button class="rx" type="button" aria-label="Remover peça">✕</button>';
+    d.innerHTML = '<div class="pf"><img alt=""></div><div class="pc"><div class="pn"></div><input class="pnome" placeholder="Nome do produto (opcional)" aria-label="Nome do produto" maxlength="60"><input inputmode="numeric" placeholder="R$ 0,00" aria-label="Valor da peça"><div class="dica"></div></div><button class="rx" type="button" aria-label="Remover peça">✕</button>';
     d.querySelector('img').src = p.url;
     d.querySelector('.pf').addEventListener('click', function(){ $('zoom').querySelector('img').src = p.url; $('zoom').hidden = false; });
-    p.el = d; p.titulo = d.querySelector('.pn'); p.inp = d.querySelector('input'); p.dica = d.querySelector('.dica');
+    p.el = d; p.titulo = d.querySelector('.pn'); p.inp = d.querySelector('input[inputmode]'); p.nomeInp = d.querySelector('.pnome'); p.dica = d.querySelector('.dica');
+    p.nomeInp.value = p.produto||'';
+    p.nomeInp.addEventListener('input', function(){ p.produto = p.nomeInp.value.trim(); p.nomeEditado = true; });
     p.inp.addEventListener('input', function(){
       var n = parseInt(p.inp.value.replace(/\D/g,'')||'0',10);
       p.cents = n; p.inp.value = n ? moeda(n) : '';
@@ -2577,7 +2580,9 @@ var qrcode = function() {
       URL.revokeObjectURL(p.url); p.removida = true;
       pecas.splice(pecas.indexOf(p),1); d.remove(); somar();
     });
-    $('lista').appendChild(d);
+    // cada foto fica pronta no seu tempo: entra na posição em que foi escolhida, não na que terminou
+    var depois = pecas.slice(pecas.indexOf(p)+1).filter(function(o){ return o.el; })[0];
+    $('lista').insertBefore(d, depois ? depois.el : null);
   }
   function precos(t){
   var r=[], re=/R\s*\$\s*(?:(\d{1,3}(?:\.\d{3})*|\d+)[,.](\d{2})|(\d{2,3})(00|90))(?!\d)/g; var m;
@@ -2688,7 +2693,7 @@ var qrcode = function() {
         return fonte.then(function(b){ lida = b; return w.recognize(b, {}, {text:true, blocks:true}); }).then(function(r){
           var a = precos(r.data.text); dbg(p, (t||'orig') + ':' + a.length);
           if(a.length!==1) return tentar();
-          return nomeDaEtiqueta(lida, r.data).then(function(n){ p.produto = n; return a[0]; });
+          return nomeDaEtiqueta(lida, r.data).then(function(n){ if(!p.nomeEditado) p.produto = n; return a[0]; });
         });
       }
       return tentar();
