@@ -2641,7 +2641,11 @@ var qrcode = function() {
       if(/^\d{1,2}$/.test(w) || PALAVRAS.indexOf(w)>=0) return true;
       return cands.filter(function(o){ return o.split(' ').some(function(x){ return x===w || (w.length>3 && x.length===w.length && x.split('').filter(function(l,i){ return l!==w[i]; }).length===1); }); }).length > 1;
     });
-    return certas.join(' ').replace(/ TM$/,'').split(' ').map(function(w){ return /[AEIOUÁÂÃÉÊÍÓÔÕÚ]/.test(w) ? w.charAt(0)+w.slice(1).toLowerCase() : w; }).join(' ').slice(0,60);
+    return certas.join(' ').replace(/ TM$/,'').replace(/\bBABY\b(?! DOLL)/,'BABY DOLL').replace(/( \d{1,2})+$/,'').split(' ').map(function(w){ return /[AEIOUÁÂÃÉÊÍÓÔÕÚ]/.test(w) ? w.charAt(0)+w.slice(1).toLowerCase() : w; }).join(' ').slice(0,60);
+  }
+  function tipoNoTexto(texto){
+    var t = ['SUTIÃ','CALCINHA','CUECA','BABY DOLL','CAMISOLA','PIJAMA','CONJUNTO','TANGA','BOXER'].filter(function(p){ return String(texto||'').indexOf(p)>=0; })[0];
+    return t ? t.split(' ').map(function(w){ return w.charAt(0)+w.slice(1).toLowerCase(); }).join(' ') : '';
   }
   function nomeDaEtiqueta(fonte, dados){
     var linhas = [];
@@ -2668,7 +2672,7 @@ var qrcode = function() {
         }
         return proximo();
       });
-    }).then(function(n){ if(typeof fonte!=='string') URL.revokeObjectURL(url); return n; }, function(){ return ''; });
+    }).then(function(n){ if(typeof fonte!=='string') URL.revokeObjectURL(url); return n || tipoNoTexto(dados.text); }, function(){ return tipoNoTexto(dados.text); });
   }
   function carregarLeitor(){
     if(ocr) return ocr;

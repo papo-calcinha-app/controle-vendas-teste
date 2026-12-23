@@ -375,6 +375,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .cx-th{margin:0;position:relative}
 .cx-th .cx-n{position:absolute;top:4px;left:4px;min-width:18px;height:18px;border-radius:9px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
 .cx-th figcaption{text-align:center;font-weight:700;font-size:13px;margin-top:4px}
+.cx-nm{text-align:center;font-size:11px;color:var(--text2);line-height:1.25}
 .cx-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .cx-total{text-align:right;flex:none}
 .cx-total b{display:block;font-size:19px;line-height:1.15}
@@ -3795,7 +3796,11 @@ function lcPrecos(t){
       if(/^\d{1,2}$/.test(w) || PALAVRAS.indexOf(w)>=0) return true;
       return cands.filter(function(o){ return o.split(' ').some(function(x){ return x===w || (w.length>3 && x.length===w.length && x.split('').filter(function(l,i){ return l!==w[i]; }).length===1); }); }).length > 1;
     });
-    return certas.join(' ').replace(/ TM$/,'').split(' ').map(function(w){ return /[AEIOUÁÂÃÉÊÍÓÔÕÚ]/.test(w) ? w.charAt(0)+w.slice(1).toLowerCase() : w; }).join(' ').slice(0,60);
+    return certas.join(' ').replace(/ TM$/,'').replace(/\bBABY\b(?! DOLL)/,'BABY DOLL').replace(/( \d{1,2})+$/,'').split(' ').map(function(w){ return /[AEIOUÁÂÃÉÊÍÓÔÕÚ]/.test(w) ? w.charAt(0)+w.slice(1).toLowerCase() : w; }).join(' ').slice(0,60);
+  }
+  function tipoNoTexto(texto){
+    var t = ['SUTIÃ','CALCINHA','CUECA','BABY DOLL','CAMISOLA','PIJAMA','CONJUNTO','TANGA','BOXER'].filter(function(p){ return String(texto||'').indexOf(p)>=0; })[0];
+    return t ? t.split(' ').map(function(w){ return w.charAt(0)+w.slice(1).toLowerCase(); }).join(' ') : '';
   }
   function nomeDaEtiqueta(fonte, dados){
     var linhas = [];
@@ -3822,7 +3827,7 @@ function lcPrecos(t){
         }
         return proximo();
       });
-    }).then(function(n){ if(typeof fonte!=='string') URL.revokeObjectURL(url); return n; }, function(){ return ''; });
+    }).then(function(n){ if(typeof fonte!=='string') URL.revokeObjectURL(url); return n || tipoNoTexto(dados.text); }, function(){ return tipoNoTexto(dados.text); });
   }
 function campoNomePeca(lista,i,f){
   return '<input type="text" class="nome-peca" placeholder="Peça '+(i+1)+'" aria-label="Produto da peça '+(i+1)+'" value="'+escapeHtml(f.produto||'')+'" oninput="nomearPeca(\''+lista+'\','+i+',this.value)">';
@@ -3839,6 +3844,20 @@ function linhaProdutos(fotos){
   return t ? '<div class="vc-prod">'+escapeHtml(t)+'</div>' : '';
 }
 // pedido aceito pelo link: lê os nomes depois, sem segurar o lançamento
+// Nomes das peças de um pedido recebido: lidos aqui (o recebedor só guarda fotos e valores)
+let caixaNomes = {};
+function lerNomesCaixa(id, dados){
+  if(caixaNomes[id]) return;
+  const nomes = caixaNomes[id] = [];
+  lcFila = lcFila.then(async()=>{
+    for(let i=0;i<dados.length;i++){
+      const f = { data:dados[i] };
+      try{ await lcLerPreco(f.data, f); }catch(e){}
+      nomes[i] = f.produto || '';
+      if(nomes[i] && !caixaEditando && document.getElementById('modal-caixa').classList.contains('open')) renderCaixaModal();
+    }
+  });
+}
 function lerNomesDepois(fotos){
   lcFila = lcFila.then(async()=>{
     let achou = false;
@@ -3859,12 +3878,16 @@ function lcReduzir(dataUrl,max){
 // tenta em 3 tamanhos até achar um preço só
 async function lcLerPreco(dataUrl, f){
   const w=await lcCarregarLeitor();
+  let texto='';
   for(const t of [0,1300,1000]){
     const fonte=t?await lcReduzir(dataUrl,t):dataUrl;
     const r=await w.recognize(fonte, {}, {text:true, blocks:true});
     const a=lcPrecos(r.data.text);
+    texto+=r.data.text;
     if(a.length===1){ if(f && !f.produtoEditado){ const n=await nomeDaEtiqueta(fonte, r.data); if(n && !f.produtoEditado) f.produto=n; } return a[0]; }
   }
+  // preço não lido: ainda dá para dizer o tipo da peça
+  if(f && !f.produto && !f.produtoEditado) f.produto=tipoNoTexto(texto);
   return 0;
 }
 function lcAgendarLeitura(f){
@@ -7037,7 +7060,7 @@ function renderCaixaModal(){
     const rep = lista.some(o=>o.id!==p.id && chaveTelefone(o.telefone)===chaveTelefone(p.telefone) && o.valorCents===p.valorCents && o.pecas===p.pecas && Math.abs(o.criadoEm-p.criadoEm)<3600000);
     const fs_ = caixaFotos[p.id];
     const blocoFotos = fs_ && fs_.length
-      ? '<div class="cx-thumbs">'+fs_.map((d,i)=>'<figure class="cx-th"><img src="'+d+'" alt="Etiqueta '+(i+1)+'" onclick="zoomFotoCaixa(\''+p.id+'\','+i+')"><span class="cx-n">'+(i+1)+'</span>'+(p.itens&&p.itens[i]?'<figcaption>'+formatMoney(p.itens[i])+'</figcaption>':'')+'</figure>').join('')+'</div>'
+      ? '<div class="cx-thumbs">'+fs_.map((d,i)=>'<figure class="cx-th"><img src="'+d+'" alt="Etiqueta '+(i+1)+'" onclick="zoomFotoCaixa(\''+p.id+'\','+i+')"><span class="cx-n">'+(i+1)+'</span>'+(p.itens&&p.itens[i]?'<figcaption>'+formatMoney(p.itens[i])+'</figcaption>':'')+((caixaNomes[p.id]||[])[i]?'<div class="cx-nm">'+escapeHtml(caixaNomes[p.id][i])+'</div>':'')+'</figure>').join('')+'</div>'
       : (caixaFalhou[p.id]
           ? '<div class="cx-acoes"><button class="btn btn-ghost" id="cx-vf-'+p.id+'" onclick="verFotosRecebido(\''+p.id+'\')">Carregar as '+pl(p.fotos.length,'foto','fotos')+'</button></div>'
           : '<div class="cx-info">Carregando as '+pl(p.fotos.length,'foto','fotos')+'…</div>');
@@ -7092,6 +7115,7 @@ async function caixaBuscarFotos(p){
   if(p.fotosArq) out = (await caixaChamar({acao:'fotos', id:p.fotosArq})).fotos;
   else { out = []; for(let i=0;i<p.fotos.length;i++) out.push((await caixaChamar({acao:'foto', id:p.fotos[i]})).data); }
   caixaFotos[p.id] = out;
+  lerNomesCaixa(p.id, out);
   return out;
 }
 // Depois de listar, já carrega as fotos de cada pedido em segundo plano (a caixa abre com tudo pronto).
@@ -7155,7 +7179,7 @@ async function aceitarRecebido(id){
   const fotos = [];
   try{
     const dados = await caixaBuscarFotos(p);
-    dados.forEach((data,i)=>fotos.push({ name:'etiqueta-'+(i+1)+'.jpg', type:'image/jpeg', data, driveId:null, driveLink:null, valorCents:(p.itens&&p.itens[i])||null }));
+    dados.forEach((data,i)=>fotos.push({ name:'etiqueta-'+(i+1)+'.jpg', type:'image/jpeg', data, driveId:null, driveLink:null, valorCents:(p.itens&&p.itens[i])||null, produto:(caixaNomes[id]||[])[i]||'' }));
   }catch(e){ caixaBusy = false; toast('Não consegui buscar as fotos. Tente de novo.'); return; }
   caixaBusy = false;
   // cliente: acha pelo telefone; se não existe, cadastra
