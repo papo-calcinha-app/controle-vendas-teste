@@ -5897,18 +5897,19 @@ let sorteioTicks = [];
 let gravacao = null, videoSorteio = null, videoVez = 0;
 function tipoVideo(){
   if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return '';
-  return ['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']
+  return ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E028,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']
     .find(t=>MediaRecorder.isTypeSupported(t)) || '';
 }
 function iniciarGravacao(){
   descartarVideo();
   const tipo = tipoVideo(); if(!tipo) return;
   try{
-    const cv = document.createElement('canvas'); cv.width = 720; cv.height = 1280;
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;   // Full HD
     cv.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
     document.body.appendChild(cv);
     const c = consorcio(consorcioAtualId);
-    const g = { cv, ctx:cv.getContext('2d'), tipo, pedacos:[], c, eleg:elegiveisSorteio(c),
+    const ctx = cv.getContext('2d'); ctx.scale(1.5, 1.5);
+    const g = { cv, ctx, tipo, pedacos:[], c, eleg:elegiveisSorteio(c),
       titulo:'Sorteio · '+c.nome, sub:'Mês '+mesVisto+' · '+new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}), salvar:false };
     desenharQuadro(g);
     const fluxo = cv.captureStream(30);
@@ -5917,7 +5918,7 @@ function iniciarGravacao(){
       mesaSom.connect(g.som);
       g.som.stream.getAudioTracks().forEach(t=>fluxo.addTrack(t));
     }
-    g.rec = new MediaRecorder(fluxo, { mimeType:tipo, videoBitsPerSecond:2500000 });
+    g.rec = new MediaRecorder(fluxo, { mimeType:tipo, videoBitsPerSecond:7000000, audioBitsPerSecond:160000 });
     g.rec.ondataavailable = e=>{ if(e.data && e.data.size) g.pedacos.push(e.data); };
     g.rec.onstop = ()=>concluirVideo(g);
     g.rec.start(1000);
