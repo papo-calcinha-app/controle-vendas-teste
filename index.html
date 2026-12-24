@@ -4648,15 +4648,13 @@ function saldoClienteTotal(clienteId){
     + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
 }
 // Consórcio conta como uma compra: total = mensalidade × meses; pago = mensalidades pagas; falta = o resto.
-// devido = o que já entra em "A receber": mensalidades vencidas até hoje, ou tudo o que falta se ela já recebeu o prêmio.
+// devido = o que entra em "A receber": tudo o que falta, vencido ou não (igual às compras parceladas). O prêmio não muda nada.
 // Quem desistiu só conta o que já pagou (não deve mais nada).
-// O que já entra em "A receber" de uma participante: mensalidades vencidas até hoje, ou tudo o que falta se ela já recebeu o prêmio.
+// O que entra em "A receber" de uma participante: todas as mensalidades ainda não pagas.
 function devidoParticipante(cons, p){
   if(p.desistiu) return 0;
-  const r = resumoParticipante(cons, p.id);
-  if(r.sorteio && r.sorteio.entregue) return Math.max(0, cons.mensalidadeCents*cons.duracaoMeses - r.total);
   let v = 0;
-  for(let m=1;m<=cons.duracaoMeses;m++) if(!pgtoConsorcio(cons, p.id, m) && vencimentoMes(cons, m) <= hojeISO()) v += cons.mensalidadeCents;
+  for(let m=1;m<=cons.duracaoMeses;m++) if(!pgtoConsorcio(cons, p.id, m)) v += cons.mensalidadeCents;
   return v;
 }
 function consorcioDaCliente(clienteId){
@@ -4678,7 +4676,7 @@ function consorcioDaCliente(clienteId){
   });
   return r;
 }
-// A receber da cliente: compras não pagas + a parte do consórcio que já vale (ver consorcioDaCliente).
+// A receber da cliente: compras não pagas + mensalidades de consórcio não pagas.
 function saldoGeralCliente(clienteId){ return saldoClienteTotal(clienteId) + consorcioDaCliente(clienteId).devido; }
 // Passou da data: mensalidades de consórcio e parcelas de compras.
 function atrasadoCliente(clienteId){
