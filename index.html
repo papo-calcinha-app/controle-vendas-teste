@@ -7289,20 +7289,31 @@ function mudarBalanco(campo, valor){
   else balAte = valor;
   renderBalanco();
 }
+// mesmo menu da escolha de produto na venda
+function menuBalanco(campo, rotulo, opcoes, atual){
+  const escolhida = opcoes.find(o=>o[0]===atual) || opcoes[0];
+  return '<div class="ev-sel prod-wrap"><button type="button" class="prod-sel" style="height:100%" aria-label="'+rotulo+'" aria-haspopup="listbox" aria-expanded="false" onclick="toggleMenuBalanco(event)"><span><b>'+escapeHtml(escolhida[1])+'</b></span><svg class="icon ev-sel-seta" style="width:14px;height:14px;flex-shrink:0"><use href="#i-chevron"/></svg></button>'
+    + '<div class="ev-sel-menu" role="listbox" hidden>'+opcoes.map(o=>'<button type="button" class="ev-sel-item'+(o[0]===atual?' sel':'')+'" role="option" aria-selected="'+(o[0]===atual)+'" onclick="mudarBalanco(\''+campo+'\',\''+o[0]+'\')"><span>'+escapeHtml(o[1])+'</span>'+(o[0]===atual?'<span class="ev-sel-ok">✓</span>':'')+'</button>').join('')+'</div></div>';
+}
+function toggleMenuBalanco(e){
+  e.stopPropagation();
+  const btn = e.currentTarget, menu = btn.parentElement.querySelector('.ev-sel-menu'), abrir = menu.hidden;
+  fecharSeletorLote();
+  menu.hidden = !abrir; btn.setAttribute('aria-expanded', String(abrir));
+}
 function renderBalanco(){
   const lista = calcularBalanco(balPeriodo);
   const sel = lista.filter(i=>balProduto==='todos' || i.k===balProduto);
   const soma = k => sel.reduce((t,i)=>t+i[k],0);
   const clientes = new Set(); sel.forEach(i=>i.clientes.forEach(c=>clientes.add(c)));
-  const opcao = (v,t,atual) => '<option value="'+v+'"'+(v===atual?' selected':'')+'>'+escapeHtml(t)+'</option>';
   const produtos = calcularBalanco('tudo');
   const lucro = soma('lucro'), semValor = soma('semValor'), n = soma('pedidosSemValor');
   const tr = (t,v,cor)=>'<div><small>'+t+'</small><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
   const data = (campo,v,t)=>'<input type="date" class="field-input" style="min-width:0" aria-label="'+t+'" value="'+v+'" onchange="mudarBalanco(\''+campo+'\',this.value)">';
   document.getElementById('rl-corpo').innerHTML =
     '<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:8px">'
-      + '<select class="field-select" aria-label="Produto" onchange="mudarBalanco(\'produto\',this.value)">'+opcao('todos','Todos os produtos',balProduto)+produtos.map(i=>opcao(i.k,i.nome,balProduto)).join('')+'</select>'
-      + '<select class="field-select" aria-label="Período" onchange="mudarBalanco(\'periodo\',this.value)">'+[['mes','Este mês'],['ano','Este ano'],['tudo','Tudo'],['datas','Escolher datas']].map(o=>opcao(o[0],o[1],balPeriodo)).join('')+'</select></div>'
+      + menuBalanco('produto', 'Produto', [['todos','Todos os produtos']].concat(produtos.map(i=>[i.k,i.nome])), balProduto)
+      + menuBalanco('periodo', 'Período', [['mes','Este mês'],['ano','Este ano'],['tudo','Tudo'],['datas','Escolher datas']], balPeriodo) + '</div>'
     + (balPeriodo==='datas' ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'+data('de',balDe,'De')+data('ate',balAte,'Até')+'</div>' : '')
     + '<div class="rs-box">'
       + rsLnH('Vendido', formatMoney(soma('vendido')))
