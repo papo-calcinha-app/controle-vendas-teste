@@ -489,6 +489,21 @@ body .par .btn.btn{margin:0!important}
 #cp-lista-contas .pagamento-item{gap:10px}
 #cp-lista-contas .pagamento-item span:first-child{flex:1}
 #pd-qtd::placeholder{font-size:16px;font-weight:600}
+/* Listas e datas abrem no padrao do app: o toque nao chega no campo do aparelho (ver abrirEscolha) */
+select.field-select:not([data-busca]),select.field-input,input[type="date"]{pointer-events:none}
+.escolha-fundo{position:fixed;inset:0;z-index:2000}
+.escolha-fundo .ev-sel-menu{position:fixed;top:0;left:0;min-width:0;max-width:none;max-height:60dvh}
+.cal{padding:8px;width:296px}
+.cal-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.cal-topo b{font-size:14.5px;text-transform:capitalize}
+.cal button{border:none;background:none;font:inherit;color:var(--text);cursor:pointer;border-radius:8px;min-height:38px}
+.cal-topo button{width:40px;font-size:20px}
+.cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal-grade small{font-size:11.5px;color:var(--text2);padding:4px 0}
+.cal button.hoje{box-shadow:inset 0 0 0 1px var(--accent)}
+.cal button.sel{background:var(--accent);color:#fff;font-weight:600}
+.cal-pe{display:flex;justify-content:space-between;margin-top:6px}
+.cal-pe button{padding:0 12px;font-size:13.5px;font-weight:600;color:var(--primary)}
 .ev-sel.prod-wrap{display:block}
 .prod-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-size:15px;color:var(--text);background:var(--bg2);border:1px solid var(--accent);border-radius:14px;padding:10px 14px;cursor:pointer}
 .prod-sel b{display:block;font-weight:600}
@@ -7313,7 +7328,7 @@ function renderBalanco(){
   document.getElementById('rl-corpo').innerHTML =
     '<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:8px">'
       + menuBalanco('produto', 'Produto', [['todos','Todos os produtos']].concat(produtos.map(i=>[i.k,i.nome])), balProduto)
-      + menuBalanco('periodo', 'Período', [['mes','Este mês'],['ano','Este ano'],['tudo','Tudo'],['datas','Escolher datas']], balPeriodo) + '</div>'
+      + menuBalanco('periodo', 'Período', [['mes','Este mês'],['ano','Este ano'],['tudo','Tudo'],['datas','Por datas']], balPeriodo) + '</div>'
     + (balPeriodo==='datas' ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'+data('de',balDe,'De')+data('ate',balAte,'Até')+'</div>' : '')
     + '<div class="rs-box">'
       + rsLnH('Vendido', formatMoney(soma('vendido')))
@@ -7482,6 +7497,76 @@ function fecharSeletorLote(){
   document.querySelectorAll('.event-chip[aria-expanded], .prod-sel[aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'));
 }
 document.addEventListener('click', fecharSeletorLote);
+
+// ---- Lista e calendario do app no lugar dos do aparelho ----
+function fecharEscolha(){ const f=document.getElementById('escolha'); if(f) f.remove(); }
+function campoNoPonto(e){
+  if(!e.target.querySelectorAll || !(e.clientX||e.clientY)) return null;
+  return [...e.target.querySelectorAll('select.field-select:not([data-busca]), select.field-input, input[type="date"]')].find(c=>{
+    const r = c.getBoundingClientRect();
+    return r.width && !c.disabled && e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom;
+  }) || null;
+}
+function escolherNoCampo(campo, valor){
+  fecharEscolha();
+  if(campo.value===valor) return;
+  campo.value = valor;
+  campo.dispatchEvent(new Event('input',{bubbles:true}));
+  campo.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function abrirEscolha(campo){
+  fecharEscolha(); fecharSeletorLote();
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const fundo = document.createElement('div'); fundo.id = 'escolha'; fundo.className = 'escolha-fundo';
+  const menu = document.createElement('div'); menu.className = 'ev-sel-menu';
+  fundo.appendChild(menu);
+  fundo.addEventListener('click', e=>{ e.stopPropagation(); if(e.target===fundo) fecharEscolha(); });
+  document.body.appendChild(fundo);
+  const posicionar = ()=>{
+    const r = campo.getBoundingClientRect(), alt = menu.offsetHeight;
+    if(campo.tagName==='SELECT') menu.style.width = Math.max(r.width, 200)+'px';
+    const larg = menu.offsetWidth;
+    menu.style.left = Math.max(8, Math.min(r.left, innerWidth-larg-8))+'px';
+    menu.style.top = (r.bottom+6+alt <= innerHeight-8 ? r.bottom+6 : Math.max(8, r.top-6-alt))+'px';
+  };
+  if(campo.tagName==='SELECT'){
+    menu.setAttribute('role','listbox');
+    [...campo.options].filter(o=>!o.disabled).forEach(o=>{
+      const sel = o.value===campo.value;
+      const b = document.createElement('button'); b.type='button'; b.className='ev-sel-item'+(sel?' sel':''); b.setAttribute('role','option'); b.setAttribute('aria-selected', String(sel));
+      const t = document.createElement('span'); t.textContent = o.textContent.trim(); b.appendChild(t);
+      if(sel){ const ok = document.createElement('span'); ok.className='ev-sel-ok'; ok.textContent='✓'; b.appendChild(ok); }
+      b.onclick = ()=>escolherNoCampo(campo, o.value);
+      menu.appendChild(b);
+    });
+    posicionar();
+  } else montarCalendario(menu, campo, posicionar);
+}
+function montarCalendario(menu, campo, posicionar){
+  const hoje = hojeISO();
+  let [ano, mes] = (campo.value || hoje).split('-').map(Number);
+  const iso = (a,m,d)=>a+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  const desenhar = ()=>{
+    const nome = new Date(ano, mes-1, 1).toLocaleDateString('pt-BR',{month:'long'});
+    const primeiro = new Date(ano, mes-1, 1).getDay(), dias = new Date(ano, mes, 0).getDate();
+    let grade = ['D','S','T','Q','Q','S','S'].map(x=>'<small>'+x+'</small>').join('') + '<span></span>'.repeat(primeiro);
+    for(let d=1; d<=dias; d++){
+      const v = iso(ano,mes,d);
+      grade += '<button type="button" data-d="'+v+'" class="'+(v===campo.value?'sel':v===hoje?'hoje':'')+'">'+d+'</button>';
+    }
+    menu.innerHTML = '<div class="cal"><div class="cal-topo"><button type="button" data-m="-1" aria-label="Mês anterior">‹</button><b>'+nome+' '+ano+'</b><button type="button" data-m="1" aria-label="Próximo mês">›</button></div>'
+      + '<div class="cal-grade">'+grade+'</div><div class="cal-pe"><button type="button" data-d="">Limpar</button><button type="button" data-d="'+hoje+'">Hoje</button></div></div>';
+    menu.querySelectorAll('[data-d]').forEach(b=>b.onclick = e=>{ e.stopPropagation(); escolherNoCampo(campo, b.dataset.d); });
+    menu.querySelectorAll('[data-m]').forEach(b=>b.onclick = e=>{ e.stopPropagation(); const n = new Date(ano, mes-1+Number(b.dataset.m), 1); ano = n.getFullYear(); mes = n.getMonth()+1; desenhar(); posicionar(); });
+  };
+  desenhar(); posicionar();
+}
+document.addEventListener('click', e=>{ const c = campoNoPonto(e); if(c){ e.stopPropagation(); abrirEscolha(c); } }, true);
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape') fecharEscolha();
+  else if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('select.field-select:not([data-busca]), select.field-input, input[type="date"]')){ e.preventDefault(); abrirEscolha(e.target); }
+});
+window.addEventListener('popstate', fecharEscolha);
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') fecharSeletorLote(); });
 function renderLancar(){
   const abertos = S.lotes.filter(l=>l.status==='aberto');
