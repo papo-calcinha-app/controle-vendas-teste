@@ -474,6 +474,8 @@ body .btn{display:flex;width:fit-content;min-width:0;min-height:36px;padding:7px
 body .btn:has(+ .btn), body .btn + .btn{display:inline-flex;width:calc(50% - 7px);padding-left:8px;padding-right:8px;margin-left:0;margin-right:0;vertical-align:top}
 body .btn:has(+ .btn){margin-right:8px}
 body .btn:has(+ .btn), body .btn + .btn{margin-top:12px!important}
+/* Botao principal da tela (Salvar): mesma largura dos campos */
+body .btn.btn-primary.mt16:not(.btn-sm):not(.btn + .btn):not(:has(+ .btn)){width:62%;min-height:46px;font-size:15px}
 body .tela-topo .btn{width:fit-content;margin:0!important}
 body .topo-novo .btn{margin:0!important}
 .formas{display:flex;gap:8px}
