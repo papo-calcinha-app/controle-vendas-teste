@@ -504,6 +504,14 @@ select.field-select:not([data-busca]),select.field-input,input[type="date"]{poin
 .cal button.sel{background:var(--accent);color:#fff;font-weight:600}
 .cal-pe{display:flex;justify-content:space-between;margin-top:6px}
 .cal-pe button{padding:0 12px;font-size:13.5px;font-weight:600;color:var(--primary)}
+select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none;appearance:none;padding-right:38px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a06a7c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important}
+.pergunta-fundo{position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.pergunta{width:100%;max-width:340px;max-height:80dvh;overflow-y:auto;background:var(--bg);border:.5px solid var(--border2);border-radius:20px;padding:20px 18px 16px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.pergunta p{margin:0 0 16px;font-size:15px;line-height:1.45;color:var(--text);white-space:pre-line}
+.pergunta textarea{margin-bottom:14px;resize:none}
+.pergunta-botoes{display:flex;gap:10px}
+.pergunta-botoes .btn{flex:1;width:auto;margin:0;justify-content:center}
+.pergunta-botoes .btn.perigo{background:var(--danger);border-color:var(--danger);color:#fff}
 .ev-sel.prod-wrap{display:block}
 .prod-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-size:15px;color:var(--text);background:var(--bg2);border:1px solid var(--accent);border-radius:14px;padding:10px 14px;cursor:pointer}
 .prod-sel b{display:block;font-weight:600}
@@ -724,8 +732,7 @@ select.field-select:not([data-busca]),select.field-input,input[type="date"]{poin
       </div>
 
       <div style="position:relative;margin-top:12px">
-        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
-        <input type="date" id="lancar-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
+        <input type="date" id="lancar-data" class="field-input" style="text-align:center">
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
@@ -835,8 +842,7 @@ select.field-select:not([data-busca]),select.field-input,input[type="date"]{poin
   
       <div id="cp-marca-wrap"><div class="slabel">Fornecedor</div><select id="cp-marca" class="field-select" aria-label="Fornecedor" onchange="aoMudarMarcaCompra()"></select></div>
       <div style="position:relative;margin-top:12px">
-        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
-        <input type="date" id="cp-data" class="field-input" aria-label="Data do pedido" style="text-align:center;padding-left:40px;padding-right:40px">
+        <input type="date" id="cp-data" class="field-input" aria-label="Data do pedido" style="text-align:center">
       </div>
   
       <div id="cp-consorcio-area" style="display:none !important">
@@ -875,8 +881,7 @@ select.field-select:not([data-busca]),select.field-input,input[type="date"]{poin
       <div id="vd-cliente-wrap" style="display:flex;margin-top:12px"><select id="vd-cliente" class="field-select" data-busca="venda" style="flex:1"></select></div>
       <div id="vd-benef-wrap" style="display:none;margin-top:12px"><input type="text" id="vd-beneficiario" class="field-input" placeholder="Presente para (opcional) — ex: irmã, mãe"></div>
       <div style="position:relative;margin-top:12px">
-        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
-        <input type="date" id="vd-data" class="field-input" style="text-align:center;padding-left:40px;padding-right:40px">
+        <input type="date" id="vd-data" class="field-input" style="text-align:center">
       </div>
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
         <input type="number" id="vd-qtd" class="field-input valor-grande" min="1" inputmode="numeric" placeholder="Peças">
@@ -916,8 +921,7 @@ select.field-select:not([data-busca]),select.field-input,input[type="date"]{poin
       <div id="pd-cliente-wrap" style="display:flex;margin-top:12px"><select id="pd-cliente" class="field-select" data-busca="pedido" style="flex:1"></select></div>
       <div id="pd-benef-wrap" style="display:none;margin-top:12px"><input type="text" id="pd-beneficiario" class="field-input" placeholder="Presente para (opcional) — ex: irmã, mãe"></div>
       <div style="position:relative;margin-top:12px">
-        <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
-        <input type="date" id="pd-data" class="field-input" aria-label="Data" style="text-align:center;padding-left:40px;padding-right:40px">
+        <input type="date" id="pd-data" class="field-input" aria-label="Data" style="text-align:center">
       </div>
       <div id="pd-marca-wrap" style="display:none"><select id="pd-marca" class="field-select" onchange="aoMudarMarcaPedido()"></select></div>
       <input type="hidden" id="pd-descricao"><input type="hidden" id="pd-obs">
@@ -1151,8 +1155,7 @@ select.field-select:not([data-busca]),select.field-input,input[type="date"]{poin
     <div class="slabel">Valor pago</div>
     <input type="text" id="pagamento-valor" class="field-input valor-grande" inputmode="numeric" placeholder="R$ 0,00" oninput="mascaraValor(this);mostrarVaiFaltar()">
     <div style="position:relative;margin-top:12px">
-      <svg class="icon" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text2);pointer-events:none"><use href="#i-cal"/></svg>
-      <input type="date" id="pagamento-data" class="field-input" aria-label="Data do pagamento" style="text-align:center;padding-left:40px;padding-right:40px">
+      <input type="date" id="pagamento-data" class="field-input" aria-label="Data do pagamento" style="text-align:center">
     </div>
     <div class="formas" id="pg-formas" style="margin-top:12px" aria-label="Forma de pagamento"><button type="button" data-f="pix" onclick="escolherForma('pix')">Pix</button><button type="button" data-f="dinheiro" onclick="escolherForma('dinheiro')">Dinheiro</button><button type="button" data-f="cartao" onclick="escolherForma('cartao')">Cartão</button></div>
     <select id="pagamento-forma" class="field-select" hidden style="display:none">
@@ -4046,9 +4049,9 @@ function renderFotosAtuais(){
       <button class="tr" onclick="rmFotoAtual(${i})" title="Tirar a peça" aria-label="Tirar a peça">✕</button>
     </div>`).join('');
 }
-function rmFotoAtual(i){
+async function rmFotoAtual(i){
   const f = fotosAtuais[i]; if(!f) return;
-  if(!confirm('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?')) return;
+  if(!(await perguntar('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?', 'Tirar', true))) return;
   fotosAtuais.splice(i,1);
   lcAjustar(-1, -(f.valorCents||0));
   renderFotosAtuais();
@@ -4544,11 +4547,12 @@ function mensagemErroDrive(e){
   if(e && e.status) return '⚠️ erro do Google Drive ('+e.status+') — usando dados deste aparelho';
   return '⚠️ erro ao carregar do Drive — usando dados deste aparelho';
 }
-function permissaoDriveFaltando(){
+async function permissaoDriveFaltando(){
+  if(document.getElementById('pergunta')) return;
   localStorage.removeItem('cvt_access_token');
   localStorage.removeItem('cvt_token_expiry');
   accessToken=null;
-  alert('O app precisa de permissão para salvar no seu Google Drive.\n\nNa próxima tela, deixe marcada a opção de acesso ao Google Drive.');
+  await avisar('O app precisa de permissão para salvar no seu Google Drive.\n\nNa próxima tela, deixe marcada a opção de acesso ao Google Drive.');
   loginComGoogle(true);
 }
 
@@ -5070,20 +5074,20 @@ function salvarProduto(){
   closeModal('modal-produto');
   renderTelaAtual();
 }
-function excluirProduto(id0){
+async function excluirProduto(id0){
   const id = (typeof id0==='string' && id0) ? id0 : produtoEditId;
   const fixo = PRODUTO_FIXO[id];
   if(fixo){
     const temDentro = fixo==='lingerie' ? S.lotes.length : S.consorcios.length;
     if(temDentro){ toast('Esse produto já tem '+(fixo==='lingerie'?'lotes':'consórcios')+' e não pode ser excluído'); return; }
-    if(!confirm('Excluir este produto?')) return;
+    if(!(await perguntar('Excluir este produto?', 'Excluir', true))) return;
     S.produtosFixos[fixo].oculto = true;
     salvar(); closeModal('modal-produto', {silent:true}); renderTelaAtual(); toast('Produto excluído');
     return;
   }
   const usado = S.pedidos.some(p=>p.marcaId===id) || S.compras.some(c=>c.marcaId===id) || S.consorcios.some(c=>c.marcaId===id) || S.contas.some(c=>c.marcaId===id);
   if(usado){ toast('Esse produto já tem vendas ou contas e não pode ser excluído'); return; }
-  if(!confirm('Excluir este produto?')) return;
+  if(!(await perguntar('Excluir este produto?', 'Excluir', true))) return;
   S.marcas = S.marcas.filter(m=>m.id!==id);
   salvar();
   closeModal('modal-produto', {silent:true});
@@ -5385,18 +5389,18 @@ function salvarConsorcio(){
   renderTelaAtual();
   abrirDetalheConsorcio(id);
 }
-function encerrarConsorcioAtual(){
+async function encerrarConsorcioAtual(){
   const c = consorcio(consorcioAtualId);
   if(!c) return;
   if(c.encerrado){ c.encerrado=false; toast('Consórcio reaberto'); }
   else {
-    if(!confirm('Encerrar este consórcio? Ele sai da lista principal e fica guardado em Encerrados. Dá para reabrir depois.')) return;
+    if(!(await perguntar('Encerrar este consórcio? Ele sai da lista principal e fica guardado em Encerrados. Dá para reabrir depois.', 'Encerrar'))) return;
     c.encerrado = true; toast('Consórcio encerrado e guardado');
   }
   salvar(); renderConsorcioDetalhe(); renderTelaAtual();
 }
-function excluirConsorcioAtual(){
-  if(!confirm('Excluir este consórcio com todas as mensalidades e sorteios? Isso não pode ser desfeito.')) return;
+async function excluirConsorcioAtual(){
+  if(!(await perguntar('Excluir este consórcio com todas as mensalidades e sorteios? Isso não pode ser desfeito.', 'Excluir', true))) return;
   S.consorcioPgtos = S.consorcioPgtos.filter(p=>p.consorcioId!==consorcioAtualId);
   S.sorteios = S.sorteios.filter(s=>s.consorcioId!==consorcioAtualId);
   S.consorcios = S.consorcios.filter(c=>c.id!==consorcioAtualId);
@@ -5599,7 +5603,7 @@ function marcarDesistente(sim){
   renderConsorcioDetalhe();
   renderTelaAtual();
 }
-function removerParticipanteConfirmar(){
+async function removerParticipanteConfirmar(){
   const c = consorcio(consorcioAtualId);
   const r = resumoParticipante(c, participanteOpcoesId);
   let aviso = 'Remover ' + nomeParticipante(c, participanteOpcoesId) + ' do consórcio?';
@@ -5608,7 +5612,7 @@ function removerParticipanteConfirmar(){
       (r.pgs.length && r.sorteio ? ' e ' : '') + (r.sorteio ? 'o sorteio dela' + (r.sorteio.entregue ? ' (prêmio já entregue)' : '') : '') +
       ' e o lucro diminui.\nSe ela só desistiu, use "Desistiu do consórcio".';
   }
-  if(!confirm(aviso)) return;
+  if(!(await perguntar(aviso, 'Remover', true))) return;
   S.consorcioPgtos = S.consorcioPgtos.filter(p=>!(p.consorcioId===c.id && p.participanteId===participanteOpcoesId));
   S.sorteios = S.sorteios.filter(s=>!(s.consorcioId===c.id && s.participanteId===participanteOpcoesId));
   c.participantes = c.participantes.filter(p=>p.id!==participanteOpcoesId);
@@ -5660,13 +5664,13 @@ function aoMudarMesSorteioManual(){
 function aoMudarEntregueManual(){
   document.getElementById('sm-entrega-area').style.display = document.getElementById('sm-entregue').value==='sim' ? 'block' : 'none';
 }
-function salvarSorteioManual(){
+async function salvarSorteioManual(){
   const c = consorcio(consorcioAtualId);
   const mes = parseInt(document.getElementById('sm-mes').value,10);
   const partId = document.getElementById('sm-part').value;
   if(!partId){ toast('Escolha quem saiu'); return; }
   const jaNoMes = sorteiosDoMes(c, mes).length;
-  if(jaNoMes >= c.sorteiosPorMes && !confirm(`O mês ${mes} já tem ${jaNoMes} de ${c.sorteiosPorMes} ${c.sorteiosPorMes===1?'sorteio':'sorteios'}. Registrar mesmo assim?`)) return;
+  if(jaNoMes >= c.sorteiosPorMes && !(await perguntar(`O mês ${mes} já tem ${jaNoMes} de ${c.sorteiosPorMes} ${c.sorteiosPorMes===1?'sorteio':'sorteios'}. Registrar mesmo assim?`, 'Registrar'))) return;
   const entregue = document.getElementById('sm-entregue').value==='sim';
   S.sorteios.push({
     id:uid(), consorcioId:c.id, mes, participanteId:partId,
@@ -6404,8 +6408,8 @@ function salvarDescricaoEntrega(sorteioId, texto){
   S.sorteios.find(x=>x.id===sorteioId).entregaDescricao = texto.trim();
   salvar();
 }
-function excluirSorteio(sorteioId){
-  if(!confirm('Desfazer este sorteio? A pessoa volta a concorrer.')) return;
+async function excluirSorteio(sorteioId){
+  if(!(await perguntar('Desfazer este sorteio? A pessoa volta a concorrer.', 'Desfazer'))) return;
   S.sorteios = S.sorteios.filter(x=>x.id!==sorteioId);
   salvar();
   renderConsorcioDetalhe();
@@ -6561,14 +6565,14 @@ function lancarVendaNoPedido(){
   const c = compra(id);
   abrirNovoPedido(c.marcaId, id);
 }
-function finalizarCompraAtual(){
+async function finalizarCompraAtual(){
   const c = compra(compraEditId); if(!c) return;
   if(c.status==='finalizado'){ c.status = 'aberto'; toast('Pedido reaberto'); }
   else {
     const aRec = dadosCompra(c).aReceber;
     if(aRec>0){ toast('Ainda faltam '+formatMoney(aRec)+' a receber. Receba antes de encerrar.'); return; }
     const semEntrega = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
-    if(semEntrega && !confirm('Ainda há '+pl(semEntrega,'venda','vendas')+' deste pedido sem entrega. Encerrar mesmo assim?')) return;
+    if(semEntrega && !(await perguntar('Ainda há '+pl(semEntrega,'venda','vendas')+' deste pedido sem entrega. Encerrar mesmo assim?', 'Encerrar'))) return;
     c.status = 'finalizado'; toast('Pedido encerrado e guardado');
   }
   salvar(); closeModal('modal-compra'); renderTelaAtual();
@@ -6637,8 +6641,8 @@ function salvarCompra(opts){
   renderTelaAtual();
   return id;
 }
-function excluirCompra(){
-  if(!confirm('Excluir este pedido ao fornecedor e as parcelas dele? As vendas das clientes continuam, soltas, em "Vendas sem pedido".')) return;
+async function excluirCompra(){
+  if(!(await perguntar('Excluir este pedido ao fornecedor e as parcelas dele? As vendas das clientes continuam, soltas, em "Vendas sem pedido".', 'Excluir', true))) return;
   S.pedidos.forEach(p=>{ if(p.compraId===compraEditId) p.compraId = null; });
   S.contas = S.contas.filter(c=>c.compraId!==compraEditId);
   S.compras = S.compras.filter(c=>c.id!==compraEditId);
@@ -6712,12 +6716,12 @@ function atualizarPreviewPlano(){
     ? lista.map(x=>`${lista.length>1?x.parcela+'/'+x.totalParcelas+' · ':''}${formatDate(x.vencimento)} · <b>${formatMoney(x.valorCents)}</b>`).join('<br>')
     : 'Informe o valor para ver as parcelas';
 }
-function confirmarPlano(){
+async function confirmarPlano(){
   if(!getCents('pl-valor')){ toast('Informe o valor a pagar'); return; }
   const c = compra(planoCompraId);
   const forma = document.getElementById('pl-forma').value;
   const obs = document.getElementById('pl-obs').value.trim();
-  if(forma==='cartao' && !obs && !confirm('Você não informou qual cartão. Continuar mesmo assim?')) return;
+  if(forma==='cartao' && !obs && !(await perguntar('Você não informou qual cartão. Continuar mesmo assim?', 'Continuar'))) return;
   // substitui só as parcelas ainda não pagas
   S.contas = S.contas.filter(x=>!(x.compraId===c.id && !x.pago));
   planoParcelas().forEach(x=>S.contas.push({
@@ -7498,6 +7502,33 @@ function fecharSeletorLote(){
 }
 document.addEventListener('click', fecharSeletorLote);
 
+// ---- Caixa de pergunta do app no lugar da do aparelho ----
+let responderPergunta = null;
+function caixaPergunta(texto, botoes, copiar){
+  if(responderPergunta) responderPergunta(false);
+  return new Promise(ok=>{
+    fecharSeletorLote();
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const fundo = document.createElement('div'); fundo.id = 'pergunta'; fundo.className = 'pergunta-fundo';
+    const caixa = document.createElement('div'); caixa.className = 'pergunta'; caixa.setAttribute('role','alertdialog'); caixa.setAttribute('aria-modal','true'); caixa.setAttribute('aria-label', texto);
+    const p = document.createElement('p'); p.textContent = texto; caixa.appendChild(p);
+    if(copiar){ const t = document.createElement('textarea'); t.className='field-input'; t.readOnly = true; t.rows = 3; t.value = copiar; t.onfocus = ()=>t.select(); caixa.appendChild(t); }
+    const linha = document.createElement('div'); linha.className = 'pergunta-botoes';
+    const responder = v=>{ responderPergunta = null; fundo.remove(); ok(v); };
+    botoes.forEach(([rotulo, valor, classe])=>{ const b = document.createElement('button'); b.type='button'; b.className='btn '+classe; b.textContent = rotulo; b.onclick = ()=>responder(valor); linha.appendChild(b); });
+    caixa.appendChild(linha); fundo.appendChild(caixa);
+    fundo.addEventListener('click', e=>{ e.stopPropagation(); if(e.target===fundo) responder(false); });
+    responderPergunta = responder;
+    document.body.appendChild(fundo);
+    linha.firstChild.focus({preventScroll:true});
+  });
+}
+function perguntar(texto, rotulo, perigo){ return caixaPergunta(texto, [['Cancelar', false, ''], [rotulo||'Confirmar', true, perigo?'btn-primary perigo':'btn-primary']]); }
+function avisar(texto){ return caixaPergunta(texto, [['Entendi', true, 'btn-primary']]); }
+function mostrarParaCopiar(titulo, texto){ return caixaPergunta(titulo, [['Fechar', true, 'btn-primary']], texto); }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && responderPergunta) responderPergunta(false); });
+window.addEventListener('popstate', ()=>{ if(responderPergunta) responderPergunta(false); });
+
 // ---- Lista e calendario do app no lugar dos do aparelho ----
 function fecharEscolha(){ const f=document.getElementById('escolha'); if(f) f.remove(); }
 function campoNoPonto(e){
@@ -7589,7 +7620,7 @@ function renderLancar(){
   document.getElementById('lancar-sem-lote').style.display = abertos.length ? 'none':'block';
   document.getElementById('lancar-form').style.display = abertos.length ? 'block':'none';
 }
-function addVenda(){
+async function addVenda(){
   const loteId = document.getElementById('lancar-lote-select').value;
   const l = lote(loteId);
   if(!l){ toast('Selecione um lote'); return; }
@@ -7611,7 +7642,7 @@ function addVenda(){
 
   const restanteAntes = estoqueRestanteLote(l);
   if(qtd > restanteAntes){
-    if(!confirm(`Atenção: só restam ${pl(restanteAntes,'peça','peças')} em estoque neste lote. Deseja lançar mesmo assim?`)) return;
+    if(!(await perguntar(`Atenção: só restam ${pl(restanteAntes,'peça','peças')} em estoque neste lote. Deseja lançar mesmo assim?`, 'Lançar'))) return;
   }
 
   const data = document.getElementById('lancar-data').value || hojeISO();
@@ -7809,15 +7840,15 @@ function salvarCaixaCfg(){
   salvar(); caixaEditando = false; caixaLista = null; caixaErro = '';
   renderCaixaModal(); renderCaixaCard(); caixaAtualizar(true);
 }
-function desligarCaixa(){
-  if(!confirm('Desligar os pedidos pelo link? Os pedidos que já estão na caixa continuam guardados no Google dela.')) return;
+async function desligarCaixa(){
+  if(!(await perguntar('Desligar os pedidos pelo link? Os pedidos que já estão na caixa continuam guardados no Google dela.', 'Desligar'))) return;
   delete S.caixaEntrada; salvar(); caixaLista = null; caixaEditando = false;
   closeModal('modal-caixa'); renderCaixaCard();
 }
 function copiarLinkClientes(){
   const l = linkDasClientes();
-  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(()=>toast('Link para as clientes copiado: é só mandar para ela'), ()=>prompt('Copie o link:', l));
-  else prompt('Copie o link:', l);
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(()=>toast('Link para as clientes copiado: é só mandar para ela'), ()=>mostrarParaCopiar('Copie o link', l));
+  else mostrarParaCopiar('Copie o link', l);
 }
 // Busca as fotos de um pedido: pedido novo = 1 chamada só; pedido antigo = uma chamada por foto.
 async function caixaBuscarFotos(p){
@@ -7910,7 +7941,7 @@ async function aceitarRecebido(id){
   window.scrollTo(0,0);
   // Com um lote só aberto, lança direto (um toque a menos). Com mais de um, deixa escolher o lote na tela.
   const abertos = S.lotes.filter(l=>l.status==='aberto');
-  if(abertos.length===1){ document.getElementById('lancar-lote-select').value = abertos[0].id; addVenda(); lerNomesDepois(fotos); }
+  if(abertos.length===1){ document.getElementById('lancar-lote-select').value = abertos[0].id; await addVenda(); lerNomesDepois(fotos); }
   else toast('Confira o lote e toque em lançar');
 }
 function concluirRecebido(){
@@ -7921,7 +7952,7 @@ function concluirRecebido(){
   go('vendas');
 }
 async function descartarRecebido(id){
-  if(!confirm('Descartar este pedido? Ele sai da caixa e as fotos vão para a lixeira do Google (somem sozinhas em 30 dias).')) return;
+  if(!(await perguntar('Descartar este pedido? Ele sai da caixa e as fotos vão para a lixeira do Google (somem sozinhas em 30 dias).', 'Descartar', true))) return;
   try{ await caixaChamar({acao:'descartar', id}); caixaLista = (caixaLista||[]).filter(x=>x.id!==id); renderCaixaModal(); renderCaixaCard(); }
   catch(e){ toast('Não consegui descartar. Tente de novo.'); }
 }
@@ -8152,9 +8183,9 @@ function vdFotoTrocada(e){
   }).catch(()=>toast('Não foi possível carregar a foto'));
   e.target.value='';
 }
-function vdRemoverFoto(i){
+async function vdRemoverFoto(i){
   const f = vdFotos[i]; if(!f) return;
-  if(!confirm('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?')) return;
+  if(!(await perguntar('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?', 'Tirar', true))) return;
   vdFotos.splice(i,1);
   vdAjustar(-1, -(f.valorCents||0));
   vdRenderFotos();
@@ -8227,9 +8258,9 @@ function pdFotoTrocada(e){
   }).catch(()=>toast('Não foi possível carregar a foto'));
   e.target.value='';
 }
-function pdRemoverFoto(i){
+async function pdRemoverFoto(i){
   const f = pdFotos[i]; if(!f) return;
-  if(!confirm('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?')) return;
+  if(!(await perguntar('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?', 'Tirar', true))) return;
   pdFotos.splice(i,1);
   pdAjustar(-1, -(f.valorCents||0));
   pdRenderFotos();
@@ -8241,7 +8272,7 @@ function renderVdClientes(idSel){
   sel.innerHTML = '<option value="">Escolha a cliente</option>' + S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>'<option value="'+c.id+'">'+escapeHtml(c.nome)+'</option>').join('');
   if(S.clientes.some(c=>c.id===idSel)) sel.value = idSel;
 }
-function salvarEdicaoVenda(){
+async function salvarEdicaoVenda(){
   const virando = troca && troca.para==='venda' && troca.id===vendaDetalheId ? troca : null;
   const v = virando ? virando.rascunho : S.vendas.find(x=>x.id===vendaDetalheId);
   if(vdTipo!=='venda' && pagamentosDaVenda(v.id).length){ toast('Esta venda tem pagamento. Exclua o pagamento antes de mudar o tipo.'); return; }
@@ -8251,13 +8282,13 @@ function salvarEdicaoVenda(){
   const lt = lote(loteNovo);
   if(lt){
     const outras = vendasDoLote(lt.id).filter(x=>x.id!==v.id).reduce((s,x)=>s+x.quantidadePecas,0);
-    if(outras+qtdNova > lt.quantidadeTotalPecas && !confirm('Esse lote só tem '+pl(Math.max(0,lt.quantidadeTotalPecas-outras),'peça livre','peças livres')+' e a venda tem '+qtdNova+'. Salvar mesmo assim?')) return;
+    if(outras+qtdNova > lt.quantidadeTotalPecas && !(await perguntar('Esse lote só tem '+pl(Math.max(0,lt.quantidadeTotalPecas-outras),'peça livre','peças livres')+' e a venda tem '+qtdNova+'. Salvar mesmo assim?', 'Continuar'))) return;
   }
   if(!document.getElementById('vd-data').value){ toast('Escolha a data da venda'); return; }
   if(pecaSemValor(vdFotos)) return;
   if(virando){
     const era = pedido(v.id);
-    if((era.compraId || (era.parcelas||[]).length) && !confirm('Passar para Lingerie? A venda sai do pedido ao fornecedor e as parcelas deixam de existir.')) return;
+    if((era.compraId || (era.parcelas||[]).length) && !(await perguntar('Passar para Lingerie? A venda sai do pedido ao fornecedor e as parcelas deixam de existir.', 'Continuar'))) return;
     S.pedidos = S.pedidos.filter(x=>x.id!==v.id);
     ['marcaId','compraId','valorVendaCents','quantidade','status','parcelas','custoCents','margemPercentual','brinde','formaPagamento'].forEach(k=>delete v[k]);
     S.vendas.push(v);
@@ -8443,8 +8474,8 @@ function enviarPixWhats(){
 }
 function copiarPix(){
   const ok = ()=>toast('Código Pix copiado');
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(pixCodigo).then(ok, ()=>{ prompt('Copie o código Pix:', pixCodigo); }); }
-  else prompt('Copie o código Pix:', pixCodigo);
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(pixCodigo).then(ok, ()=>{ mostrarParaCopiar('Copie o código Pix', pixCodigo); }); }
+  else mostrarParaCopiar('Copie o código Pix', pixCodigo);
 }
 function abrirModalPagamento(){
   const v = S.vendas.find(x=>x.id===vendaDetalheId);
@@ -8465,7 +8496,7 @@ function festejarRecebido(cents){
   document.body.appendChild(el);
   setTimeout(()=>el.remove(), 1500);
 }
-function confirmarPagamento(){
+async function confirmarPagamento(){
   const vendaId = document.getElementById('pagamento-venda-id').value;
   const valorCents = parseInt(document.getElementById('pagamento-valor').dataset.cents||'0',10);
   if(!valorCents || valorCents<=0){ toast('Informe o valor pago'); return; }
@@ -8478,7 +8509,7 @@ function confirmarPagamento(){
     if(valorCents > falta){
       const msg = falta>0 ? 'Falta pagar '+formatMoney(falta)+' nesta compra e você está registrando '+formatMoney(valorCents)+'. Registrar mesmo assim?'
                           : 'Esta compra já está paga. Registrar mais '+formatMoney(valorCents)+' mesmo assim?';
-      if(!confirm(msg)) return;
+      if(!(await perguntar(msg, 'Registrar'))) return;
     }
   }
   const novoPgId = uid();
@@ -8569,7 +8600,7 @@ function preencherFormLote(l){
   atualizarNomeLote();
 }
 function abrirNovoLote(){ preencherFormLote(null); openModal('modal-lote'); }
-function salvarLote(){
+async function salvarLote(){
   const nome = document.getElementById('lote-nome').value.trim();
   const qtd = parseInt(document.getElementById('lote-quantidade').value||'0',10);
   const comissao = parseFloat(document.getElementById('lote-comissao').value||'0');
@@ -8583,7 +8614,7 @@ function salvarLote(){
   if(dataDev && dataDev < dataRec){ toast('A devolução está antes da retirada. Confira as datas.'); return; }
   // lote cadastrado antes de buscar as peças é permitido: só pergunta, para pegar data digitada errada
   const antes = loteEditId ? (lote(loteEditId)||{}).dataRecebimento : '';
-  if(dataRec > hojeISO() && dataRec !== antes && !confirm('A retirada ('+formatDate(dataRec)+') ainda não chegou. Salvar assim mesmo?')) return;
+  if(dataRec > hojeISO() && dataRec !== antes && !(await perguntar('A retirada ('+formatDate(dataRec)+') ainda não chegou. Salvar assim mesmo?', 'Salvar'))) return;
   const dados = {
     nome, fornecedor: document.getElementById('lote-fornecedor').value.trim(),
     dataRecebimento: dataRec,
@@ -8655,12 +8686,12 @@ function lancarVendaNoLote(){
   renderChipLote();
 }
 function editarLoteAtual(){ preencherFormLote(lote(loteDetalheId)); closeModal('modal-lote-detalhe', {silent:true}); openModal('modal-lote'); }
-function excluirLoteAtual(){
+async function excluirLoteAtual(){
   const vendasDoLoteAtual = S.vendas.filter(v=>v.loteId===loteDetalheId);
   const msg = vendasDoLoteAtual.length
     ? `Este lote tem ${pl(vendasDoLoteAtual.length,'lançamento registrado','lançamentos registrados')}. Excluir o lote vai apagar esses lançamentos e os pagamentos associados também. Essa ação não pode ser desfeita. Continuar?`
     : 'Excluir este lote? Essa ação não pode ser desfeita.';
-  if(!confirm(msg)) return;
+  if(!(await perguntar(msg, 'Excluir', true))) return;
   const vendaIds = vendasDoLoteAtual.map(v=>v.id);
   S.pagamentos = S.pagamentos.filter(p=>!vendaIds.includes(p.vendaId));
   S.vendas = S.vendas.filter(v=>v.loteId!==loteDetalheId);
@@ -8732,7 +8763,7 @@ function recalcularValorFecharLote(){
     <div class="pf"><div class="fl">Valor líquido (comissão ${l.comissaoPercentual}%)</div><div class="fv">${formatMoney(flValorLiquidoCents)}</div></div>
     ${aplicarBonus?`<div class="pf"><div class="fl">Desconto por devolver no prazo (-${l.bonusPontualidadePercentual}%)</div><div class="fv">-${formatMoney(flValorLiquidoCents-valorFinal)}</div></div>`:''}`;
 }
-function confirmarFechamentoLote(){
+async function confirmarFechamentoLote(){
   const l = lote(fecharLoteId);
   const vendidas = pecasPorTipo(l.id,'venda');
   const usoProprio = pecasPorTipo(l.id,'uso_proprio');
@@ -8740,7 +8771,7 @@ function confirmarFechamentoLote(){
   const devolvidas = parseInt(document.getElementById('fl-devolvidas').value||'0',10);
   const soma = vendidas+usoProprio+presente+devolvidas;
   if(soma !== l.quantidadeTotalPecas){
-    if(!confirm(`A soma das peças (${soma}) não bate com o total do lote (${l.quantidadeTotalPecas}). Deseja continuar mesmo assim?`)) return;
+    if(!(await perguntar(`A soma das peças (${soma}) não bate com o total do lote (${l.quantidadeTotalPecas}). Deseja continuar mesmo assim?`, 'Continuar'))) return;
   }
   const valorPagoCents = parseInt(document.getElementById('fl-valor-pagar').dataset.cents||'0',10);
   const bonusAplicado = l.bonusPontualidadePercentual>0 && document.getElementById('fl-bonus-check').checked;
@@ -9298,10 +9329,10 @@ function trocarClienteId(obj, de, para){
   if(obj.clienteId===de) obj.clienteId = para;
   Object.values(obj).forEach(x=>trocarClienteId(x, de, para));
 }
-function juntarClientes(){
+async function juntarClientes(){
   const fica = cliente(juntarFicaId), sai = cliente(document.getElementById('juntar-outra').value);
   if(!fica || !sai || fica===sai) return;
-  if(!confirm('Mesclar "'+sai.nome+'" em "'+fica.nome+'"? Isso não dá para desfazer.')) return;
+  if(!(await perguntar('Mesclar "'+sai.nome+'" em "'+fica.nome+'"? Isso não dá para desfazer.', 'Mesclar', true))) return;
   if(!(fica.telefone||'').trim()) fica.telefone = sai.telefone||'';
   const extras = [sai.telefone, ...(fica.outrosTelefones||[]), ...(sai.outrosTelefones||[])]
     .filter(t=>chaveTelefone(t) && chaveTelefone(t)!==chaveTelefone(fica.telefone));
@@ -9322,10 +9353,10 @@ function juntarClientes(){
   renderTelaAtual();
 }
 function recebiDaFicha(){ recebiCliente = clienteDetalheId; renderRecebi(); openModal('modal-recebi'); }
-function excluirClienteAtual(){
+async function excluirClienteAtual(){
   const temVendas = S.vendas.some(v=>v.clienteId===clienteDetalheId) || S.pedidos.some(p=>p.clienteId===clienteDetalheId) || S.consorcios.some(c=>c.participantes.some(p=>p.clienteId===clienteDetalheId));
   if(temVendas){ toast('Não é possível excluir: cliente possui vendas registradas'); return; }
-  if(!confirm('Excluir esta cliente?')) return;
+  if(!(await perguntar('Excluir esta cliente?', 'Excluir', true))) return;
   S.clientes = S.clientes.filter(c=>c.id!==clienteDetalheId);
   salvar();
   closeModal('modal-cliente-detalhe');
@@ -9349,11 +9380,11 @@ function importarBackup(input){
   const file = input.files[0];
   if(!file) return;
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
     try{
       const dados = JSON.parse(reader.result);
       if(!dados || !Array.isArray(dados.lotes)) throw new Error('formato inválido');
-      if(!confirm('Importar este backup vai SUBSTITUIR todos os dados atuais do app. Continuar?')) return;
+      if(!(await perguntar('Importar este backup vai SUBSTITUIR todos os dados atuais do app. Continuar?', 'Substituir', true))) return;
       S = dados;
       normalizarEstado();
       salvar();
