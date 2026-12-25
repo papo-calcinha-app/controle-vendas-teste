@@ -8805,7 +8805,7 @@ function melhoresBarraHtml(){
   const seletor = (opcoes, atual, funcao)=>{
     const sel = opcoes.find(o=>o[0]===atual) || opcoes[0];
     return '<div class="filtro-cli mf"><button type="button" class="mf-chip" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+escapeHtml(sel[2]||sel[1])+' ▾</button><div class="ev-sel-menu" role="listbox" hidden>'
-      + opcoes.map(o=>'<button type="button" class="ev-sel-item'+(o[0]===atual?' sel':'')+'" role="option" onclick="'+funcao+'(\''+o[0]+'\')"><span>'+escapeHtml(o[1])+'</span></button>').join('')+'</div></div>';
+      + opcoes.map(o=>'<button type="button" class="ev-sel-item'+(o[0]===atual?' sel':'')+'" role="option" onclick="'+funcao+'(\''+o[0]+'\')"><span>'+escapeHtml(o[1])+'</span>'+(o[0]===atual?'<span class="ev-sel-ok">✓</span>':'')+'</button>').join('')+'</div></div>';
   };
   return '<div class="mf-linha">'
     + seletor([['','Todos os produtos','Todos produtos']].concat(prods), melhoresProd, 'setMelhoresProd')
@@ -8922,7 +8922,7 @@ function renderListaVendas(){
     ? '<div class="ev-sel prod-wrap filtro-cli"><div class="formas">'
         + faixaBtn('todas','Todas') + faixaBtn('areceber','A receber') + faixaBtn('atrasadas','Atrasadas') + faixaBtn('pagas','Pagas')
         + '<button type="button" class="'+(extraSel?'sel':'')+'" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">'+'<span>'+(extraSel?extraSel[1]:'Produtos')+'</span> ▾</button></div>'
-        + '<div class="ev-sel-menu" role="listbox" hidden>'+extras.map(e=>'<button type="button" class="ev-sel-item'+(e[0]===vendasFiltro?' sel':'')+'" role="option" onclick="setFiltroVendas(\''+e[0]+'\')"><span>'+e[1]+'</span></button>').join('')+'</div></div>'
+        + '<div class="ev-sel-menu" role="listbox" hidden>'+extras.map(e=>'<button type="button" class="ev-sel-item'+(e[0]===vendasFiltro?' sel':'')+'" role="option" onclick="setFiltroVendas(\''+e[0]+'\')"><span>'+e[1]+'</span>'+(e[0]===vendasFiltro?'<span class="ev-sel-ok">✓</span>':'')+'</button>').join('')+'</div></div>'
     : '';
   const passa = i => porStatus[vendasFiltro] ? porStatus[vendasFiltro](i) : vendasFiltro==='lingerie' ? i.tipo==='l' : i.marcaId===vendasFiltro;
   const ordem = (x,y)=> x.data<y.data ? 1 : x.data>y.data ? -1 : y.cri-x.cri;
@@ -8982,7 +8982,7 @@ function renderClientes(){
   // o que é menos usado fica em "Mais"
   const extras = [['emdia','Em dia']].concat(n.melhores?[['melhores','Melhores']]:[], n.semtel?[['semtel','Sem fone']]:[]);
   const extraSel = extras.find(e=>e[0]===filtroClientes);
-  const filtros = `<div class="ev-sel prod-wrap filtro-cli"><div class="formas">${faixaBtn('todas','Todas')}${faixaBtn('devem','A receber')}${faixaBtn('atrasadas','Atrasadas')}<button type="button" class="${extraSel?'sel':''}" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">${extraSel?extraSel[1]:'Mais'} ▾</button></div><div class="ev-sel-menu" role="listbox" hidden>${extras.map(e=>`<button type="button" class="ev-sel-item${e[0]===filtroClientes?' sel':''}" role="option" onclick="setFiltroClientes('${e[0]}')"><span>${e[1]}</span></button>`).join('')}</div></div>`;
+  const filtros = `<div class="ev-sel prod-wrap filtro-cli"><div class="formas">${faixaBtn('todas','Todas')}${faixaBtn('devem','A receber')}${faixaBtn('atrasadas','Atrasadas')}<button type="button" class="${extraSel?'sel':''}" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">${extraSel?extraSel[1]:'Mais'} ▾</button></div><div class="ev-sel-menu" role="listbox" hidden>${extras.map(e=>`<button type="button" class="ev-sel-item${e[0]===filtroClientes?' sel':''}" role="option" onclick="setFiltroClientes('${e[0]}')"><span>${e[1]}</span>${e[0]===filtroClientes?'<span class="ev-sel-ok">✓</span>':''}</button>`).join('')}</div></div>`;
   const devedoras = S.clientes.filter(dev);
   const totalDevido = devedoras.reduce((s,c)=>s+saldoGeralCliente(c.id),0);
   const faixa = devedoras.length
