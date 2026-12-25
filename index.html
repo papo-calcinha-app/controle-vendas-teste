@@ -4894,8 +4894,10 @@ function abrirEditarPedido(id, rascunho){
 }
 // Escolha do pedido ao fornecedor, no lugar do lote da lingerie.
 let pdCompraSel = '__novo';
+// Pedido já feito ao fornecedor (pagamento informado ou alguma venda entregue) não recebe venda nova sozinho.
+function pedidoJaFeito(c){ return contasDaCompra(c.id).length>0 || itensDaCompra(c.id).some(p=>p.status==='entregue'); }
 function pedidosAbertosDaMarca(marcaId){
-  return S.compras.filter(c=>c.marcaId===marcaId && c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm);
+  return S.compras.filter(c=>c.marcaId===marcaId && c.status!=='finalizado' && !c.consorcioId && !pedidoJaFeito(c)).sort((a,b)=>b.criadoEm-a.criadoEm);
 }
 function renderCompraInfoPedido(){ renderProduto('pd'); }
 // devolve o id do pedido ao fornecedor escolhido, criando quando for "novo pedido"
