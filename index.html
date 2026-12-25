@@ -904,7 +904,6 @@ body .par .btn.btn{margin:0!important}
         <input type="date" id="pd-data" class="field-input" aria-label="Data" style="text-align:center;padding-left:40px;padding-right:40px">
       </div>
       <div id="pd-marca-wrap" style="display:none"><select id="pd-marca" class="field-select" onchange="aoMudarMarcaPedido()"></select></div>
-      <label style="display:none"><input type="checkbox" id="pd-brinde"></label>
       <input type="hidden" id="pd-descricao"><input type="hidden" id="pd-obs">
       <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
         <div><input type="number" id="pd-qtd" class="field-input valor-grande" min="1" step="1" inputmode="numeric" placeholder="Produtos"></div>
@@ -940,6 +939,7 @@ body .par .btn.btn{margin:0!important}
         <div class="slabel" style="margin:16px 0 8px">Entrega</div>
         <div class="formas" id="pd-entregas"><button type="button" data-f="aberto" onclick="escolherEntrega('aberto')">A entregar</button><button type="button" data-f="entregue" onclick="escolherEntrega('entregue')">Entregue</button></div>
         <select id="pd-status" hidden style="display:none"><option value="aberto">A entregar</option><option value="entregue">Entregue</option></select>
+        <label class="ja-pagou" id="pd-brinde-bloco"><input type="checkbox" id="pd-brinde" onchange="aoMudarBrinde()"> 🎁 É brinde (não entra em pedido)</label>
       </div>
 
       <div id="pd-area-pagamento" style="display:none">
@@ -4814,6 +4814,8 @@ function renderPedidos(){
   if(abertasC.length) blocos.push('<div class="slabel">Pedidos abertos</div>'+abertasC.map(c=>cardCompra(c,true)).join(''));
   const soltas = meus.filter(p=>!p.compraId && !p.brinde).sort(ordena);
   if(soltas.length) blocos.push('<div class="slabel" style="margin-top:16px">Vendas sem pedido</div>'+soltas.map(p=>pedidoCardHtml(p)).join(''));
+  const brindes = meus.filter(p=>p.brinde && !p.compraId && (p.status!=='entregue' || saldoPedido(p)>0));
+  if(brindes.length) blocos.push('<div class="slabel" style="margin-top:16px">Brindes</div>'+brindes.map(p=>pedidoCardHtml(p)).join(''));
   if(finalC.length) blocos.push('<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Finalizados ('+finalC.length+')</summary>'+finalC.map(c=>cardCompra(c,true)).join('')+'</details>');
   document.getElementById('lista-pedidos').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido de '+escapeHtml(m.nome)+' ainda. Toque em Novo pedido e lance as vendas das clientes dentro dele.</div>';
 }
@@ -4911,6 +4913,7 @@ function setPdTipo(tipo){
   document.getElementById('pd-cliente-wrap').style.display = tipo==='venda' ? 'flex' : 'none';
   document.getElementById('pd-benef-wrap').style.display = tipo==='presente' ? 'block' : 'none';
   document.getElementById('pd-pag-bloco').style.display = tipo==='venda' ? '' : 'none';
+  document.getElementById('pd-brinde-bloco').style.display = tipo==='venda' ? '' : 'none';
   document.getElementById('modal-pedido').classList.toggle('sem-cliente', tipo!=='venda');
 }
 function marcarFaixa(faixa, valor){ document.querySelectorAll('#'+faixa+' button').forEach(b=>b.classList.toggle('sel', b.dataset.f===valor)); }
@@ -5066,12 +5069,7 @@ function excluirProduto(id0){
 // Brinde, forma de pagamento e parcelas da cliente
 function faltaPedirPedido(p){ return !p.compraId && !p.brinde && p.status!=='entregue'; }
 function proxParcela(p){ return (p.parcelas||[]).find(x=>!x.pago); }
-function aoMudarBrinde(){
-  if(document.getElementById('pd-brinde').checked){
-    setDinheiro('pd-custo',0); document.getElementById('pd-margem').value='';
-    atualizarLucroPedidoInfo();
-  }
-}
+function aoMudarBrinde(){ renderCompraInfoPedido(); }
 function aoMudarFormaPedido(){
   const p = pedidoEditId ? pedido(pedidoEditId) : null;
   const forma = document.getElementById('pd-forma').value;
@@ -5147,10 +5145,13 @@ function salvarPedido(){
     data: document.getElementById('pd-data').value || hojeISO(),
     status: document.getElementById('pd-status').value,
     observacoes: document.getElementById('pd-obs').value.trim(),
-    brinde: document.getElementById('pd-brinde').checked,
+    brinde: venda && document.getElementById('pd-brinde').checked,
     formaPagamento: venda ? document.getElementById('pd-forma').value : ''
   };
   if(!venda) dados.parcelas = null;
+  // brinde: não entra em pedido ao fornecedor nem tem custo
+  if(dados.brinde){ dados.custoCents = 0; dados.margemPercentual = null; }
+  const pedidoDaVenda = () => dados.brinde ? null : resolverCompraPedido(marcaId);
   const virando = troca && troca.para==='pedido' ? troca : null;
   const existente = pedidoEditId ? pedido(pedidoEditId) : null;
   const nParc = parseInt(document.getElementById('pd-parcelas').value)||1;
@@ -5162,7 +5163,7 @@ function salvarPedido(){
   }
   if(virando){
     const era = virando.venda;
-    const cid = resolverCompraPedido(marcaId);
+    const cid = pedidoDaVenda();
     const base = {...era};
     ['tipo','loteId','quantidadePecas','valorTotalCents','beneficiario','fotos'].forEach(k=>delete base[k]);
     const novo = {...base, ...dados, compraId:cid};
@@ -5173,11 +5174,12 @@ function salvarPedido(){
   }
   else if(existente){
     const antes = existente.compraId;
-    Object.assign(existente, dados); existente.compraId = resolverCompraPedido(marcaId); ajustarParcelas(existente); marcarParcelas(existente);
+    Object.assign(existente, dados); existente.compraId = pedidoDaVenda(); ajustarParcelas(existente); marcarParcelas(existente);
     recalcularPedidoFornecedor(antes); recalcularPedidoFornecedor(existente.compraId); toast('Venda atualizada');
+    if(dados.brinde) removerPedidoVazio(antes);
   }
   else {
-    const cid = resolverCompraPedido(marcaId);
+    const cid = pedidoDaVenda();
     const novoId = uid();
     S.pedidos.push({ id:novoId, criadoEm:Date.now(), compraId:cid||null, ...dados });
     if(jaPagou) registrarPagoNaHora(novoId, dados.data, valorVendaCents, dados.formaPagamento);
@@ -5187,6 +5189,11 @@ function salvarPedido(){
   salvar();
   closeModal('modal-pedido');
   renderTelaAtual();
+}
+// pedido que ficou sem nenhuma venda, pagamento ou valor digitado (a venda virou brinde)
+function removerPedidoVazio(compraId){
+  const c = compraId ? compra(compraId) : null;
+  if(c && !c.consorcioId && !c.totalManual && !itensDaCompra(compraId).length && !contasDaCompra(compraId).length) S.compras = S.compras.filter(x=>x.id!==compraId);
 }
 function excluirPedido(id){
   id = id || pedidoEditId;
@@ -7053,6 +7060,25 @@ function abrirResumoConsorcio(id){
         return '<div class="cliente-row" style="--faixa:'+(s?(s.entregue?'var(--ok)':'var(--warn)'):'var(--border2)')+';display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-weight:500">'+nomeDe(p.id)+'</b>'+(atr?' <span class="badge badge-pendente" style="font-size:10.5px">em atraso</span>':'')+(s?'<div class="vc-info">Saiu no mês '+s.mes+' · '+(s.entregue?'prêmio entregue':'prêmio a entregar')+'</div>':(p.desistiu?'<div class="vc-info">Desistiu</div>':''))+'</div>'+(s?'<span style="font-size:18px">🏆</span>':'')+'</div>'; }).join('');
   openModal('modal-resumo-lote');
 }
+// Brindes vendidos não têm pedido: um cartão por fornecedor, no mesmo molde
+function gruposBrinde(){
+  const vs = S.pedidos.filter(p=>p.brinde && !p.compraId && marca(p.marcaId));
+  const aberta = p => p.status!=='entregue' || saldoPedido(p)>0;
+  const por = lista => [...new Set(lista.map(p=>p.marcaId+'|'+(p.data||'').slice(0,4)))].map(k=>{
+    const itens = lista.filter(p=>p.marcaId+'|'+(p.data||'').slice(0,4)===k);
+    return { marcaId:itens[0].marcaId, data:itens.map(p=>p.data||'').sort().pop(), itens };
+  });
+  return { abertos:por(vs.filter(aberta)), fechados:por(vs.filter(p=>!aberta(p))) };
+}
+function cardBrindeResumo(g){
+  const vendido = g.itens.reduce((t,p)=>t+p.valorVendaCents,0), falta = g.itens.reduce((t,p)=>t+Math.max(0,saldoPedido(p)),0);
+  return `<div class="ciclo" style="--faixa:${faixaRe(falta,false)}" onclick="go('vendas')">
+      <div class="vc-top"><span class="vc-nome">${escapeHtml(marca(g.marcaId).nome)} · Brindes</span></div>
+      ${tresLinhasCartao('Vendido', vendido, 'Repasse ao fornecedor', 0, 'Meu lucro', vendido)}
+      <div class="rs-sep"></div>
+      <div class="rs-tres"><div><small>A receber</small><b${falta>0?' style="color:var(--warn)"':''}>${formatMoney(falta)}</b></div><div><small>Produtos vendidos</small><b>${qtdVendida(g.itens)}</b></div><div><small>A entregar</small><b>${g.itens.filter(p=>p.status!=='entregue').length}</b></div></div>
+    </div>`;
+}
 function cardCompraResumo(c){
   const m = marca(c.marcaId); if(!m) return '';
   const enc = c.status==='finalizado';
@@ -7131,7 +7157,8 @@ function renderResumo(){
   document.getElementById('rs-ano').textContent = resumoAno;
   document.getElementById('rs-ano-prox').disabled = resumoAno>=new Date().getFullYear();
   const cardsM = S.compras.filter(c=>c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm).map(cardCompraResumo).join('');
-  document.getElementById('rs-marcas').innerHTML = cardsM || '';
+  const brindes = gruposBrinde();
+  document.getElementById('rs-marcas').innerHTML = cardsM + brindes.abertos.map(cardBrindeResumo).join('');
 
   // Consórcios
   const ativos = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
@@ -7144,12 +7171,13 @@ function renderResumo(){
   const lotesEnc = S.lotes.filter(l=>l.status==='fechado').sort((a,b)=>b.criadoEm-a.criadoEm);
   const consEnc = S.consorcios.filter(c=>c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
   const pedEnc = S.compras.filter(c=>c.status==='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm);
-  const totEnc = lotesEnc.length+consEnc.length+pedEnc.length;
+  const totEnc = lotesEnc.length+consEnc.length+pedEnc.length+brindes.fechados.length;
   document.getElementById('rs-enc-n').textContent = totEnc ? '('+totEnc+')' : '';
   document.getElementById('rs-encerrados').innerHTML = totEnc
     ? (()=>{
       const anoDe = d => (d||'').slice(0,4) || String(new Date().getFullYear());
       const itens = [
+        ...brindes.fechados.map(g=>({ano:anoDe(g.data), t:g.data, html:cardBrindeResumo(g), lucro:g.itens.reduce((s,p)=>s+p.valorVendaCents,0)})),
         ...pedEnc.map(c=>({ano:anoDe(c.data), t:c.data||'', html:cardCompraResumo(c), lucro:dadosCompra(c).lucro})),
         ...lotesEnc.map(l=>({ano:anoDe((l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento), t:(l.fechamento&&l.fechamento.dataFechamentoReal)||l.dataDevolucao||l.dataRecebimento||'', html:cardLoteResumo(l), lucro:resumoLoteDados(l).lucroLiq})),
         ...consEnc.map(c=>({ano:anoDe(addMesesISO(c.inicio, c.duracaoMeses||0)), t:addMesesISO(c.inicio, c.duracaoMeses||0)||'', html:cardCons(c), lucro:caixaConsorcio(c).resultado}))
@@ -7247,7 +7275,8 @@ function opcoesProduto(ctx){
 }
 function renderProduto(ctx){
   const el = document.getElementById(ctx+'-produto'); if(!el) return;
-  const o = opcoesProduto(ctx).find(x=>x.sel) || {t:nomeLingerie(), s:'nenhum lote aberto'};
+  let o = opcoesProduto(ctx).find(x=>x.sel) || {t:nomeLingerie(), s:'nenhum lote aberto'};
+  if(ctx==='pd' && pdTipo==='venda' && document.getElementById('pd-brinde').checked) o = {t:o.t, s:'brinde · sem pedido'};
   el.innerHTML = '<div class="ev-sel prod-wrap"><button type="button" class="prod-sel" aria-haspopup="listbox" aria-expanded="false" onclick="toggleProduto(event,\''+ctx+'\')"><span><b>'+escapeHtml(o.t)+'</b><small>'+escapeHtml(o.s)+'</small></span><svg class="icon ev-sel-seta" style="width:14px;height:14px;flex-shrink:0"><use href="#i-chevron"/></svg></button><div class="ev-sel-menu" role="listbox" hidden></div></div>';
 }
 function toggleProduto(e, ctx){
