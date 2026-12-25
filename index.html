@@ -598,6 +598,7 @@ body .par .btn.btn{margin:0!important}
     <div class="tela-topo"><h2 class="screen-title" style="margin-bottom:0">Resumo</h2></div>
     <div class="slabel" style="margin-top:0">Atenção agora</div>
     <div id="rg-atencao"></div>
+    <div id="rs-balanco"></div>
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;margin-bottom:6px">
       <div class="slabel" style="margin:0">Produtos</div>
@@ -7203,6 +7204,115 @@ function renderResumo(){
     })()
     : '<div class="empty-sm">Lotes devolvidos, pedidos encerrados e consórcios encerrados ficam guardados aqui.</div>';
   renderResumoGeral();
+  renderLinhaBalanco();
+}
+
+// ---- Balanço: tudo somado, por produto e período ----
+let balProduto = 'todos', balPeriodo = 'ano', balDe = '', balAte = '';
+function faixaPeriodo(periodo){
+  const h = hojeISO();
+  if(periodo==='mes') return [h.slice(0,7)+'-01', h.slice(0,7)+'-31'];
+  if(periodo==='ano') return [h.slice(0,4)+'-01-01', h.slice(0,4)+'-12-31'];
+  if(periodo==='datas') return [balDe||'0000-00-00', balAte||'9999-99-99'];
+  return ['0000-00-00','9999-99-99'];
+}
+// Um item por produto. O lucro de cada lote/pedido é o mesmo dos cartões, dividido conforme as vendas que caem no período.
+function calcularBalanco(periodo){
+  const [de, ate] = faixaPeriodo(periodo), dentro = d => (d||'')>=de && (d||'')<=ate;
+  const por = {};
+  const item = (k, nome) => por[k] || (por[k] = { k, nome, vendido:0, repasse:0, lucro:0, recebido:0, aReceber:0, semValor:0, pedidosSemValor:0, clientes:new Set(), tem:false });
+  const somarVendas = (it, vendas, valor, saldo, pago) => vendas.forEach(v=>{
+    it.tem = true; it.vendido += valor(v); it.recebido += pago(v); it.aReceber += Math.max(0, saldo(v)); if(v.clienteId) it.clientes.add(v.clienteId);
+  });
+  S.lotes.forEach(l=>{
+    const todas = vendasDoLote(l.id).filter(v=>v.tipo==='venda'), no = todas.filter(v=>dentro(v.data));
+    const x = resumoLoteDados(l), total = x.d.vendido;
+    const soCusto = !total && x.lucroLiq && dentro(l.dataRecebimento||'');
+    if(!no.length && !soCusto) return;
+    const it = item('lingerie', nomeLingerie());
+    somarVendas(it, no, v=>v.valorTotalCents, saldoVenda, v=>valorPagoVenda(v.id));
+    const vendido = no.reduce((t,v)=>t+v.valorTotalCents,0), lucro = total ? Math.round(x.lucroLiq*vendido/total) : x.lucroLiq;
+    it.tem = true; it.lucro += lucro; it.repasse += vendido - lucro;
+  });
+  const nomeMarca = id => (marca(id)||{}).nome || 'Outro fornecedor';
+  S.compras.filter(c=>!c.consorcioId).forEach(c=>{
+    const todas = itensDaCompra(c.id), no = todas.filter(p=>dentro(p.data));
+    const total = todas.reduce((t,p)=>t+p.valorVendaCents,0);
+    const soCusto = !total && c.valorTotalCents>0 && dentro(c.data);
+    if(!no.length && !soCusto) return;
+    const it = item(c.marcaId, nomeMarca(c.marcaId));
+    somarVendas(it, no.filter(p=>!p.tipo||p.tipo==='venda'), p=>p.valorVendaCents, saldoPedido, valorPagoPedido);
+    const vendido = no.reduce((t,p)=>t+p.valorVendaCents,0);
+    it.tem = true;
+    if(!c.valorTotalCents && vendido){ it.semValor += vendido; it.pedidosSemValor++; return; }
+    const lucro = total ? Math.round((total - c.valorTotalCents)*vendido/total) : -c.valorTotalCents;
+    it.lucro += lucro; it.repasse += vendido - lucro;
+  });
+  // brindes e vendas ainda sem pedido
+  S.pedidos.filter(p=>!(p.compraId && compra(p.compraId)) && (!p.tipo||p.tipo==='venda') && dentro(p.data)).forEach(p=>{
+    const it = item(p.marcaId, nomeMarca(p.marcaId));
+    somarVendas(it, [p], x=>x.valorVendaCents, saldoPedido, valorPagoPedido);
+    if(p.brinde) it.lucro += p.valorVendaCents;
+    else if(p.custoCents){ it.lucro += p.valorVendaCents - p.custoCents; it.repasse += p.custoCents; }
+    else { it.semValor += p.valorVendaCents; it.pedidosSemValor++; }
+  });
+  // consórcio: entra o que foi pago no período; sai o custo dos prêmios sorteados no período
+  S.consorcios.forEach(c=>{
+    const pgs = S.consorcioPgtos.filter(p=>p.consorcioId===c.id && dentro(p.data));
+    const custo = sorteiosDoConsorcio(c).filter(x=>dentro(x.data)).reduce((t,x)=>t+custoSorteio(c,x),0);
+    let falta = 0;
+    if(!c.encerrado) c.participantes.filter(p=>!p.desistiu).forEach(p=>{ for(let m=1;m<=c.duracaoMeses;m++) if(!pgtoConsorcio(c,p.id,m) && dentro(vencimentoMes(c,m))) falta += c.mensalidadeCents; });
+    if(!pgs.length && !custo && !falta) return;
+    const it = item('consorcio', nomeConsorcio());
+    const entrou = pgs.reduce((t,p)=>t+p.valorCents,0);
+    it.tem = true; it.vendido += entrou; it.recebido += entrou; it.repasse += custo; it.lucro += entrou - custo; it.aReceber += falta;
+    pgs.forEach(p=>{ const part = c.participantes.find(x=>x.id===p.participanteId); if(part) it.clientes.add(part.clienteId); });
+  });
+  return Object.values(por).filter(it=>it.tem).sort((a,b)=>b.lucro-a.lucro);
+}
+const NOMES_PERIODO = { mes:'este mês', ano:'este ano', tudo:'no total', datas:'no período' };
+function renderLinhaBalanco(){
+  const lucro = calcularBalanco('ano').reduce((t,i)=>t+i.lucro,0);
+  document.getElementById('rs-balanco').innerHTML = '<button type="button" class="ciclo" style="--faixa:'+(lucro<0?'var(--danger)':'var(--ok)')+';width:100%;display:flex;justify-content:space-between;align-items:center;margin:14px 0 0;font:inherit;color:var(--text);text-align:left" onclick="abrirBalanco()"><span>Meu lucro este ano</span><span><b style="color:'+(lucro<0?'var(--danger)':'var(--ok)')+'">'+formatMoney(lucro)+'</b> <span style="color:var(--text2)">›</span></span></button>';
+}
+function abrirBalanco(){
+  balProduto = 'todos'; balPeriodo = 'ano';
+  document.getElementById('rl-corpo').dataset.lote = '';
+  document.getElementById('rl-titulo').textContent = 'Balanço';
+  renderBalanco();
+  openModal('modal-resumo-lote');
+}
+function mudarBalanco(campo, valor){
+  if(campo==='produto') balProduto = valor;
+  else if(campo==='periodo'){ balPeriodo = valor; if(valor==='datas' && !balDe){ balDe = hojeISO().slice(0,4)+'-01-01'; balAte = hojeISO(); } }
+  else if(campo==='de') balDe = valor;
+  else balAte = valor;
+  renderBalanco();
+}
+function renderBalanco(){
+  const lista = calcularBalanco(balPeriodo);
+  const sel = lista.filter(i=>balProduto==='todos' || i.k===balProduto);
+  const soma = k => sel.reduce((t,i)=>t+i[k],0);
+  const clientes = new Set(); sel.forEach(i=>i.clientes.forEach(c=>clientes.add(c)));
+  const opcao = (v,t,atual) => '<option value="'+v+'"'+(v===atual?' selected':'')+'>'+escapeHtml(t)+'</option>';
+  const produtos = calcularBalanco('tudo');
+  const lucro = soma('lucro'), semValor = soma('semValor'), n = soma('pedidosSemValor');
+  const tr = (t,v,cor)=>'<div><small>'+t+'</small><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
+  const data = (campo,v,t)=>'<input type="date" class="field-input" style="min-width:0" aria-label="'+t+'" value="'+v+'" onchange="mudarBalanco(\''+campo+'\',this.value)">';
+  document.getElementById('rl-corpo').innerHTML =
+    '<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:8px">'
+      + '<select class="field-select" aria-label="Produto" onchange="mudarBalanco(\'produto\',this.value)">'+opcao('todos','Todos os produtos',balProduto)+produtos.map(i=>opcao(i.k,i.nome,balProduto)).join('')+'</select>'
+      + '<select class="field-select" aria-label="Período" onchange="mudarBalanco(\'periodo\',this.value)">'+[['mes','Este mês'],['ano','Este ano'],['tudo','Tudo'],['datas','Escolher datas']].map(o=>opcao(o[0],o[1],balPeriodo)).join('')+'</select></div>'
+    + (balPeriodo==='datas' ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'+data('de',balDe,'De')+data('ate',balAte,'Até')+'</div>' : '')
+    + '<div class="rs-box">'
+      + rsLnH('Vendido', formatMoney(soma('vendido')))
+      + (semValor ? rsLnH('Sem valor do fornecedor', formatMoney(semValor), 'var(--warn)') : '')
+      + rsLnH('Repasse ao fornecedor', formatMoney(soma('repasse')), 'var(--wine,#8e2a54)')
+      + rsLnH('Meu lucro', formatMoney(lucro), lucro<0?'var(--danger)':'var(--ok)')
+      + '<div class="rs-sep"></div><div class="rs-tres">'+tr('Recebido',formatMoney(soma('recebido')),'var(--ok)')+tr('A receber',formatMoney(soma('aReceber')),soma('aReceber')>0?'var(--warn)':'')+tr('Clientes',clientes.size)+'</div></div>'
+    + (n ? '<div class="vc-info" style="margin-top:6px">'+pl(n,'pedido ou venda está','pedidos ou vendas estão')+' sem o valor do fornecedor e fora do lucro.</div>' : '')
+    + (balProduto==='todos' && sel.length ? '<div class="slabel mt16">Meu lucro por produto</div><div class="rs-box">'+sel.map(i=>rsLnH(escapeHtml(i.nome), formatMoney(i.lucro), i.lucro<0?'var(--danger)':'')).join('')+'</div>' : '')
+    + (sel.length ? '' : '<div class="empty-sm">Nada neste período.</div>');
 }
 
 // Visão do negócio todo + lista do que precisa de atenção
