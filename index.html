@@ -4712,9 +4712,13 @@ function atrasadoCliente(clienteId){
   return consorcioDaCliente(clienteId).atrasado
     + S.vendas.filter(v=>v.clienteId===clienteId && vendaAtrasada(v)).reduce((s,v)=>s+saldoVenda(v),0)
     + S.pedidos.filter(p=>p.clienteId===clienteId).reduce((s,p)=>{
-    const venc = (p.parcelas||[]).filter(x=>!x.pago && x.venc < hojeISO()).reduce((t,x)=>t+x.valorCents,0);
-    return s + Math.min(venc, Math.max(0, saldoPedido(p)));
+    return s + vencidoPedido(p);
   },0);
+}
+// Parcelas que já passaram da data, menos tudo o que já foi recebido (vale para parcela paga pela metade).
+function vencidoPedido(p){
+  const venc = (p.parcelas||[]).filter(x=>x.venc < hojeISO()).reduce((t,x)=>t+x.valorCents,0);
+  return Math.max(0, Math.min(venc - valorPagoPedido(p), saldoPedido(p)));
 }
 function textoProxima(px){ return 'próxima: '+formatMoney(px.valor)+' em '+formatDate(px.data).slice(0,5); }
 // Quanto foi pago a mais (acima do valor) nas compras da cliente.
@@ -7044,7 +7048,7 @@ function abrirResumoLote(id){
       + info('Total de peças', String(l.quantidadeTotalPecas)) + info('Comissão', l.comissaoPercentual+'%')
       + (l.bonusPontualidadePercentual>0 ? info('Desconto por devolver no prazo', l.bonusPontualidadePercentual+'%') : '') + '</div>'
     + '<div class="slabel mt16">Números do lote</div><div class="rs-box">'
-      + ln('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + ln('Uso próprio', String(pecasPorTipo(id,'uso_proprio'))) + ln('Presente', String(pecasPorTipo(id,'presente'))) + ln('Ainda em estoque', String(estoqueRestanteLote(l)))
+      + ln('Peças vendidas', String(vs.reduce((s,v)=>s+v.quantidadePecas,0))) + ln('Uso próprio', String(pecasPorTipo(id,'uso_proprio'))) + ln('Presente', String(pecasPorTipo(id,'presente'))) + (x.enc && l.fechamento && l.fechamento.pecasDevolvidas!=null ? ln('Devolvidas', String(l.fechamento.pecasDevolvidas)) : ln('Ainda em estoque', String(estoqueRestanteLote(l))))
       + '<div class="rs-sep"></div>' + resumoLoteNumeros(l,x,true) + '</div>'
     + '<div class="slabel mt16">Recebimento</div><div class="rs-box">'
       + ln('Recebido', formatMoney(d.recebido), 'var(--ok)') + ln('A receber', formatMoney(d.aReceber), d.aReceber>0?(x.enc?'var(--danger)':'var(--warn)'):'')
@@ -7144,7 +7148,7 @@ function abrirResumoCompra(id){
     + rsBoxH('Números do pedido',
       rsLnH('Produtos vendidos', String(qtdVendida(ps))) + rsLnH('A entregar', String(aEntregar))
       + '<div class="rs-sep"></div>'
-      + rsLnH('Vendido', formatMoney(d.vendido)) + rsLnH('Repasse ao fornecedor', formatMoney(enc?d.pago:d.aPagar), 'var(--wine,#8e2a54)')
+      + rsLnH('Vendido', formatMoney(d.vendido)) + rsLnH('Repasse ao fornecedor', formatMoney(c.valorTotalCents>0 ? c.valorTotalCents : d.pago+d.aPagar), 'var(--wine,#8e2a54)')
       + (d.mostrarLucro ? rsLnH(enc?'Meu lucro':'Lucro previsto', formatMoney(d.lucro), d.lucro<0?'var(--danger)':'var(--ok)') : ''), true)
     + rsBoxH('Recebimento',
       rsLnH('Recebido', formatMoney(d.recebido), 'var(--ok)') + rsLnH('A receber', formatMoney(d.aReceber), d.aReceber>0?(enc?'var(--danger)':'var(--warn)'):'')
@@ -7282,7 +7286,8 @@ function calcularBalanco(periodo){
     const pgs = S.consorcioPgtos.filter(p=>p.consorcioId===c.id && dentro(p.data));
     const custo = sorteiosDoConsorcio(c).filter(x=>dentro(x.data)).reduce((t,x)=>t+custoSorteio(c,x),0);
     let falta = 0;
-    if(!c.encerrado) c.participantes.filter(p=>!p.desistiu).forEach(p=>{ for(let m=1;m<=c.duracaoMeses;m++) if(!pgtoConsorcio(c,p.id,m) && dentro(vencimentoMes(c,m))) falta += c.mensalidadeCents; });
+    const noPeriodo = pgs.length || custo || ((c.inicio||'')<=ate && vencimentoMes(c,c.duracaoMeses)>=de);
+    if(noPeriodo) c.participantes.forEach(p=>{ falta += devidoParticipante(c,p); });
     if(!pgs.length && !custo && !falta) return;
     const it = item('consorcio', nomeConsorcio());
     const entrou = pgs.reduce((t,p)=>t+p.valorCents,0);
@@ -8865,16 +8870,17 @@ function telefoneWhats(c){
 function consorcioVencidoCliente(clienteId){
   return S.consorcios.reduce((t,c)=>t+c.participantes.filter(p=>p.clienteId===clienteId).reduce((s,p)=>s+mesesEmAtraso(c,p.id).length*c.mensalidadeCents,0),0);
 }
-// mensagem de cobrança: o que está em aberto, o total e o Pix copia e cola
+// mensagem de cobrança: o atrasado (ou, sem atraso, o que está em aberto), o total e o Pix copia e cola
 function textoCobranca(id){
   const c = cliente(id), primeiro = String(c.nome||'').trim().split(/\s+/)[0];
   const dia = d => d ? ' de '+String(d).slice(8,10)+'/'+String(d).slice(5,7) : '';
   const linhas = []; let total = 0;
   const por = (rotulo, v)=>{ if(v>0){ linhas.push('• '+rotulo+': '+formatMoney(v)); total += v; } };
+  const soAtraso = atrasadoCliente(id) > 0;
   S.vendas.filter(v=>v.tipo==='venda' && v.clienteId===id).sort((x,y)=>String(x.data).localeCompare(String(y.data)))
-    .forEach(v=>por('Lingerie'+dia(v.data)+(v.quantidadePecas?' ('+pl(v.quantidadePecas,'peça','peças')+')':''), saldoVenda(v)));
+    .forEach(v=>por('Lingerie'+dia(v.data)+(v.quantidadePecas?' ('+pl(v.quantidadePecas,'peça','peças')+')':''), !soAtraso || vendaAtrasada(v) ? saldoVenda(v) : 0));
   S.pedidos.filter(p=>p.clienteId===id).sort((x,y)=>String(x.data).localeCompare(String(y.data)))
-    .forEach(p=>por((marca(p.marcaId)||{}).nome ? marca(p.marcaId).nome+dia(p.data) : 'Pedido'+dia(p.data), saldoPedido(p)));
+    .forEach(p=>por((marca(p.marcaId)||{}).nome ? marca(p.marcaId).nome+dia(p.data) : 'Pedido'+dia(p.data), soAtraso ? vencidoPedido(p) : saldoPedido(p)));
   S.consorcios.forEach(cons=>cons.participantes.filter(p=>p.clienteId===id).forEach(p=>
     por(cons.nome+' (mensalidade em atraso)', mesesEmAtraso(cons,p.id).length*cons.mensalidadeCents)));
   if(!total) return 'Oi, '+primeiro+'!';
