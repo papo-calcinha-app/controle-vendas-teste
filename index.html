@@ -4962,7 +4962,7 @@ function renderPagamentosPedido(){
   document.getElementById('pd-saldo').textContent = formatMoney(saldoPedido(p));
   const pagamentos = pagamentosDaVenda(p.id).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('pd-lista-pagamentos').innerHTML = pagamentos.length
-    ? pagamentos.map(x=>`<div class="pagamento-item"><span>${formatDate(x.data)}${x.forma?(' · '+x.forma):''}</span><span>${formatMoney(x.valorCents)}</span><button class="tr" onclick="excluirPagamento('${x.id}')">✕</button></div>`).join('')
+    ? pagamentos.map(x=>`<div class="pagamento-item"><span>${formatDate(x.data)}${x.forma?(' · '+nomeForma(x.forma)):''}</span><span>${formatMoney(x.valorCents)}</span><button class="tr" onclick="excluirPagamento('${x.id}')">✕</button></div>`).join('')
     : '';
 }
 // Margem % e custo se calculam um a partir do outro (a partir do valor da venda).
@@ -6428,6 +6428,7 @@ async function excluirSorteio(sorteioId){
 // Pix, à vista ou parcelado). Cada parcela é uma conta a pagar:
 // { compraId, marcaId, valorCents, vencimento, forma, obs (qual cartão),
 //   parcela, totalParcelas, pago, dataPagamento }.
+const nomeForma = f => ({ pix:'Pix', dinheiro:'Dinheiro', cartao:'Cartão', outro:'Outro' })[f] || escapeHtml(f);
 const FORMAS_CONTA = { cartao:'Cartão', boleto:'Boleto', pix:'Pix' };
 function compra(id){ return S.compras.find(c=>c.id===id); }
 function itensDaCompra(compraId){ return S.pedidos.filter(p=>p.compraId===compraId); }
@@ -6606,7 +6607,7 @@ function atualizarResumoCompra(){
   const cfin = compraEditId ? compra(compraEditId) : null;
   const rec = sel.reduce((s,p)=>s+valorPagoPedido(p),0), aRec = sel.reduce((s,p)=>s+Math.max(0,saldoPedido(p)),0);
   const pagoCt = cs.filter(c=>c.pago).reduce((s,c)=>s+c.valorCents,0);
-  const dd = { vendido:venda, recebido:rec, aReceber:aRec, aPagar: cs.length ? cs.filter(c=>!c.pago).reduce((s,c)=>s+c.valorCents,0) : total, pago:pagoCt, lucro:venda-total, mostrarLucro: total>0 };
+  const dd = { vendido:venda, recebido:rec, aReceber:aRec, aPagar: cs.length ? cs.filter(c=>!c.pago).reduce((s,c)=>s+c.valorCents,0) : total, pago:pagoCt, repasse: total>0 ? total : cs.reduce((s,c)=>s+c.valorCents,0), lucro:venda-total, mostrarLucro: total>0 };
   el.innerHTML = (sel.length ? '<div class="info-card" style="font-size:14px;color:var(--text)">'+linhasProduto(dd, !!(cfin && cfin.status==='finalizado'))+'</div>' : '')
     + (diverge ? '<div style="font-size:12px;color:var(--warn);margin-top:6px">⚠️ As parcelas somam '+formatMoney(somaContas)+', diferente do valor do pedido. Toque em "Alterar pagamento" para refazer.</div>' : '');
   el.style.whiteSpace = 'normal';
@@ -6888,8 +6889,8 @@ function linhaCard(t,v,cor){ return `<div class="linha-fluxo"><span style="color
 function linhasProduto(d, encerrado, lote, qtdProdutos){
   const lucroTxt = (rot)=> (lote || d.mostrarLucro) ? linhaCard(rot, formatMoney(d.lucro), d.lucro<0 ? 'var(--danger)' : 'var(--ok)') : '';
   return linhaCard('Vendido', formatMoney(d.vendido)) + (qtdProdutos!=null ? linhaCard('Produtos vendidos', String(qtdProdutos)) : '') + (lote ? linhaCard('Peças vendidas', String(vendasDoLote(lote.id).filter(v=>v.tipo==='venda').reduce((s,v)=>s+v.quantidadePecas,0))) : '') + linhaCard('Recebido', formatMoney(d.recebido)) + linhaCard('A receber', formatMoney(d.aReceber), d.aReceber>0 ? (encerrado ? 'var(--danger)' : 'var(--warn)') : '')
-    + (encerrado ? linhaCard('Repasse ao fornecedor', formatMoney(d.pago)) + lucroTxt('Meu lucro')
-                 : linhaCard('Repasse ao fornecedor', formatMoney(d.aPagar)) + lucroTxt('Lucro previsto'));
+    + (encerrado ? linhaCard('Repasse ao fornecedor', formatMoney(d.repasse)) + lucroTxt('Meu lucro')
+                 : linhaCard('Repasse ao fornecedor', formatMoney(d.repasse)) + lucroTxt('Lucro previsto'));
 }
 function gradeProduto(d, enc, extra){
   const c = (t,v,cor)=>'<div><small>'+t+'</small><b'+(cor?' style="color:'+cor+'"':'')+'>'+v+'</b></div>';
@@ -7353,6 +7354,8 @@ function renderBalanco(){
 }
 
 // Visão do negócio todo + lista do que precisa de atenção
+let atencaoAberta = false;
+function alternarAtencao(){ atencaoAberta = !atencaoAberta; renderResumoGeral(); }
 function renderResumoGeral(){
   const itens = [];
   const add = (nivel, texto, tela)=>itens.push({nivel, texto, tela});
@@ -7390,8 +7393,11 @@ function renderResumoGeral(){
   const cor = {danger:'var(--danger)', warn:'#d98a00', info:'var(--text2)'};
   const ordem = {danger:0, warn:1, info:2};
   itens.sort((a,b)=>ordem[a.nivel]-ordem[b.nivel]);
+  // com só 4 avisos, "Ver mais (1)" ocuparia o mesmo espaço do próprio aviso
+  const recolhe = itens.length>4;
   document.getElementById('rg-atencao').innerHTML = itens.length
-    ? itens.map(i=>`<div class="info-card" style="margin-bottom:6px;border-left:4px solid ${cor[i.nivel]};cursor:pointer;font-size:13px" onclick="go('${i.tela}')">${i.texto}</div>`).join('')
+    ? (recolhe && !atencaoAberta ? itens.slice(0,3) : itens).map(i=>`<div class="info-card" style="margin-bottom:6px;border-left:4px solid ${cor[i.nivel]};cursor:pointer;font-size:13px" onclick="go('${i.tela}')">${i.texto}</div>`).join('')
+      + (recolhe ? '<button type="button" class="link-pix" style="margin-top:2px" onclick="alternarAtencao()">'+(atencaoAberta ? 'Ver menos' : 'Ver mais ('+(itens.length-3)+')')+'</button>' : '')
     : '<div class="empty-sm">Tudo em dia, nada urgente.</div>';
 }
 
@@ -8057,7 +8063,7 @@ function abrirDetalheVenda(id, rascunho){
   document.getElementById('vd-btn-pagar').style.display = (!rascunho && ehVenda && saldoVenda(v)>0) ? '' : 'none';
   const pagamentos = rascunho ? [] : pagamentosDaVenda(v.id).sort((a,b)=>b.criadoEm-a.criadoEm);
   document.getElementById('vd-lista-pagamentos').innerHTML = pagamentos.length
-    ? pagamentos.map(p=>`<div class="pagamento-item"><span>${formatDate(p.data)}${p.forma?(' · '+p.forma):''}</span><span>${formatMoney(p.valorCents)}</span><button class="tr" onclick="excluirPagamento('${p.id}')">✕</button></div>`).join('')
+    ? pagamentos.map(p=>`<div class="pagamento-item"><span>${formatDate(p.data)}${p.forma?(' · '+nomeForma(p.forma)):''}</span><span>${formatMoney(p.valorCents)}</span><button class="tr" onclick="excluirPagamento('${p.id}')">✕</button></div>`).join('')
     : '';
   openModal('modal-venda');
 }
