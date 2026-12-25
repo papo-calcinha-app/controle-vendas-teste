@@ -7144,7 +7144,7 @@ function abrirResumoCompra(id){
   document.getElementById('rl-titulo').textContent = m.nome+' · '+nomePedido(c);
   document.getElementById('rl-corpo').innerHTML =
     rsBoxH('Dados do pedido',
-      rsInfoH('Fornecedor', escapeHtml(m.nome)) + rsInfoH('Data do pedido', nomePedido(c)==='Pedido a fazer' ? 'ainda não feito' : formatDate(c.data)) + (c.valorTotalCents>0 ? rsInfoH('Valor do pedido', formatMoney(c.valorTotalCents)) : ''))
+      rsInfoH('Fornecedor', escapeHtml(m.nome)) + rsInfoH('Data do pedido', nomePedido(c)==='Pedido a fazer' ? 'ainda não feito' : formatDate(c.data)))
     + rsBoxH('Números do pedido',
       rsLnH('Produtos vendidos', String(qtdVendida(ps))) + rsLnH('A entregar', String(aEntregar))
       + '<div class="rs-sep"></div>'
