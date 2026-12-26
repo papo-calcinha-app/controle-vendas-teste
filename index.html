@@ -4491,6 +4491,7 @@ async function salvarNoDriveUmaVez(){
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(dados)); }catch(e){}
     await salvarArquivoDrive(dadosFileId, dados);
     marcarSincronizado(dados);
+    caixaArquivarConfirmados();
     // Se já há outra gravação na fila, o "salvo" final vem da última.
     if(!salvarNoDrivePendente){
       const agora = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -7753,19 +7754,41 @@ async function caixaAtualizar(forcar){
   caixaBusy = true; caixaUltima = Date.now();
   try{
     caixaLista = (await caixaChamar({acao:'listar'})).pedidos || []; caixaErro = '';
-    // Pedido que já virou venda (o aviso ao Google tinha falhado): tira da caixa e arquiva como aceito.
+    // Pedido que já virou venda não aparece de novo; só sai da caixa quando o Drive confirmar a venda.
     const jaLancados = new Set(S.vendas.map(v=>v.origemPedidoId).filter(Boolean));
-    const repetidos = caixaLista.filter(p=>jaLancados.has(p.id));
-    if(repetidos.length){
-      caixaLista = caixaLista.filter(p=>!jaLancados.has(p.id));
-      repetidos.forEach(p=>caixaChamar({acao:'aceitar', id:p.id}).catch(()=>{}));
-    }
+    const lancados = caixaLista.filter(p=>jaLancados.has(p.id));
+    caixaLista = caixaLista.filter(p=>!jaLancados.has(p.id));
+    lancados.forEach(p=>{ caixaAguardando.add(p.id); caixaReporFotos(p).catch(()=>{}); });
+    caixaArquivarConfirmados();
   }
   catch(e){ caixaErro = e.message==='senha' ? 'Senha errada' : 'Sem conexão'; }
   caixaBusy = false;
   renderCaixaCard();
   if(document.getElementById('modal-caixa').classList.contains('open')) renderCaixaModal();
   caixaPreCarregar();
+}
+// O pedido só sai da caixa (vai para "Aceitos") depois que o Drive confirmou a venda e as fotos dela.
+// Se o app fechar antes, ele continua guardado na caixa.
+const caixaAguardando = new Set(), caixaAvisando = new Set();
+function caixaArquivarConfirmados(){
+  if(!caixaCfg() || !caixaAguardando.size) return;
+  let vendas = [];
+  try{ vendas = JSON.parse(localStorage.getItem(SYNCED_KEY)).data.vendas || []; }catch(e){}
+  vendas.forEach(v=>{
+    const id = v.origemPedidoId;
+    if(!id || !caixaAguardando.has(id) || caixaAvisando.has(id) || !(v.fotos||[]).every(f=>f.driveId)) return;
+    caixaAvisando.add(id);
+    caixaChamar({acao:'aceitar', id}).then(()=>{ caixaAguardando.delete(id); delete caixaFotos[id]; }).catch(()=>{}).finally(()=>caixaAvisando.delete(id));
+  });
+}
+// O app fechou antes de as fotos subirem: busca de novo na caixa e grava.
+async function caixaReporFotos(p){
+  const v = S.vendas.find(x=>x.origemPedidoId===p.id); if(!v) return;
+  const falta = f=>!f.driveId && !f.data;
+  if(!(v.fotos||[]).some(falta)) return;
+  const dados = await caixaBuscarFotos(p);
+  v.fotos.forEach(f=>{ const m = /etiqueta-(\d+)/.exec(f.name||''); if(m && falta(f) && dados[m[1]-1]) f.data = dados[m[1]-1]; });
+  salvar();
 }
 function renderCaixaCard(){
   const el = document.getElementById('caixa-card'); if(!el) return;
@@ -7929,7 +7952,7 @@ function zoomFotoCaixa(id,i){
 }
 async function aceitarRecebido(id){
   const p = (caixaLista||[]).find(x=>x.id===id); if(!p || caixaBusy) return;
-  if(S.vendas.some(v=>v.origemPedidoId===id)){ toast('Esse pedido já foi lançado'); caixaLista = caixaLista.filter(x=>x.id!==id); caixaChamar({acao:'aceitar', id}).catch(()=>{}); renderCaixaModal(); renderCaixaCard(); return; }
+  if(S.vendas.some(v=>v.origemPedidoId===id)){ toast('Esse pedido já foi lançado'); caixaLista = caixaLista.filter(x=>x.id!==id); caixaAguardando.add(id); caixaArquivarConfirmados(); renderCaixaModal(); renderCaixaCard(); return; }
   if(!S.lotes.some(l=>l.status==='aberto')){ toast('Cadastre um lote aberto em Produtos antes de aceitar'); return; }
   caixaBusy = true; toast('Buscando as fotos…');
   const fotos = [];
@@ -7961,8 +7984,8 @@ async function aceitarRecebido(id){
 function concluirRecebido(){
   const id = pedidoRecebidoAtual; pedidoRecebidoAtual = null;
   if(!id) return;
-  caixaLista = (caixaLista||[]).filter(x=>x.id!==id); delete caixaFotos[id];
-  caixaChamar({acao:'aceitar', id}).catch(()=>{ toast('Lançado, mas não consegui avisar a caixa. Descarte o pedido lá.'); });
+  caixaLista = (caixaLista||[]).filter(x=>x.id!==id);
+  caixaAguardando.add(id);   // sai da caixa quando o Drive confirmar (caixaArquivarConfirmados)
   go('vendas');
 }
 async function descartarRecebido(id){
