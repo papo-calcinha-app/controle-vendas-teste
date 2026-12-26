@@ -640,7 +640,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
     <div id="rg-atencao"></div>
     <div id="rs-balanco"></div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;margin-bottom:6px">
+    <div id="rs-prod-titulo" style="display:flex;justify-content:space-between;align-items:center;margin-top:22px;margin-bottom:6px">
       <div class="slabel" style="margin:0">Produtos</div>
       <div class="mes-nav" style="margin:0;gap:6px;display:none"><button onclick="mudarAnoResumo(-1)" aria-label="Ano anterior" style="width:36px;height:32px;font-size:18px">‹</button><span id="rs-ano" style="font-size:14px;min-width:42px;text-align:center"></span><button onclick="mudarAnoResumo(1)" id="rs-ano-prox" aria-label="Próximo ano" style="width:36px;height:32px;font-size:18px">›</button></div>
     </div>
@@ -7308,7 +7308,7 @@ function renderResumo(){
   const linha = (t,v,cor)=>`<div class="linha-fluxo"><span style="color:var(--text2)">${t}</span><b${cor?' style="color:'+cor+'"':''}>${v}</b></div>`;
   // Lingerie
   const abertos = S.lotes.filter(l=>l.status==='aberto').sort((a,b)=>b.criadoEm-a.criadoEm);
-  document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(cardLoteResumo).join('') : '<div class="vc-info" style="margin-bottom:8px">'+escapeHtml(nomeLingerie())+': nenhum lote aberto. Crie um em Produtos.</div>';
+  document.getElementById('rs-lingerie').innerHTML = abertos.length ? abertos.map(cardLoteResumo).join('') : '';
 
   // Marcas
   document.getElementById('rs-ano').textContent = resumoAno;
@@ -7316,13 +7316,15 @@ function renderResumo(){
   const cardsM = S.compras.filter(c=>c.status!=='finalizado' && !c.consorcioId).sort((a,b)=>b.criadoEm-a.criadoEm).map(cardCompraResumo).join('');
   const brindes = gruposBrinde();
   document.getElementById('rs-marcas').innerHTML = cardsM + brindes.abertos.map(cardBrindeResumo).join('');
+  // sem nada em andamento, o título não aparece
+  document.getElementById('rs-prod-titulo').style.display = (abertos.length || cardsM || brindes.abertos.length) ? 'flex' : 'none';
 
   // Consórcios
   const ativos = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
   const cardCons = cardConsorcioResumo;
   document.getElementById('rs-cons-titulo').textContent = nomeConsorcio();
-  document.getElementById('rs-cons-titulo').style.display = document.getElementById('rs-consorcios').style.display = S.produtosFixos.consorcio.oculto ? 'none' : '';
-  document.getElementById('rs-consorcios').innerHTML = ativos.length ? ativos.map(cardCons).join('') : '<div class="empty-sm">Nenhum consórcio em andamento.</div>';
+  document.getElementById('rs-cons-titulo').style.display = document.getElementById('rs-consorcios').style.display = (S.produtosFixos.consorcio.oculto || !ativos.length) ? 'none' : '';
+  document.getElementById('rs-consorcios').innerHTML = ativos.length ? ativos.map(cardCons).join('') : '';
 
   // Encerrados
   const lotesEnc = S.lotes.filter(l=>l.status==='fechado').sort((a,b)=>b.criadoEm-a.criadoEm);
