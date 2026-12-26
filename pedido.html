@@ -110,6 +110,28 @@ header{padding-top:clamp(12px,2vh,22px);padding-bottom:clamp(12px,2vh,20px)}
 #form h2{margin-top:clamp(12px,2.2vh,26px)}
 .drop{padding-top:clamp(9px,1.6vh,18px);padding-bottom:clamp(9px,1.6vh,18px)}
 #aviso-fim{margin-top:10px}
+.como{display:flex;gap:12px;align-items:center;background:var(--bg2);border-radius:16px;padding:10px 12px;margin-top:6px}
+.como svg{flex:none;width:64px;height:64px}
+.como ol{margin:0;padding-left:18px;font-size:14px;line-height:1.55}
+#cam{position:fixed;inset:0;z-index:60;background:#000;overflow:hidden;color:#fff}
+#cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam-moldura{position:absolute;left:50%;top:46%;width:min(80vw,52vh,420px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 0 0 200vmax rgba(0,0,0,.58)}
+.cam-moldura i{position:absolute;width:38px;height:38px;border:0 solid #fff}
+.cam-moldura i:nth-child(1){left:0;top:0;border-width:5px 0 0 5px;border-radius:14px 0 0 0}
+.cam-moldura i:nth-child(2){right:0;top:0;border-width:5px 5px 0 0;border-radius:0 14px 0 0}
+.cam-moldura i:nth-child(3){right:0;bottom:0;border-width:0 5px 5px 0;border-radius:0 0 14px 0}
+.cam-moldura i:nth-child(4){left:0;bottom:0;border-width:0 0 5px 5px;border-radius:0 0 0 14px}
+.cam-topo{position:absolute;left:56px;right:56px;top:calc(16px + env(safe-area-inset-top));text-align:center;font-size:17px;font-weight:600;line-height:1.35;text-shadow:0 1px 4px #000}
+.cam-x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:40px;height:40px;border:none;border-radius:20px;background:rgba(255,255,255,.2);color:#fff;font-size:20px;font-family:inherit}
+.cam-pe{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px}
+.cam-disparo{width:74px;height:74px;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.45);background-clip:padding-box;padding:0}
+.cam-disparo:active{transform:scale(.94)}
+.cam-disparo:disabled{opacity:.4}
+.cam-outra{background:none;border:none;color:#fff;font:inherit;font-size:14px;text-decoration:underline;padding:6px}
+.foto-btn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+.foto-btn svg{width:24px;height:24px;flex:none}
+.foto-btn.outra{background:none;box-shadow:none;border:1.5px solid var(--primary);color:var(--primary);font-size:16px;padding:13px}
+.galeria{display:block;margin:6px auto 4px;background:none;border:none;color:var(--text2);font:inherit;font-size:14px;text-decoration:underline;padding:8px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -120,6 +142,16 @@ header{padding-top:clamp(12px,2vh,22px);padding-bottom:clamp(12px,2vh,20px)}
   <div class="fio"><i></i><b>♥</b><i></i></div>
   <div class="by">por Natali Cruz</div>
 </header>
+<div id="cam" hidden role="dialog" aria-label="Foto da etiqueta">
+  <video playsinline muted autoplay></video>
+  <div class="cam-moldura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="cam-topo" id="cam-msg">Encaixe o nome e o preço no quadrado</div>
+  <button type="button" class="cam-x" id="cam-fechar" aria-label="Fechar câmera">✕</button>
+  <div class="cam-pe">
+    <button type="button" class="cam-disparo" id="cam-foto" aria-label="Tirar a foto"></button>
+    <button type="button" class="cam-outra" id="cam-outra">Usar a câmera do celular</button>
+  </div>
+</div>
 <div id="zoom" hidden><button type="button" aria-label="Fechar foto">✕</button><img alt="Foto da etiqueta"></div>
 <main>
 
@@ -131,16 +163,18 @@ header{padding-top:clamp(12px,2vh,22px);padding-bottom:clamp(12px,2vh,20px)}
   <input id="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678">
 
   <h2><span class="n">2</span>Suas peças</h2>
-  <div class="aviso" style="margin-top:0">Foto da etiqueta de cada peça. O valor é lido dela: <b>confira</b>.</div>
-  <div id="lista" style="margin-top:10px"></div>
-  <div class="dois">
-    <button type="button" class="drop" id="b-cam"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-1.6A1.5 1.5 0 0 1 9.8 4.6h4.4a1.5 1.5 0 0 1 1.3.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Câmera</button>
-    <button type="button" class="drop" id="b-gal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4.5 3 3 2-2L19 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Galeria</button>
+  <div class="como" id="como">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 16V7a3 3 0 0 1 3-3h9M48 4h9a3 3 0 0 1 3 3v9M60 48v9a3 3 0 0 1-3 3h-9M16 60H7a3 3 0 0 1-3-3v-9" fill="none" stroke="var(--primary)" stroke-width="3.5" stroke-linecap="round"/><rect x="13" y="12" width="38" height="40" rx="3" fill="#fff" stroke="#cbb" /><rect x="21" y="18" width="22" height="4" rx="1" fill="#333"/><text x="32" y="35" text-anchor="middle" font-size="10" font-weight="700" fill="#111" font-family="Arial,sans-serif">R$ 59,90</text><path d="M19 41v7M22 41v7M26 41v7M28 41v7M32 41v7M36 41v7M38 41v7M42 41v7M45 41v7" stroke="#333" stroke-width="1.6"/></svg>
+    <div>Tire <b>uma foto de cada etiqueta</b>. O preço aparece sozinho.</div>
   </div>
+  <div id="lista" style="margin-top:10px"></div>
+  <button type="button" class="btn foto-btn" id="b-cam"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-1.6A1.5 1.5 0 0 1 9.8 4.6h4.4a1.5 1.5 0 0 1 1.3.8L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span id="b-cam-t">Tirar foto da etiqueta</span></button>
+  <button type="button" class="galeria" id="b-gal">ou escolher uma foto da galeria</button>
+
   <input id="arq-cam" type="file" accept="image/*" capture="environment" hidden>
   <input id="arq-gal" type="file" accept="image/*" multiple hidden>
   <div class="aviso" id="aviso-fim" hidden>Ao enviar, o WhatsApp abre com o seu pedido pronto. <b>Escolha a conversa e toque em enviar</b> para chegar até mim. Depois de enviado, não dá para alterar por aqui: é só avisar pelo WhatsApp.</div>
-  <div class="fixo">
+  <div class="fixo" id="fixo" hidden>
     <div class="totbar"><span id="tot-n">0 peças</span><span id="tot-v">R$ 0,00</span></div>
     <div class="erro" id="erro" role="alert"></div>
     <button class="btn" type="button" id="enviar">Enviar pedido</button>
@@ -2560,6 +2594,11 @@ var qrcode = function() {
     var n = feitas.length, t = feitas.reduce(function(s,p){ return s + (p.cents||0); }, 0);
     $('tot-n').textContent = n + (n===1 ? ' peça' : ' peças');
     $('tot-v').textContent = moeda(t);
+    // o total e o Enviar só aparecem quando há o que enviar
+    var tem = n>0;
+    $('fixo').hidden = !tem; $('como').hidden = tem;
+    $('b-cam').classList.toggle('outra', tem);
+    $('b-cam-t').textContent = tem ? 'Fotografar outra peça' : 'Tirar foto da etiqueta';
     feitas.forEach(function(p,i){ p.titulo.textContent = 'Peça ' + (i+1); if(!p.nomeEditado) p.nomeInp.value = p.produto||''; });
   }
   function novaLinha(p){
@@ -2585,7 +2624,7 @@ var qrcode = function() {
     $('lista').insertBefore(d, depois ? depois.el : null);
   }
   function precos(t){
-  var r=[], re=/R\s*\$\s*(?:(\d{1,3}(?:\.\d{3})*|\d+)[,.](\d{2})|(\d{2,3})(00|90))(?!\d)/g; var m;
+  var r=[], re=/R\s*[$S]\s*(?:(\d{1,3}(?:\.\d{3})*|\d+)\s?[,.]\s?(\d{2})|(\d{2,3})(00|90))(?!\d)/g; var m;
   while((m=re.exec(t))) r.push(parseInt((m[1]||m[3]).replace(/\./g,''),10)*100 + parseInt(m[2]||m[4],10));
   return r.filter(function(x,i){ return x>=100 && x<=999900 && r.indexOf(x)===i; });
   }
@@ -2650,7 +2689,7 @@ var qrcode = function() {
   function nomeDaEtiqueta(fonte, dados){
     var linhas = [];
     (dados.blocks||[]).forEach(function(b){ b.paragraphs.forEach(function(p){ linhas = linhas.concat(p.lines); }); });
-    var linha = linhas.filter(function(l){ return /R\s*\$\s*\d/.test(l.text); })[0];
+    var linha = linhas.filter(function(l){ return /R\s*[$S]\s*\d/.test(l.text); })[0];
     if(!linha) return Promise.resolve('');
     var palavra = linha.words.filter(function(v){ return v.text.indexOf('$')>=0; })[0] || linha.words[0];
     var b = palavra.bbox;
@@ -2685,31 +2724,59 @@ var qrcode = function() {
     });
     return ocr;
   }
-  // Lê o preço: a leitura é sensível ao tamanho da foto, então tenta em 3 tamanhos até achar um preço só.
+  // Lê o preço de jeitos diferentes e só confirma quando duas leituras concordam: preço errado é pior que preço em branco.
+  // [divisão da página, largura, preto e branco] — testado com fotos de etiquetas reais
+  var PASSOS = [['6',1000,false], ['11',1000,true], ['11',800,false], ['6',700,false]];
+  function preparar(img, larg, pb){
+    var c = document.createElement('canvas'); c.width = larg; c.height = Math.round(img.height*larg/img.width);
+    var g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+    if(!pb) return c;
+    // preto e branco comparando cada ponto com a vizinhança (aguenta sombra e reflexo do plástico)
+    var im = g.getImageData(0,0,c.width,c.height), a = im.data, W = c.width, H = c.height, x, y, i;
+    var cinza = new Float32Array(W*H), S = new Float64Array((W+1)*(H+1)), r = Math.round(W/16);
+    for(y=0;y<H;y++){ var soma = 0; for(x=0;x<W;x++){ i = y*W+x; cinza[i] = a[4*i]*.3 + a[4*i+1]*.59 + a[4*i+2]*.11; soma += cinza[i]; S[(y+1)*(W+1)+x+1] = S[y*(W+1)+x+1] + soma; } }
+    for(y=0;y<H;y++) for(x=0;x<W;x++){
+      var x0 = Math.max(0,x-r), x1 = Math.min(W,x+r), y0 = Math.max(0,y-r), y1 = Math.min(H,y+r);
+      var media = (S[y1*(W+1)+x1] - S[y0*(W+1)+x1] - S[y1*(W+1)+x0] + S[y0*(W+1)+x0]) / ((x1-x0)*(y1-y0));
+      i = 4*(y*W+x); a[i] = a[i+1] = a[i+2] = cinza[y*W+x] < media*.82 ? 0 : 255;
+    }
+    g.putImageData(im,0,0); return c;
+  }
   function lerPreco(p){
     return carregarLeitor().then(function(w){
-      var tamanhos = [0, 1300, 1000], k = 0;
-      function tentar(){
-        if(k >= tamanhos.length) return 0;
-        var t = tamanhos[k++];
-        var fonte = t ? redimensionar(p.file, t) : Promise.resolve(p.file);
-        var lida;
-        return fonte.then(function(b){ lida = b; return w.recognize(b, {}, {text:true, blocks:true}); }).then(function(r){
-          var a = precos(r.data.text); dbg(p, (t||'orig') + ':' + a.length);
-          if(a.length!==1) return tentar();
-          return nomeDaEtiqueta(lida, r.data).then(function(n){ if(!p.nomeEditado) p.produto = n; return a[0]; });
-        });
-      }
-      return tentar();
+      return new Promise(function(ok, falha){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = falha; i.src = p.url; }).then(function(img){
+        var votos = {}, guardadas = {}, k = 0;
+        function fim(valor, certo){
+          if(!valor) return { cents:0 };
+          var g = guardadas[valor];
+          return nomeDaEtiqueta(g.tela.toDataURL('image/jpeg',0.9), g.dados).then(function(n){ if(!p.nomeEditado) p.produto = n; return { cents:valor, certo:certo }; });
+        }
+        function tentar(){
+          if(p.removida) return { cents:0 };
+          if(k >= PASSOS.length){ var vistos = Object.keys(votos); return fim(vistos.length===1 ? +vistos[0] : 0, false); }
+          var passo = PASSOS[k++], tela = preparar(img, passo[1], passo[2]);
+          return w.setParameters({ tessedit_pageseg_mode: passo[0] }).then(function(){ return w.recognize(tela.toDataURL('image/png'), {}, {text:true, blocks:true}); }).then(function(r){
+            var a = precos(r.data.text); dbg(p, passo.join('/') + ':' + a.join('+'));
+            if(a.length===1){
+              votos[a[0]] = (votos[a[0]]||0) + 1;
+              if(!guardadas[a[0]]) guardadas[a[0]] = { tela:tela, dados:r.data };
+              if(votos[a[0]]===2) return fim(a[0], true);
+            }
+            return tentar();
+          });
+        }
+        return tentar();
+      });
     });
   }
   function agendarLeitura(p){
     p.lendo = true; p.dica.className = 'dica'; p.dica.textContent = 'Lendo o preço…';
     leituraFila = leituraFila.then(function(){
       if(p.removida) return;
-      return lerPreco(p).then(function(c){
+      return lerPreco(p).then(function(lido){
+        var c = lido.cents;
         if(p.removida) return;
-        if(c && !p.editado){ p.cents = c; p.inp.value = moeda(c); p.dica.className = 'dica lido'; p.dica.textContent = 'Lido da etiqueta — confira'; }
+        if(c && !p.editado){ p.cents = c; p.inp.value = moeda(c); p.dica.className = 'dica lido'; p.dica.textContent = lido.certo ? 'Lido da etiqueta — confira' : 'Não tenho certeza: confira o valor'; }
         else if(!p.editado){ p.dica.className = 'dica nao'; p.dica.textContent = 'Não consegui ler: digite o valor'; }
       }).catch(function(e){
         dbg(p, 'ERRO:' + (e && (e.message||e)));
@@ -2719,6 +2786,9 @@ var qrcode = function() {
   }
   function adicionar(input){
     var lista = [].slice.call(input.files); input.value = '';
+    adicionarFotos(lista);
+  }
+  function adicionarFotos(lista){
     lista.forEach(function(file){
       var p = { file:null, url:'', cents:0, editado:false, lendo:true, preparando:true };
       pecas.push(p);
@@ -2731,7 +2801,53 @@ var qrcode = function() {
     });
   }
   $('zoom').addEventListener('click', function(){ this.hidden = true; });
-  $('b-cam').addEventListener('click', function(){ $('arq-cam').click(); });
+  // ── Câmera com moldura: só o que está dentro do quadrado vira a foto da peça.
+  var camFluxo = null, camVez = 0;
+  function abrirCamera(){
+    if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ $('arq-cam').click(); return; }
+    var vez = ++camVez;
+    $('cam').hidden = false; document.body.style.overflow = 'hidden';
+    $('cam-foto').disabled = true; $('cam-msg').textContent = 'Abrindo a câmera…';
+    navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ideal:'environment'}, width:{ideal:2560}, height:{ideal:1440} } }).then(function(fluxo){
+      if(vez!==camVez || $('cam').hidden){ fluxo.getTracks().forEach(function(t){ t.stop(); }); return; }
+      camFluxo = fluxo;
+      var v = $('cam').querySelector('video'); v.srcObject = fluxo;
+      v.onloadedmetadata = function(){ v.play(); $('cam-foto').disabled = false; $('cam-msg').textContent = 'Encaixe o nome e o preço no quadrado'; };
+    }).catch(function(){
+      if(vez===camVez) $('cam-msg').textContent = 'Não consegui abrir a câmera aqui. Toque em "Usar a câmera do celular".';
+    });
+  }
+  function fecharCamera(){
+    camVez++;
+    if(camFluxo) camFluxo.getTracks().forEach(function(t){ t.stop(); });
+    camFluxo = null; $('cam').querySelector('video').srcObject = null;
+    $('cam').hidden = true; document.body.style.overflow = '';
+  }
+  function fotografar(){
+    var v = $('cam').querySelector('video'), m = $('cam').querySelector('.cam-moldura');
+    if(!v.videoWidth) return;
+    // o vídeo cobre a tela (sobra cortada): converte o quadrado da tela para pontos do vídeo, com uma folga
+    var tela = v.getBoundingClientRect(), q = m.getBoundingClientRect();
+    var esc = Math.max(tela.width/v.videoWidth, tela.height/v.videoHeight);
+    var lado = q.width*1.08/esc;
+    var cx = v.videoWidth/2 + (q.left+q.width/2 - tela.left - tela.width/2)/esc;
+    var cy = v.videoHeight/2 + (q.top+q.height/2 - tela.top - tela.height/2)/esc;
+    lado = Math.min(lado, v.videoWidth, v.videoHeight);
+    var x = Math.max(0, Math.min(v.videoWidth-lado, cx-lado/2)), y = Math.max(0, Math.min(v.videoHeight-lado, cy-lado/2));
+    var c = document.createElement('canvas'); c.width = c.height = Math.round(lado);
+    c.getContext('2d').drawImage(v, x, y, lado, lado, 0, 0, c.width, c.height);
+    $('cam-foto').disabled = true;
+    c.toBlob(function(b){
+      fecharCamera();
+      if(b) adicionarFotos([new File([b], 'etiqueta.jpg', {type:'image/jpeg'})]);
+    }, 'image/jpeg', 0.9);
+  }
+  $('b-cam').addEventListener('click', abrirCamera);
+  $('cam-fechar').addEventListener('click', fecharCamera);
+  $('cam-foto').addEventListener('click', fotografar);
+  $('cam-outra').addEventListener('click', function(){ fecharCamera(); $('arq-cam').click(); });
+  // saiu da página: desliga a câmera
+  document.addEventListener('visibilitychange', function(){ if(document.hidden && !$('cam').hidden) fecharCamera(); });
   $('b-gal').addEventListener('click', function(){ $('arq-gal').click(); });
   $('arq-cam').addEventListener('change', function(){ adicionar(this); });
   $('arq-gal').addEventListener('change', function(){ adicionar(this); });
