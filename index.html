@@ -9173,6 +9173,11 @@ function clienteCombinaBusca(c, texto){
   const dig = q.replace(/\D/g,'');
   return dig.length>=2 && soDigitosTel(c.telefone).includes(dig);
 }
+// Atalho da venda para a página da cliente; o voltar traz de volta para a venda.
+function verCliente(id){
+  if(paginaPilha[paginaPilha.length-1]==='modal-cliente-detalhe' && clienteDetalheId===id) closeModal(paginaAberta);
+  else abrirDetalheCliente(id);
+}
 function iniciarBuscaCliente(sel){
   const ctx = sel.dataset.busca;
   const wrap = document.createElement('div');
@@ -9181,6 +9186,15 @@ function iniciarBuscaCliente(sel){
   sel.style.display = 'none';
   sel.parentNode.insertBefore(wrap, sel);
   const inp = wrap.children[0], lista = wrap.children[1];
+  // na venda já lançada: "Ver cliente" logo abaixo do nome
+  let ver = null;
+  if(ctx==='venda' || ctx==='pedido'){
+    ver = document.createElement('button'); ver.type='button'; ver.className='link-pix ver-cli';
+    ver.style.cssText = 'margin:4px 0 0;padding:6px 4px'; ver.textContent = 'Ver cliente ›'; ver.hidden = true;
+    ver.onclick = ()=>{ if(sel.value && cliente(sel.value)) verCliente(sel.value); };
+    wrap.appendChild(ver);
+  }
+  const atualizarVer = ()=>{ if(ver) ver.hidden = !(sel.value && cliente(sel.value)); };
   const opcoes = ()=>[...sel.options].filter(o=>o.value).map(o=>({id:o.value, nome:o.textContent, tel:(cliente(o.value)||{}).telefone||''}));
   const esconder = ()=>{ lista.style.display='none'; };
   function mostrar(){
@@ -9197,10 +9211,11 @@ function iniciarBuscaCliente(sel){
     sel.value = id;
     sel.dispatchEvent(new Event('change'));
     inp.value = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
+    atualizarVer();
     esconder();
   }
   inp.addEventListener('focus', ()=>{ inp.select(); mostrar(); });
-  inp.addEventListener('input', ()=>{ sel.value=''; mostrar(); });
+  inp.addEventListener('input', ()=>{ sel.value=''; atualizarVer(); mostrar(); });
   inp.addEventListener('blur', ()=>{
     setTimeout(()=>{
       esconder();
@@ -9221,7 +9236,7 @@ function iniciarBuscaCliente(sel){
       abrirNovoCliente(ctx==='lancar' ? true : ctx, nome);
     } else escolher(it.dataset.id);
   });
-  new MutationObserver(()=>{ inp.value = sel.value && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : ''; })
+  new MutationObserver(()=>{ inp.value = sel.value && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : ''; atualizarVer(); })
     .observe(sel, {childList:true});
 }
 document.querySelectorAll('select[data-busca]').forEach(iniciarBuscaCliente);
