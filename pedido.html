@@ -2534,6 +2534,8 @@ var qrcode = function() {
     $('b-cam').classList.toggle('outra', tem);
     $('b-cam-t').textContent = tem ? 'Fotografar outra peça' : 'Tirar foto da etiqueta';
     feitas.forEach(function(p,i){ p.titulo.textContent = 'Peça ' + (i+1); if(!p.nomeEditado) p.nomeInp.value = p.produto||''; });
+    if(!n && $('voltou')) $('voltou').remove();
+    agendarGuardar();
   }
   function novaLinha(p){
     var d = document.createElement('div'); d.className = 'peca';
@@ -2542,7 +2544,7 @@ var qrcode = function() {
     d.querySelector('.pf').addEventListener('click', function(){ $('zoom').querySelector('img').src = p.url; $('zoom').hidden = false; });
     p.el = d; p.titulo = d.querySelector('.pn'); p.inp = d.querySelector('input[inputmode]'); p.nomeInp = d.querySelector('.pnome'); p.dica = d.querySelector('.dica');
     p.nomeInp.value = p.produto||'';
-    p.nomeInp.addEventListener('input', function(){ p.produto = p.nomeInp.value.trim(); p.nomeEditado = true; });
+    p.nomeInp.addEventListener('input', function(){ p.produto = p.nomeInp.value.trim(); p.nomeEditado = true; agendarGuardar(); });
     p.inp.addEventListener('input', function(){
       var n = parseInt(p.inp.value.replace(/\D/g,'')||'0',10);
       p.cents = n; p.inp.value = n ? moeda(n) : '';
@@ -2734,6 +2736,58 @@ var qrcode = function() {
       });
     });
   }
+  // ── Rascunho: fotos e dados ficam no aparelho da cliente até o envio; se a página fechar, voltam.
+  // O original e o teste moram no mesmo endereço do GitHub, por isso o nome do banco leva o caminho.
+  var podeGuardar = false, relogioRascunho = null;
+  function cofre(modo, fazer){
+    return new Promise(function(ok, falha){
+      var r = indexedDB.open('pedido:' + location.pathname, 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore('r'); };
+      r.onerror = function(){ falha(r.error); };
+      r.onsuccess = function(){
+        var banco = r.result, tx = banco.transaction('r', modo), q = fazer(tx.objectStore('r'));
+        tx.oncomplete = function(){ banco.close(); ok(q && q.result); };
+        tx.onerror = tx.onabort = function(){ banco.close(); falha(tx.error); };
+      };
+    });
+  }
+  function guardarRascunho(){
+    clearTimeout(relogioRascunho);
+    if(!podeGuardar) return;
+    var lista = pecas.filter(function(p){ return p.file && p.el; }).map(function(p){
+      return { file:p.file, cents:p.cents||0, editado:!!p.editado, produto:p.produto||'', nomeEditado:!!p.nomeEditado, lendo:!!p.lendo, classe:p.dica.className, dica:p.dica.textContent };
+    });
+    cofre('readwrite', function(loja){
+      return lista.length ? loja.put({ t:Date.now(), id:pedidoId, nome:$('nome').value, tel:$('tel').value, pecas:lista }, 'rascunho') : loja.delete('rascunho');
+    }).catch(function(){});
+  }
+  function agendarGuardar(){ clearTimeout(relogioRascunho); relogioRascunho = setTimeout(guardarRascunho, 150); }
+  function apagarRascunho(){ podeGuardar = false; clearTimeout(relogioRascunho); cofre('readwrite', function(loja){ return loja.delete('rascunho'); }).catch(function(){}); }
+  function recuperarRascunho(){
+    if($('form').hidden){ apagarRascunho(); return; }
+    cofre('readonly', function(loja){ return loja.get('rascunho'); }).then(function(d){
+      podeGuardar = true;
+      if(!d || !d.pecas || Date.now()-d.t > 3*86400000 || pecas.length) return;
+      pedidoId = d.id || pedidoId;
+      if(d.nome) $('nome').value = d.nome;
+      if(d.tel) $('tel').value = d.tel;
+      d.pecas.forEach(function(g){
+        var p = { file:g.file, url:URL.createObjectURL(g.file), cents:g.cents, editado:g.editado, produto:g.produto, nomeEditado:g.nomeEditado, lendo:false, preparando:false };
+        pecas.push(p); novaLinha(p);
+        p.inp.value = g.cents ? moeda(g.cents) : ''; p.dica.className = g.classe; p.dica.textContent = g.dica;
+        if(g.lendo && !g.editado) agendarLeitura(p);
+      });
+      var aviso = document.createElement('div'); aviso.className = 'aviso'; aviso.id = 'voltou';
+      aviso.textContent = 'Suas fotos continuam aqui. Confira e toque em Enviar pedido.';
+      $('lista').parentNode.insertBefore(aviso, $('lista'));
+      somar();
+    }, function(){ podeGuardar = true; });
+  }
+  $('nome').addEventListener('input', agendarGuardar);
+  $('tel').addEventListener('input', agendarGuardar);
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) guardarRascunho(); });
+  window.addEventListener('pagehide', guardarRascunho);
+
   $('zoom').addEventListener('click', function(){ this.hidden = true; });
   $('b-cam').addEventListener('click', function(){ $('arq-cam').click(); });
   $('b-gal').addEventListener('click', function(){ $('arq-gal').click(); });
@@ -2756,6 +2810,7 @@ var qrcode = function() {
   }
 
   function concluir(msg){
+    apagarRascunho();
     $('form').hidden = true;
     $('feito').hidden = false;
     if(urlCaixa) $('feito').querySelector('b').textContent = 'Pedido recebido ✓';
@@ -2839,6 +2894,7 @@ var qrcode = function() {
     }
   }catch(e){}
   if(!numero) $('feito-acoes').remove();
+  recuperarRascunho();
 })();
 </script>
 </body>
