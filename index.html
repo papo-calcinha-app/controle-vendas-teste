@@ -4198,6 +4198,7 @@ function normalizarEstado(){
   }
 }
 function carregarCacheLocal(){
+  try{ minhaBase = JSON.parse(localStorage.getItem(SYNCED_KEY)).data; }catch(e){ minhaBase = null; }
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
     S = raw ? JSON.parse(raw) : estadoPadrao();
@@ -4222,7 +4223,7 @@ function datarPedidosFeitos(){
 function nomePedido(c){ return c.consorcioId || c.status==='finalizado' || pedidoJaFeito(c) ? 'Pedido '+formatDate(c.data).slice(0,5) : 'Pedido a fazer'; }
 function salvar(){
   datarPedidosFeitos();
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoParaPersistir())); }catch(e){}
+  guardarLocal(estadoParaPersistir());
   clearTimeout(salvarTimer);
   salvarTimer = setTimeout(salvarNoDrive, 400);
 }
@@ -4442,23 +4443,28 @@ function salvarNoDrive(){
 // Guarda a cópia do que o Drive já confirmou ter recebido. Na próxima abertura,
 // o que existe só no aparelho (venda lançada sem internet, por exemplo) é
 // reconhecido por não estar nessa cópia, e não é apagado pelo que veio do Drive.
+// "minhaBase" = o que ESTA tela sabe que está no Drive. Fica na memória de cada tela: o celular pode ter
+// duas abertas (navegador e ícone) dividindo o armazenamento, e usar a base gravada pela outra fazia a tela
+// antiga entender que o lançamento novo tinha sido apagado aqui, e apagava do Drive.
+let minhaBase = null;
 function marcarSincronizado(dados){
-  try{ localStorage.setItem(SYNCED_KEY, JSON.stringify({ email:(currentUser&&currentUser.email)||'', data:dados })); }catch(e){}
+  minhaBase = JSON.parse(JSON.stringify(dados));
+  try{ localStorage.setItem(SYNCED_KEY, JSON.stringify({ email:(currentUser&&currentUser.email)||'', data:minhaBase })); }catch(e){}
+}
+// O que fica no aparelho vai sempre junto da base da mesma tela, para a próxima abertura juntar certo.
+function guardarLocal(dados){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(dados)); }catch(e){}
+  if(minhaBase) try{ localStorage.setItem(SYNCED_KEY, JSON.stringify({ email:(currentUser&&currentUser.email)||'', data:minhaBase })); }catch(e){}
 }
 
 // Junta, no S em memória, o que mudou no Drive desde o último salvamento confirmado
-// (itens criados, editados ou apagados em outro aparelho) com o que mudou aqui.
-// Só mexe nas listas de dados; retorna true se algo mudou. Sem cópia confirmada da
-// mesma conta, não há como saber o que foi apagado de propósito, então só grava.
+// (itens criados, editados ou apagados em outro aparelho ou outra tela) com o que mudou aqui.
+// Só mexe nas listas de dados; retorna true se algo mudou.
 async function juntarComDriveAntesDeSalvar(local){
-  let sync=null;
-  try{ sync=JSON.parse(localStorage.getItem(SYNCED_KEY)||'null'); }catch(e){}
-  const email=(currentUser&&currentUser.email)||'';
-  if(!sync || !sync.data || sync.email!==email) return false;
   const remoto = await lerArquivo(dadosFileId);
   if(!remoto || typeof remoto!=='object') return false;
   const juntado = JSON.parse(JSON.stringify(remoto));
-  mesclarNaoSincronizado(juntado, local, sync.data);
+  mesclarNaoSincronizado(juntado, local, minhaBase || {});   // sem base: não apaga nada
   let mudou=false;
   for(const c of COLECOES_DADOS){
     if(!Array.isArray(juntado[c]) || !Array.isArray(S[c])) continue;
@@ -4488,7 +4494,7 @@ async function salvarNoDriveUmaVez(){
     // tinha sido apagada em outro aparelho (quem salva por último vencia).
     const mudouPeloDrive = await juntarComDriveAntesDeSalvar(dados);
     if(mudouPeloDrive) dados = estadoParaPersistir();
-    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(dados)); }catch(e){}
+    guardarLocal(dados);
     await salvarArquivoDrive(dadosFileId, dados);
     marcarSincronizado(dados);
     caixaArquivarConfirmados();
@@ -4591,11 +4597,13 @@ function aplicarDadosDoDrive(drive){
   try{ sync=JSON.parse(localStorage.getItem(SYNCED_KEY)||'null'); }catch(e){}
   const email=(currentUser&&currentUser.email)||'';
   let mudou=false;
+  const doDrive=JSON.parse(JSON.stringify(drive));
   // Só junta se há uma cópia "já confirmada" da mesma conta; sem ela não há como
   // saber o que foi apagado de propósito em outro aparelho.
   if(local && sync && sync.data && sync.email===email) mudou=mesclarNaoSincronizado(drive, local, sync.data);
   S=drive; normalizarEstado();
   if(!mudou) marcarSincronizado(estadoParaPersistir());
+  else minhaBase=doDrive;   // a base é o que veio do Drive, sem o que ainda falta subir
   return mudou;
 }
 
@@ -4620,7 +4628,7 @@ async function iniciarDrive(){
     }
   }
   if(ok){
-    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(estadoParaPersistir())); }catch(e){}
+    guardarLocal(estadoParaPersistir());
     mostrarApp();
     setSyncStatus('✓ conectado');
     if(precisaSalvar) salvarNoDrive();   // devolve ao Drive o que estava só neste aparelho
