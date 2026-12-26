@@ -132,6 +132,8 @@ header{padding-top:clamp(12px,2vh,22px);padding-bottom:clamp(12px,2vh,20px)}
 .foto-btn svg{width:24px;height:24px;flex:none}
 .foto-btn.outra{background:none;box-shadow:none;border:1.5px solid var(--primary);color:var(--primary);font-size:16px;padding:13px}
 .galeria{display:block;margin:6px auto 4px;background:none;border:none;color:var(--text2);font:inherit;font-size:14px;text-decoration:underline;padding:8px}
+.intro{text-align:center;font-size:14px;line-height:1.5;color:var(--text2);padding:12px 4px 0}
+.intro b{display:block;font-size:18px;color:var(--text);margin-bottom:2px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -156,13 +158,14 @@ header{padding-top:clamp(12px,2vh,22px);padding-bottom:clamp(12px,2vh,20px)}
 <main>
 
 <div id="form">
+  <div class="intro"><b>Faça seu pedido aqui</b>Separe as peças que você escolheu. Você vai tirar uma foto da etiqueta de cada uma e tocar em Enviar.</div>
   <h2><span class="n">1</span>Seus dados</h2>
   <label for="nome">Seu nome</label>
   <input id="nome" autocomplete="name" placeholder="Como você se chama">
   <label for="tel">Seu WhatsApp</label>
   <input id="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678">
 
-  <h2><span class="n">2</span>Suas peças</h2>
+  <h2><span class="n">2</span>Fotografe as etiquetas</h2>
   <div class="como" id="como">
     <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 16V7a3 3 0 0 1 3-3h9M48 4h9a3 3 0 0 1 3 3v9M60 48v9a3 3 0 0 1-3 3h-9M16 60H7a3 3 0 0 1-3-3v-9" fill="none" stroke="var(--primary)" stroke-width="3.5" stroke-linecap="round"/><rect x="13" y="12" width="38" height="40" rx="3" fill="#fff" stroke="#cbb" /><rect x="21" y="18" width="22" height="4" rx="1" fill="#333"/><text x="32" y="35" text-anchor="middle" font-size="8" font-weight="700" fill="#111" font-family="Arial,sans-serif">R$ 59,90</text><path d="M19 41v7M22 41v7M26 41v7M28 41v7M32 41v7M36 41v7M38 41v7M42 41v7M45 41v7" stroke="#333" stroke-width="1.6"/></svg>
     <ol><li>Uma foto para cada peça</li><li>Chegue perto: <b>o nome e o preço</b> precisam aparecer bem</li><li>Confira o valor que apareceu</li></ol>

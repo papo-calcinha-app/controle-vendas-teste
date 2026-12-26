@@ -7858,10 +7858,11 @@ async function desligarCaixa(){
   delete S.caixaEntrada; salvar(); caixaLista = null; caixaEditando = false;
   closeModal('modal-caixa'); renderCaixaCard();
 }
+// copia a explicação junto com o link: quem recebe já sabe o que fazer
 function copiarLinkClientes(){
-  const l = linkDasClientes();
-  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(()=>toast('Link para as clientes copiado: é só mandar para ela'), ()=>mostrarParaCopiar('Copie o link', l));
-  else mostrarParaCopiar('Copie o link', l);
+  const l = 'Oi! 😊 Para fazer seu pedido, separe as peças que você escolheu e abra o link. É só fotografar a etiqueta de cada uma e tocar em Enviar.\n\n' + linkDasClientes();
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(()=>toast('Mensagem com o link copiada: é só colar no WhatsApp'), ()=>mostrarParaCopiar('Copie a mensagem', l));
+  else mostrarParaCopiar('Copie a mensagem', l);
 }
 // Busca as fotos de um pedido: pedido novo = 1 chamada só; pedido antigo = uma chamada por foto.
 async function caixaBuscarFotos(p){
