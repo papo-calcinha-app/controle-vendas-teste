@@ -388,13 +388,11 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 #vendas-lista .cliente-row{padding:14px 15px 14px 19px;margin-bottom:8px}
 /* Busca de cliente: mesmo campo e mesma lista na aba Clientes e nos formulários. */
 .busca-campo{margin:0 0 12px}
-.busca-lista{max-height:190px;overflow-y:auto;margin-top:4px;border:.5px solid var(--border2);border-radius:12px;background:var(--bg)}
-.busca-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;font-size:14px;cursor:pointer;border-bottom:.5px solid var(--border)}
-.busca-item:last-child{border-bottom:none}
-.busca-item small{font-size:12px;color:var(--text2);white-space:nowrap}
-.busca-item:active{background:var(--bg2)}
-.busca-add{color:var(--primary);font-weight:600;justify-content:flex-start}
-.busca-vazio{padding:11px 13px;font-size:13px;color:var(--text2)}
+.cli-menu input{margin:0 0 6px}
+.cli-menu{scroll-margin-bottom:100px;max-height:min(55dvh,330px)}
+.cli-nova{color:var(--primary);font-weight:600;border-top:.5px solid var(--border2);border-radius:0 0 8px 8px}
+.cli-vazio{padding:10px 12px;font-size:13px;color:var(--text2)}
+.cli-sel b+small{display:block}
 .link-ver-tudo{background:none;border:none;font:inherit;font-size:13px;font-weight:600;color:var(--primary);padding:6px 0 6px 10px;cursor:pointer}
 .dia-venda{display:flex;justify-content:space-between;align-items:baseline}
 .dia-venda span+span{font-weight:600;color:var(--text2);letter-spacing:0;text-transform:none;font-size:12px}
@@ -9182,10 +9180,12 @@ function iniciarBuscaCliente(sel){
   const ctx = sel.dataset.busca;
   const wrap = document.createElement('div');
   wrap.style.cssText = 'flex:1;min-width:0';
-  wrap.innerHTML = '<input type="text" class="field-input" placeholder="Digite o nome da cliente" autocomplete="off" autocapitalize="words"><div class="busca-lista" style="display:none"></div>';
+  // mesmo modelo da escolha de produto: campo fechado com a seta, lista com ✓ e busca no topo
+  wrap.innerHTML = '<div class="ev-sel prod-wrap"><button type="button" class="prod-sel cli-sel" aria-haspopup="listbox" aria-expanded="false"></button>'
+    + '<div class="ev-sel-menu cli-menu" hidden><input type="text" class="field-input" placeholder="Buscar ou digitar o nome" aria-label="Buscar cliente" autocomplete="off" autocapitalize="words"><div role="listbox"></div></div></div>';
   sel.style.display = 'none';
   sel.parentNode.insertBefore(wrap, sel);
-  const inp = wrap.children[0], lista = wrap.children[1];
+  const botao = wrap.querySelector('.cli-sel'), menu = wrap.querySelector('.cli-menu'), inp = menu.querySelector('input'), lista = menu.lastElementChild;
   // na venda já lançada: "Ver cliente" logo abaixo do nome
   let ver = null;
   if(ctx==='venda' || ctx==='pedido'){
@@ -9194,50 +9194,57 @@ function iniciarBuscaCliente(sel){
     ver.onclick = ()=>{ if(sel.value && cliente(sel.value)) verCliente(sel.value); };
     wrap.appendChild(ver);
   }
-  const atualizarVer = ()=>{ if(ver) ver.hidden = !(sel.value && cliente(sel.value)); };
   const opcoes = ()=>[...sel.options].filter(o=>o.value).map(o=>({id:o.value, nome:o.textContent, tel:(cliente(o.value)||{}).telefone||''}));
-  const esconder = ()=>{ lista.style.display='none'; };
+  const tel = t=>t ? '<small>'+escapeHtml(formatarTelefone(t)||t)+'</small>' : '';
+  function atualizar(){
+    const o = opcoes().find(x=>x.id===sel.value);
+    botao.innerHTML = '<span>'+(o ? '<b>'+escapeHtml(o.nome)+'</b>'+tel(o.tel) : '<span style="color:var(--text2)">Escolha a cliente</span>')+'</span><svg class="icon ev-sel-seta" style="width:14px;height:14px;flex-shrink:0"><use href="#i-chevron"/></svg>';
+    if(ver) ver.hidden = !(o && cliente(o.id));
+  }
+  function fechar(){ menu.hidden = true; botao.setAttribute('aria-expanded','false'); }
+  function escolher(id){
+    sel.value = id;
+    sel.dispatchEvent(new Event('change'));
+    atualizar(); fechar();
+  }
   function mostrar(){
     const q = normBusca(inp.value), todas = opcoes();
     const achadas = todas.filter(o=>clienteCombinaBusca({nome:o.nome, telefone:o.tel}, inp.value));
     const exata = todas.some(o=>normBusca(o.nome)===q);
-    let h = achadas.map(o=>`<div class="busca-item" data-id="${o.id}"><span>${escapeHtml(o.nome)}</span>${o.tel?'<small>'+escapeHtml(formatarTelefone(o.tel))+'</small>':''}</div>`).join('');
-    if(q && !exata) h += `<div class="busca-item busca-add" data-add="1">＋ Adicionar “${escapeHtml(inp.value.trim())}” como nova cliente</div>`;
-    if(!h) h = '<div class="busca-vazio">Nenhuma cliente ainda. Digite o nome para cadastrar.</div>';
+    let h = achadas.map(o=>'<button type="button" class="ev-sel-item'+(o.id===sel.value?' sel':'')+'" role="option" aria-selected="'+(o.id===sel.value)+'" data-id="'+o.id+'"><span>'+escapeHtml(o.nome)+tel(o.tel)+'</span>'+(o.id===sel.value?'<span class="ev-sel-ok">✓</span>':'')+'</button>').join('');
+    if(q && !achadas.length) h = '<div class="cli-vazio">Nenhuma cliente com esse nome.</div>';
+    h += '<button type="button" class="ev-sel-item cli-nova" data-add="1">'+(q && !exata ? '＋ Adicionar “'+escapeHtml(inp.value.trim())+'”' : '＋ Nova cliente')+'</button>';
     lista.innerHTML = h;
-    lista.style.display = 'block';
   }
-  function escolher(id){
-    sel.value = id;
-    sel.dispatchEvent(new Event('change'));
-    inp.value = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
-    atualizarVer();
-    esconder();
-  }
-  inp.addEventListener('focus', ()=>{ inp.select(); mostrar(); });
-  inp.addEventListener('input', ()=>{ sel.value=''; atualizarVer(); mostrar(); });
-  inp.addEventListener('blur', ()=>{
-    setTimeout(()=>{
-      esconder();
-      if(!sel.value){
-        const q = normBusca(inp.value);
-        const exatas = q ? opcoes().filter(o=>normBusca(o.nome)===q) : [];
-        if(exatas.length===1) escolher(exatas[0].id);
-      }
-    }, 150);
+  botao.addEventListener('click', e=>{
+    e.stopPropagation();
+    const abrir = menu.hidden;
+    fecharSeletorLote();
+    if(!abrir) return;
+    inp.value = ''; mostrar();
+    menu.hidden = false; botao.setAttribute('aria-expanded','true');
+    const atual = lista.querySelector('.sel'); menu.scrollTop = atual ? Math.max(0, atual.offsetTop-90) : 0;
+    menu.scrollIntoView({block:'nearest'});   // o teclado só abre se ela tocar na busca
   });
-  lista.addEventListener('mousedown', e=>{
+  inp.addEventListener('input', mostrar);
+  inp.addEventListener('keydown', e=>{
+    if(e.key!=='Enter') return;
     e.preventDefault();
+    const itens = lista.querySelectorAll('[data-id]');
+    if(itens.length===1) escolher(itens[0].dataset.id);
+  });
+  menu.addEventListener('click', e=>{
+    e.stopPropagation();
     const it = e.target.closest('[data-id],[data-add]');
     if(!it) return;
     if(it.dataset.add){
       const nome = inp.value.trim();
-      esconder();
+      fechar();
       abrirNovoCliente(ctx==='lancar' ? true : ctx, nome);
     } else escolher(it.dataset.id);
   });
-  new MutationObserver(()=>{ inp.value = sel.value && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : ''; atualizarVer(); })
-    .observe(sel, {childList:true});
+  new MutationObserver(atualizar).observe(sel, {childList:true});
+  atualizar();
 }
 document.querySelectorAll('select[data-busca]').forEach(iniciarBuscaCliente);
 
