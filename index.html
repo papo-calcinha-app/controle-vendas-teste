@@ -387,7 +387,8 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 #lista-clientes .cliente-row{padding:13px 15px;margin-bottom:10px}
 #vendas-lista .cliente-row{padding:14px 15px 14px 19px;margin-bottom:8px}
 /* Busca de cliente: mesmo campo e mesma lista na aba Clientes e nos formulários. */
-.busca-campo{margin:0 0 12px}
+/* buscas das listas com o mesmo visual do campo de cliente, e uma lupa */
+input.field-input.busca-campo{margin:0 0 12px;min-height:44px;font-size:15px;color:var(--text);border:1px solid var(--accent);border-radius:14px;padding:10px 14px 10px 40px;outline:none;background:var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a8687c' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 14px center}
 .cli-campo{position:relative}
 .cli-campo input.cli-sel{display:block;width:100%;min-height:44px;padding-right:38px;text-overflow:ellipsis;outline:none;cursor:text;scroll-margin-top:120px}
 .cli-campo .ev-sel-seta{position:absolute;right:14px;top:50%;margin-top:-7px;pointer-events:none}
@@ -781,7 +782,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
   <div id="screen-vendas" class="screen">
     <div class="tela-topo"><h2 class="screen-title" style="margin-bottom:0">Vendas</h2></div>
     <div id="caixa-card"></div>
-    <input type="search" id="busca-vendas" class="field-input busca-campo" placeholder="Buscar por cliente" autocomplete="off" oninput="renderListaVendas()">
+    <input type="search" id="busca-vendas" class="field-input busca-campo" placeholder="Buscar por nome ou telefone" autocomplete="off" oninput="renderListaVendas()">
     <div id="vendas-filtros"></div>
     <div id="vendas-lista"></div>
   </div>
