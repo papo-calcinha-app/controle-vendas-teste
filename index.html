@@ -3821,6 +3821,26 @@ function corrigirOrientacaoImagem(file){
     reader.readAsDataURL(file);
   });
 }
+// Com a primeira foto, as fotos passam a ser a venda: o que estava digitado sai (senão contava em dobro)
+// e volta se ela tirar todas. A lembrança fica na própria lista de fotos.
+function fotosAssumem(ctx, lista){
+  if(lista.length) return;
+  const q = document.getElementById(ctx+'-qtd'), val = document.getElementById(ctx+'-valor');
+  const c = parseInt(val.dataset.cents||'0',10);
+  lista.antes = c ? { q:q.value, c } : null;
+  q.value = ''; val.dataset.cents = 0; val.value = '';
+}
+function fotosDevolvem(ctx, lista){
+  if(lista.length || !lista.antes) return;
+  document.getElementById(ctx+'-qtd').value = lista.antes.q;
+  const val = document.getElementById(ctx+'-valor'); val.dataset.cents = lista.antes.c; val.value = formatMoney(lista.antes.c);
+  lista.antes = null;
+}
+function avisoFotos(lista){
+  const a = lista.antes; if(!a || !lista.length) return '';
+  const n = parseInt(a.q||'0',10);
+  return '<div class="alert a-warn">Total calculado pelas fotos (antes: '+formatMoney(a.c)+(n ? ', '+pl(n,'peça','peças') : '')+')</div>';
+}
 // Peças do Nova venda: cada foto = 1 peça + o valor dela. Opcional: sem foto, ela digita só o total.
 let lcTrocarIdx = null;
 function lcAjustar(dq, dv){
@@ -4020,6 +4040,7 @@ function lcFotoEscolhida(e){
   files.forEach(f0=>{
     corrigirOrientacaoImagem(f0).then(dataUrl=>{
       const f={ name: f0.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data:dataUrl, driveId:null, driveLink:null, valorCents:0, editado:false, lendo:true, dica:'' };
+      fotosAssumem('lancar', fotosAtuais);
       fotosAtuais.push(f);
       lcAjustar(1,0);
       renderFotosAtuais();
@@ -4039,7 +4060,7 @@ function lcFotoTrocada(e){
 }
 function renderFotosAtuais(){
   const el = document.getElementById('lancar-fotos-list');
-  el.innerHTML = fotosAtuais.map((f,i)=>`
+  el.innerHTML = avisoFotos(fotosAtuais) + fotosAtuais.map((f,i)=>`
     <div class="thumb" style="align-items:center">
       <img src="${f.data}" alt="" style="width:56px;height:56px;cursor:pointer" onclick="zoomFotoUrl(this.src)">
       <div style="flex:1;min-width:0">
@@ -4056,6 +4077,7 @@ async function rmFotoAtual(i){
   if(!(await perguntar('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?', 'Tirar', true))) return;
   fotosAtuais.splice(i,1);
   lcAjustar(-1, -(f.valorCents||0));
+  fotosDevolvem('lancar', fotosAtuais);
   renderFotosAtuais();
 }
 
@@ -7367,7 +7389,11 @@ let atencaoAberta = false;
 function alternarAtencao(){ atencaoAberta = !atencaoAberta; renderResumoGeral(); }
 function renderResumoGeral(){
   const itens = [];
-  const add = (nivel, texto, tela)=>itens.push({nivel, texto, tela});
+  const add = (nivel, texto, tela, acao)=>itens.push({nivel, texto, tela, acao});
+  // vendas gravadas sem valor (ou sem peças): o toque abre a venda para corrigir
+  const semValor = (id, cliId, data, abrir)=>{ const c = cliId && cliente(cliId); add('danger', `<b>Venda sem valor</b>${c ? ' · '+escapeHtml(c.nome) : ''} · ${formatDate(data)}`, '', abrir+"('"+id+"')"); };
+  S.vendas.filter(v=>!(v.valorTotalCents>0) || !(v.quantidadePecas>0)).forEach(v=>semValor(v.id, v.clienteId, v.data, 'abrirDetalheVenda'));
+  S.pedidos.filter(p=>!(((p.tipo && p.tipo!=='venda') ? p.custoCents : p.valorVendaCents)>0)).forEach(p=>semValor(p.id, p.clienteId, p.data, 'abrirEditarPedido'));
   // contas
   const atrasadas = S.contas.filter(contaAtrasada);
   if(atrasadas.length) add('danger', `<b>${pl(atrasadas.length,'conta atrasada','contas atrasadas')}</b> aos fornecedores · ${formatMoney(atrasadas.reduce((s,c)=>s+c.valorCents,0))}`, 'contas');
@@ -7405,7 +7431,7 @@ function renderResumoGeral(){
   // com só 4 avisos, "Ver mais (1)" ocuparia o mesmo espaço do próprio aviso
   const recolhe = itens.length>4;
   document.getElementById('rg-atencao').innerHTML = itens.length
-    ? (recolhe && !atencaoAberta ? itens.slice(0,3) : itens).map(i=>`<div class="info-card" style="margin-bottom:6px;border-left:4px solid ${cor[i.nivel]};cursor:pointer;font-size:13px" onclick="go('${i.tela}')">${i.texto}</div>`).join('')
+    ? (recolhe && !atencaoAberta ? itens.slice(0,3) : itens).map(i=>`<div class="info-card" style="margin-bottom:6px;border-left:4px solid ${cor[i.nivel]};cursor:pointer;font-size:13px" onclick="${i.acao || "go('"+i.tela+"')"}">${i.texto}</div>`).join('')
       + (recolhe ? '<button type="button" class="link-pix" style="margin-top:2px" onclick="alternarAtencao()">'+(atencaoAberta ? 'Ver menos' : 'Ver mais ('+(itens.length-3)+')')+'</button>' : '')
     : '<div class="empty-sm">Tudo em dia, nada urgente.</div>';
 }
@@ -8163,7 +8189,7 @@ function recalcularPedidoFornecedor(compraId){
 // Peças da venda: cada peça = uma foto + o valor dela. Editar aqui só vale depois do Salvar.
 let vdFotos = [], vdTrocarIdx = null;
 function vdRenderFotos(){
-  document.getElementById('vd-fotos-list').innerHTML = vdFotos.map((f,i)=>{
+  document.getElementById('vd-fotos-list').innerHTML = avisoFotos(vdFotos) + vdFotos.map((f,i)=>{
     const img = f.data
       ? '<img src="'+f.data+'" alt="" style="width:56px;height:56px;cursor:pointer" onclick="zoomFotoUrl(this.src)">'
       : '<span class="ti"><svg class="icon"><use href="#i-image"/></svg></span>';
@@ -8212,6 +8238,7 @@ function vdFotoEscolhida(e){
   files.forEach(f0=>{
     corrigirOrientacaoImagem(f0).then(data=>{
       const f={ name: f0.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null, valorCents:0 };
+      fotosAssumem('vd', vdFotos);
       vdFotos.push(f);
       vdAjustar(1, 0);
       vdAgendarLeitura(f);
@@ -8233,11 +8260,12 @@ async function vdRemoverFoto(i){
   if(!(await perguntar('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?', 'Tirar', true))) return;
   vdFotos.splice(i,1);
   vdAjustar(-1, -(f.valorCents||0));
+  fotosDevolvem('vd', vdFotos);
   vdRenderFotos();
 }
 let pdFotos = [], pdTrocarIdx = null;
 function pdRenderFotos(){
-  document.getElementById('pd-fotos-list').innerHTML = pdFotos.map((f,i)=>{
+  document.getElementById('pd-fotos-list').innerHTML = avisoFotos(pdFotos) + pdFotos.map((f,i)=>{
     const img = f.data
       ? '<img src="'+f.data+'" alt="" style="width:56px;height:56px;cursor:pointer" onclick="zoomFotoUrl(this.src)">'
       : '<span class="ti"><svg class="icon"><use href="#i-image"/></svg></span>';
@@ -8287,6 +8315,7 @@ function pdFotoEscolhida(e){
   files.forEach(f0=>{
     corrigirOrientacaoImagem(f0).then(data=>{
       const f={ name: f0.name || ('foto-'+Date.now()+'.jpg'), type:'image/jpeg', data, driveId:null, driveLink:null, valorCents:0 };
+      fotosAssumem('pd', pdFotos);
       pdFotos.push(f);
       pdAjustar(1, 0);
       pdAgendarLeitura(f);
@@ -8308,6 +8337,7 @@ async function pdRemoverFoto(i){
   if(!(await perguntar('Tirar a peça '+(i+1)+(f.valorCents?' ('+formatMoney(f.valorCents)+')':'')+'?', 'Tirar', true))) return;
   pdFotos.splice(i,1);
   pdAjustar(-1, -(f.valorCents||0));
+  fotosDevolvem('pd', pdFotos); atualizarParcelasPreview();
   pdRenderFotos();
 }
 // Seletor de lote igual ao do Nova venda: um selo que abre uma lista pequena logo abaixo.
@@ -8331,6 +8361,8 @@ async function salvarEdicaoVenda(){
   }
   if(!document.getElementById('vd-data').value){ toast('Escolha a data da venda'); return; }
   if(pecaSemValor(vdFotos)) return;
+  if(!(qtdNova>0)){ toast('Informe a quantidade de peças'); return; }
+  if(!(parseInt(document.getElementById('vd-valor').dataset.cents||'0',10)>0)){ toast('Informe o valor de etiqueta do produto'); return; }
   if(virando){
     const era = pedido(v.id);
     if((era.compraId || (era.parcelas||[]).length) && !(await perguntar('Passar para Lingerie? A venda sai do pedido ao fornecedor e as parcelas deixam de existir.', 'Continuar'))) return;
