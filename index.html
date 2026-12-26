@@ -1453,7 +1453,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
       <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.4">Opcional. Já vem preenchida nos novos pedidos e consórcios desse fornecedor.</div>
     </div>
     <button class="btn btn-primary mt16" onclick="salvarProduto()">Salvar</button>
-    <span id="prod-btn-excluir" style="display:none"></span>
+    <button type="button" id="prod-btn-excluir" class="btn btn-danger mt8" style="display:none" onclick="excluirProduto()"><svg class="icon"><use href="#i-trash"/></svg> Excluir produto</button>
   </div>
 </div>
 
