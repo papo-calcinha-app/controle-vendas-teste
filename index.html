@@ -397,6 +397,18 @@ input.field-input.busca-campo{margin:0 0 12px;min-height:44px;font-size:15px;col
 .cli-nova{position:sticky;bottom:0;background:var(--bg2);color:var(--primary);font-weight:600;border-top:.5px solid var(--border2);border-radius:0;padding-top:12px;padding-bottom:12px}
 /* em janela (mesclar, consórcio) a lista empurra o conteúdo: flutuando, ficava cortada */
 .modal .cli-menu{position:static;width:100%;min-width:0;margin-top:6px}
+/* menu da engrenagem e Meus dados, iguais aos do Reembolso */
+.cfg-menu{position:fixed;right:12px;top:56px;z-index:60;min-width:250px;max-width:calc(100vw - 24px);background:var(--bg2);border:.5px solid var(--border2);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:6px}
+.cfg-menu[hidden],.cfg-menu button[hidden]{display:none}
+.cfg-menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:none;font:inherit;font-size:14.5px;color:var(--text);padding:12px;border-radius:9px;cursor:pointer}
+.cfg-menu button:active{background:var(--bg3)}
+.cfg-menu button .icon{width:18px;height:18px;flex-shrink:0;color:var(--text2)}
+.cfg-menu button.danger,.cfg-menu button.danger .icon{color:var(--red)}
+.cfg-sep{height:.5px;background:var(--border);margin:4px 6px}
+#screen-config .info-card .btn{display:inline-flex;margin-left:0;margin-right:0}
+#screen-config .pf{display:block;padding:0;border:none;margin-bottom:9px}
+#screen-config .pf .fl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
+#screen-config .pf .fv{font-size:14px;font-weight:400;color:var(--text);margin-top:1px;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .cli-vazio{padding:10px 12px;font-size:13px;color:var(--text2)}
 .link-ver-tudo{background:none;border:none;font:inherit;font-size:13px;font-weight:600;color:var(--primary);padding:6px 0 6px 10px;cursor:pointer}
 .dia-venda{display:flex;justify-content:space-between;align-items:baseline}
@@ -604,7 +616,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
       Controle de Vendas · TESTE
     </div>
     <div style="display:flex;gap:4px">
-      <button class="btn-help" onclick="go('config')" title="Configurações"><svg class="icon" style="width:18px;height:18px"><use href="#i-gear"/></svg></button>
+      <button class="btn-help" id="btn-cfg" onclick="toggleMenuCfg(event)" aria-haspopup="menu" aria-expanded="false" aria-label="Configurações" title="Configurações"><svg class="icon" style="width:18px;height:18px"><use href="#i-gear"/></svg></button>
       <button class="btn-help" onclick="alternarTema()" id="btn-tema" title="Alternar tema"><svg class="icon"><use href="#i-moon"/></svg></button>
     </div>
   </div>
@@ -982,23 +994,29 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
       <span id="pd-btn-excluir" class="exp-actions" style="display:none;position:absolute;right:0;top:0;margin:0"><button class="danger" onclick="excluirPedido()" title="Excluir" aria-label="Excluir"><svg class="icon"><use href="#i-trash"/></svg></button></span>
   </div>
 
+  <div class="cfg-menu" id="cfg-menu" role="menu" hidden>
+    <button type="button" role="menuitem" onclick="fecharMenuCfg();go('config')"><svg class="icon"><use href="#i-person"/></svg>Meus dados</button>
+    <button type="button" role="menuitem" id="cfg-item-instalar" hidden onclick="fecharMenuCfg();instalarApp()"><svg class="icon"><use href="#i-download"/></svg>Instalar app</button>
+    <div class="cfg-sep"></div>
+    <button type="button" role="menuitem" class="danger" onclick="fecharMenuCfg();sair()"><svg class="icon"><use href="#i-door"/></svg>Sair</button>
+  </div>
+
   <div id="screen-config" class="screen">
-    <h2 class="screen-title">Configurações</h2>
+    <h2 class="screen-title">Meus dados</h2>
     <div class="slabel">Conta</div>
-    <div class="info-card" style="font-size:13px">
-      <div id="config-conta-info">Conectada</div>
-      <button class="btn btn-sm btn-ghost mt8" onclick="sair()"><svg class="icon"><use href="#i-door"/></svg> Sair da conta</button>
+    <div class="info-card" style="font-size:13px"><div id="config-conta-info">Conectada</div></div>
+    <div class="slabel">Receber por Pix</div>
+    <div class="info-card">
+      <div class="pf"><div class="fl">Chave Pix</div><div class="fv" id="ver-pix-chave"></div></div>
+      <div class="pf"><div class="fl">Nome de quem recebe</div><div class="fv" id="ver-pix-nome"></div></div>
+      <div class="pf"><div class="fl">Cidade</div><div class="fv" id="ver-pix-cidade"></div></div>
+      <button class="btn btn-sm mt8" onclick="editarPix()" style="width:auto"><svg class="icon" style="width:13px;height:13px"><use href="#i-pencil"/></svg> Editar</button>
     </div>
-    <div class="slabel" style="margin-top:16px">Receber por Pix</div>
-    <div class="info-card" style="font-size:13px">
-      Aparece como "Gerar código Pix" ao registrar um pagamento. Fica salvo na conta conectada.
-      <div class="slabel" style="margin-top:12px">Chave Pix</div>
-      <input type="text" id="cfg-pix-chave" class="field-input" placeholder="E-mail, telefone, CPF ou chave aleatória" autocapitalize="off">
-      <div style="display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:8px">
-        <div><div class="slabel">Nome de quem recebe</div><input type="text" id="cfg-pix-nome" class="field-input" placeholder="Nome completo"></div>
-        <div><div class="slabel">Cidade</div><input type="text" id="cfg-pix-cidade" class="field-input" placeholder="Ex.: São Paulo"></div>
-      </div>
-      <button class="btn btn-sm btn-primary mt8" onclick="salvarPixConfig()">Salvar Pix</button>
+    <div class="slabel">Pedidos pelo link</div>
+    <div class="info-card">
+      <div class="pf"><div class="fl">Situação</div><div class="fv" id="ver-cx-situacao"></div></div>
+      <div class="pf"><div class="fl">WhatsApp para as clientes</div><div class="fv" id="ver-cx-whats"></div></div>
+      <button class="btn btn-sm mt8" onclick="configurarCaixa()" style="width:auto"><svg class="icon" style="width:13px;height:13px"><use href="#i-pencil"/></svg> Editar</button>
     </div>
     <div class="slabel" style="margin-top:16px">Armazenamento</div>
     <div class="info-card" style="font-size:13px">
@@ -1011,14 +1029,23 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
       </label>
       </div>
     </div>
-    <div class="slabel" style="margin-top:16px">Instalar app</div>
-    <div class="info-card" style="font-size:13px">
-      Instale o app na tela inicial do celular para acesso rápido, mesmo offline.
-      <button class="btn btn-primary mt8" id="btn-instalar" onclick="instalarApp()" style="display:none"><svg class="icon"><use href="#i-download"/></svg> Instalar app</button>
-    </div>
   </div>
 
 </div>
+</div>
+
+<div class="modal-overlay" id="modal-cfg-pix">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-cfg-pix')" aria-label="Fechar">✕</button>
+    <div class="modal-title">Receber por Pix</div>
+    <div class="slabel">Chave Pix</div>
+    <input type="text" id="cfg-pix-chave" class="field-input" placeholder="E-mail, telefone, CPF ou chave aleatória" autocapitalize="off">
+    <div class="slabel mt8">Nome de quem recebe</div>
+    <input type="text" id="cfg-pix-nome" class="field-input" placeholder="Nome completo">
+    <div class="slabel mt8">Cidade</div>
+    <input type="text" id="cfg-pix-cidade" class="field-input" placeholder="Ex.: São Paulo">
+    <button class="btn btn-primary mt16" onclick="salvarPixConfig()">Salvar</button>
+  </div>
 </div>
 
 <div class="modal-overlay" id="modal-caixa">
@@ -3808,6 +3835,21 @@ let pedidoEditId=null, marcaAnteriorId='';
 let filtroVendasLotes=[];
 let filtroVendasStatus=[];
 let deferredPrompt=null;
+function fecharMenuCfg(){
+  const m=document.getElementById('cfg-menu'), b=document.getElementById('btn-cfg');
+  if(m) m.hidden = true;
+  if(b) b.setAttribute('aria-expanded','false');
+}
+function toggleMenuCfg(e){
+  e.stopPropagation();
+  const m=document.getElementById('cfg-menu');
+  if(!m.hidden){ fecharMenuCfg(); return; }
+  m.style.top = (document.querySelector('.hdr').getBoundingClientRect().bottom + 6) + 'px';
+  document.getElementById('cfg-item-instalar').hidden = !deferredPrompt;
+  m.hidden = false; document.getElementById('btn-cfg').setAttribute('aria-expanded','true');
+}
+document.addEventListener('click', e=>{ if(!e.target.closest('#cfg-menu')) fecharMenuCfg(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') fecharMenuCfg(); });
 let fotosAtuais=[];
 let linkProdutoAtual='';
 
@@ -7875,7 +7917,15 @@ function renderCaixaCard(){
   const n = caixaLista ? caixaLista.length : 0;
   el.innerHTML = '<div class="cx-barra"><button class="cx-b'+(n>0?' on':'')+'" onclick="abrirCaixa()"><svg class="icon" style="display:inline-block;vertical-align:-3px"><use href="#i-download"/></svg> '+(n>0 ? n+(n===1?' pedido novo':' pedidos novos') : 'Pedidos recebidos')+'</button><button class="cx-b" onclick="copiarLinkClientes()"><svg class="icon" style="display:inline-block;vertical-align:-3px"><use href="#i-link"/></svg> Link para clientes</button></div>'+(caixaErro && !n ? '<div class="caixa-lk" style="padding-top:0">'+escapeHtml(caixaErro)+'</div>' : '');
 }
+// a configuração fica em Configurações, longe da tela de pedidos
+function configurarCaixa(){
+  caixaEditando = true; caixaDeDados = true;
+  renderCaixaModal();
+  openModal('modal-caixa');
+}
+let caixaDeDados = false;
 function abrirCaixa(){
+  caixaDeDados = false;
   caixaEditando = !caixaCfg();
   renderCaixaModal();
   openModal('modal-caixa');
@@ -7897,6 +7947,7 @@ function linkDasClientes(){
 function renderCaixaModal(){
   const el = document.getElementById('caixa-corpo');
   const c = S.caixaEntrada || {};
+  document.querySelector('#modal-caixa .modal-title').textContent = caixaEditando ? 'Pedidos pelo link' : 'Pedidos recebidos';
   if(caixaEditando){
     el.innerHTML = `
       <div class="cx-info" style="margin-bottom:10px">Cole aqui o código do recebedor (o guia mostra como criar) e a senha que você escolheu nele.</div>
@@ -7936,12 +7987,8 @@ function renderCaixaModal(){
         <button class="btn btn-ghost" style="flex:0 0 auto;width:auto" onclick="descartarRecebido('${p.id}')">Descartar</button>
       </div></div>`;
   }).join('');
-  const aviso = caixaErro ? `<div class="alert a-warn">${escapeHtml(caixaErro)}. Confira a senha ou a internet.</div>` : '';
-  el.innerHTML = aviso + (itens || (caixaLista===null ? '<div class="cx-info">Carregando…</div>' : '<div class="cx-info" style="text-align:center;padding:14px 0">Nenhum pedido novo.</div>')) + `
-    <div class="slabel" style="margin:16px 0 6px">Link para as clientes</div>
-    <div class="cx-info" style="word-break:break-all;user-select:all">${escapeHtml(linkDasClientes())}</div>
-    <div class="cx-acoes"><button class="btn" onclick="copiarLinkClientes()">Copiar link</button>
-    <button class="btn btn-ghost" style="flex:0 0 auto;width:auto" onclick="caixaEditando=true;renderCaixaModal()">Ajustes</button></div>`;
+  const aviso = caixaErro ? `<div class="alert a-warn">${escapeHtml(caixaErro)}. Confira a internet. Se continuar, veja a senha em Meus dados.</div>` : '';
+  el.innerHTML = aviso + (itens || (caixaLista===null ? '<div class="cx-info">Carregando…</div>' : '<div class="cx-info" style="text-align:center;padding:14px 0">Nenhum pedido novo.</div>')) + ``;
 }
 function salvarCaixaCfg(){
   let cod = document.getElementById('cx-codigo').value.trim();
@@ -7953,12 +8000,14 @@ function salvarCaixaCfg(){
   if(whats && !telefoneValido(whats)){ toast('WhatsApp incompleto: DDD + número'); return; }
   S.caixaEntrada = { codigo:cod, senha, whats: whats ? formatarTelefone(whats) : '' };
   salvar(); caixaEditando = false; caixaLista = null; caixaErro = '';
-  renderCaixaModal(); renderCaixaCard(); caixaAtualizar(true);
+  if(caixaDeDados){ closeModal('modal-caixa'); preencherPixConfig(); toast('Salvo'); }
+  else renderCaixaModal();
+  renderCaixaCard(); caixaAtualizar(true);
 }
 async function desligarCaixa(){
   if(!(await perguntar('Desligar os pedidos pelo link? Os pedidos que já estão na caixa continuam guardados no Google dela.', 'Desligar'))) return;
   delete S.caixaEntrada; salvar(); caixaLista = null; caixaEditando = false;
-  closeModal('modal-caixa'); renderCaixaCard();
+  closeModal('modal-caixa'); renderCaixaCard(); preencherPixConfig();
 }
 // copia a explicação junto com o link: quem recebe já sabe o que fazer
 function copiarLinkClientes(){
@@ -8563,16 +8612,23 @@ function renderPix(){
   const svg = el.querySelector('svg'); if(svg){ svg.style.width='220px'; svg.style.height='220px'; }
 }
 function preencherPixConfig(){
+  const c = S.pix || {}, cx = S.caixaEntrada || {};
+  const set = (id,v)=>{ const e=document.getElementById(id); if(e) e.textContent = v||'—'; };
+  set('ver-pix-chave', c.chave); set('ver-pix-nome', c.nome); set('ver-pix-cidade', c.cidade);
+  set('ver-cx-situacao', caixaCfg() ? 'Ligado' : 'Desligado'); set('ver-cx-whats', cx.whats);
+}
+function editarPix(){
   const c = S.pix || {};
-  const set = (id,v)=>{ const e=document.getElementById(id); if(e) e.value = v||''; };
+  const set = (id,v)=>{ document.getElementById(id).value = v||''; };
   set('cfg-pix-chave', c.chave); set('cfg-pix-nome', c.nome); set('cfg-pix-cidade', c.cidade);
+  openModal('modal-cfg-pix');
 }
 function salvarPixConfig(){
   const chave = document.getElementById('cfg-pix-chave').value.trim(), nome = document.getElementById('cfg-pix-nome').value.trim(), cidade = document.getElementById('cfg-pix-cidade').value.trim();
   if(!chave){ toast('Escreva a chave Pix'); return; }
   if(!nome){ toast('Escreva o nome de quem recebe'); return; }
   S.pix = { chave: /@/.test(chave) ? chave.toLowerCase() : chave, nome, cidade };
-  salvar(); toast('Pix salvo');
+  salvar(); toast('Pix salvo'); closeModal('modal-cfg-pix'); preencherPixConfig();
 }
 function salvarPix(){
   const chave = document.getElementById('pix-chave').value.trim(), nome = document.getElementById('pix-nome').value.trim(), cidade = document.getElementById('pix-cidade').value.trim();
@@ -9587,14 +9643,12 @@ function configurarInstalacao(){
   window.addEventListener('beforeinstallprompt', (e)=>{
     e.preventDefault();
     deferredPrompt = e;
-    const btn = document.getElementById('btn-instalar');
-    if(btn) btn.style.display='flex';
   });
 }
 function instalarApp(){
   if(!deferredPrompt) return;
   deferredPrompt.prompt();
-  deferredPrompt.userChoice.finally(()=>{ deferredPrompt=null; document.getElementById('btn-instalar').style.display='none'; });
+  deferredPrompt.userChoice.finally(()=>{ deferredPrompt=null; });
 }
 function registrarServiceWorker(){
   if('serviceWorker' in navigator){
