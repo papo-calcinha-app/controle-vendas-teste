@@ -159,9 +159,6 @@ header{padding-top:clamp(12px,2vh,22px);padding-bottom:clamp(12px,2vh,20px)}
   <b>Pedido enviado ✓</b>
   <div id="feito-txt">Se o WhatsApp abriu, confirme o envio lá. Para mudar algo no pedido, fale comigo pelo WhatsApp.</div>
 </div>
-<div id="feito-acoes" hidden style="margin-bottom:14px">
-  <button class="btn" type="button" id="reabrir" style="margin-top:0">Enviar pedido no WhatsApp</button>
-</div>
 <div id="novo-acoes" hidden>
   <button class="btn sec" type="button" id="novo">Fazer outro pedido</button>
 </div>
@@ -2481,7 +2478,6 @@ var qrcode = function() {
 
   var $ = function(id){ return document.getElementById(id); };
 
-  var ultimoTexto = '';
 
   function moeda(c){ return 'R$ ' + (c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
 
@@ -2758,7 +2754,6 @@ var qrcode = function() {
   function concluir(msg){
     $('form').hidden = true;
     $('feito').hidden = false;
-    if($('feito-acoes')) $('feito-acoes').hidden = false;
     $('novo-acoes').hidden = false;
     if(msg) $('feito-txt').textContent = msg;
     window.scrollTo(0,0);
@@ -2781,12 +2776,11 @@ var qrcode = function() {
     if(sem>=0){ erro.textContent = 'Falta o valor da peça ' + (sem+1) + '.'; pecas[sem].inp.focus(); return; }
 
     var texto = montarTexto(nome, tel, valores);
-    ultimoTexto = texto;
     var btn = $('enviar'); btn.disabled = true;
 
     // Com caixa de entrada: manda o pedido e as fotos direto para ela, sem passar pelo WhatsApp.
     if(urlCaixa){
-      texto = montarTexto(nome, tel, valores, true); ultimoTexto = texto;
+      texto = montarTexto(nome, tel, valores, true);
       btn.textContent = 'Enviando…';
       var lerFoto = function(f){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = no; r.readAsDataURL(f); }); };
       // Para o envio, cada foto vai em 1280px (a leitura do preço já foi feita no tamanho maior): sobe mais rápido.
@@ -2795,12 +2789,10 @@ var qrcode = function() {
       }).then(function(r){ return r.json(); }).then(function(j){
         if(!j || !j.ok) throw new Error('recusado');
         lembrarCliente(nome, tel);
-        var msgFim = numero
-          ? 'Pronto, recebi o seu pedido e as fotos! Falta só um passo: toque em "Enviar pedido no WhatsApp" e depois em enviar lá.'
-          : 'Pronto, recebi o seu pedido e as fotos! Para mudar algo, fale comigo pelo WhatsApp.';
+        var msgFim = 'Seu pedido e as fotos já chegaram. Para mudar algo, fale comigo pelo WhatsApp.';
         concluir(msgFim);
         // Guarda a tela final: se a cliente voltar do WhatsApp e a página recarregar, ela vê de novo o "pedido enviado".
-        try{ sessionStorage.setItem('pedido_feito', JSON.stringify({t:Date.now(), cents:cents, msg:msgFim, texto:texto})); }catch(e){}
+        try{ sessionStorage.setItem('pedido_feito', JSON.stringify({t:Date.now(), cents:cents, msg:msgFim})); }catch(e){}
         // Sempre leva a cliente para a conversa com o resumo pronto (só falta tocar em enviar).
         if(numero) setTimeout(function(){ location.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(texto); }, 900);
       }).catch(function(){
@@ -2827,7 +2819,6 @@ var qrcode = function() {
   });
 
   $('novo').addEventListener('click', function(){ try{ sessionStorage.removeItem('pedido_feito'); }catch(e){} location.reload(); });
-  $('reabrir').addEventListener('click', function(){ if(numero) abrirWhats(ultimoTexto || 'Oi! Fiz um pedido pelo link.'); });
 
   if(urlCaixa) $('aviso-fim').textContent = 'Ao enviar, o seu pedido e as fotos chegam direto até mim. Depois de enviado, não dá para alterar por aqui: é só me avisar pelo WhatsApp.';
   if(!numero && !urlCaixa) $('erro').textContent = 'Este link está incompleto.';
@@ -2836,10 +2827,8 @@ var qrcode = function() {
     var feito = JSON.parse(sessionStorage.getItem('pedido_feito')||'null');
     if(feito && Date.now()-feito.t < 6*3600*1000){
       concluir(feito.msg);
-      if(feito.texto) ultimoTexto = feito.texto;
     }
   }catch(e){}
-  if(!numero) $('feito-acoes').remove();
 })();
 </script>
 </body>
