@@ -394,6 +394,8 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 .cli-sel[aria-expanded="true"]+.ev-sel-seta{transform:rotate(0)}
 .cli-menu{max-height:min(36dvh,290px);padding-bottom:0}
 .cli-nova{position:sticky;bottom:0;background:var(--bg2);color:var(--primary);font-weight:600;border-top:.5px solid var(--border2);border-radius:0;padding-top:12px;padding-bottom:12px}
+/* em janela (mesclar, consórcio) a lista empurra o conteúdo: flutuando, ficava cortada */
+.modal .cli-menu{position:static;width:100%;min-width:0;margin-top:6px}
 .cli-vazio{padding:10px 12px;font-size:13px;color:var(--text2)}
 .link-ver-tudo{background:none;border:none;font:inherit;font-size:13px;font-weight:600;color:var(--primary);padding:6px 0 6px 10px;cursor:pointer}
 .dia-venda{display:flex;justify-content:space-between;align-items:baseline}
@@ -1121,7 +1123,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
     <button class="modal-close" onclick="closeModal('modal-juntar')" aria-label="Fechar">✕</button>
     <div class="modal-title">Mesclar clientes</div>
     <div class="slabel" id="juntar-pergunta"></div>
-    <select id="juntar-outra" class="field-input" onchange="previaJuntar()"></select>
+    <div style="display:flex;margin-top:6px"><select id="juntar-outra" class="field-select" data-busca="juntar" style="flex:1" onchange="previaJuntar()"></select></div>
     <div id="juntar-previa" style="font-size:13px;line-height:1.5;margin-top:12px"></div>
     <button type="button" class="btn btn-primary mt16" id="juntar-ok" onclick="juntarClientes()">Mesclar</button>
   </div>
@@ -9216,7 +9218,7 @@ function iniciarBuscaCliente(sel){
     const exata = todas.some(o=>normBusca(o.nome)===q);
     let h = achadas.map(o=>'<button type="button" class="ev-sel-item'+(o.id===sel.value?' sel':'')+'" role="option" aria-selected="'+(o.id===sel.value)+'" data-id="'+o.id+'"><span>'+escapeHtml(o.nome)+tel(o.tel)+'</span>'+(o.id===sel.value?'<span class="ev-sel-ok">✓</span>':'')+'</button>').join('');
     if(q && !achadas.length) h = '<div class="cli-vazio">Nenhuma cliente com esse nome.</div>';
-    h += '<button type="button" class="ev-sel-item cli-nova" data-add="1">'+(q && !exata ? '＋ Adicionar “'+escapeHtml(filtro.trim())+'”' : '＋ Nova cliente')+'</button>';
+    if(ctx!=='juntar') h += '<button type="button" class="ev-sel-item cli-nova" data-add="1">'+(q && !exata ? '＋ Adicionar “'+escapeHtml(filtro.trim())+'”' : '＋ Nova cliente')+'</button>';
     menu.innerHTML = h;
   }
   function abrir(){
@@ -9469,7 +9471,7 @@ function abrirJuntarCliente(){
   const outras = S.clientes.filter(c=>c.id!==juntarFicaId).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   document.getElementById('juntar-pergunta').textContent = 'Qual é o cadastro repetido de '+fica.nome+'?';
   document.getElementById('juntar-outra').innerHTML = '<option value="">Escolha a cliente</option>'
-    + outras.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.nome+(c.telefone?' · '+c.telefone:''))+'</option>').join('');
+    + outras.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.nome)+'</option>').join('');
   previaJuntar();
   openModal('modal-juntar');
 }
