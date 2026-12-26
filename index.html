@@ -3746,6 +3746,48 @@ var qrcode = function() {
 
 </script>
 <script>
+// ─── ATUALIZAÇÃO SOZINHA ─────────────────────────────────────
+// Ao voltar para o app, confere se há versão nova publicada e recarrega (continua conectada).
+// Nunca no meio de um lançamento ou antes de tudo estar salvo.
+const CHAVE_ATUALIZOU = 'atualizou:' + location.pathname;
+let versaoNova = 0, ultimaConferencia = 0;
+function recarregarApp(){ location.reload(); }
+function ocupado(){
+  const foco = document.activeElement;
+  return telaAtual==='lancar' || !!paginaAberta || modalStack.length>0 || caixaBusy
+    || !!document.getElementById('pergunta') || !!document.getElementById('escolha')
+    || (!!foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName))
+    || !!salvarNoDriveEmAndamento || !!retrySalvarTimer
+    || (S.vendas||[]).concat(S.pedidos||[]).some(v=>(v.fotos||[]).some(x=>x.data && !x.driveId));
+}
+function aplicarAtualizacao(){
+  if(!versaoNova || document.visibilityState!=='visible' || ocupado()) return;
+  try{
+    if(sessionStorage.getItem(CHAVE_ATUALIZOU)===String(versaoNova)) return;   // já tentou esta: não fica recarregando
+    sessionStorage.setItem(CHAVE_ATUALIZOU, String(versaoNova));
+  }catch(e){ return; }
+  recarregarApp();
+}
+async function conferirVersao(){
+  if(document.visibilityState!=='visible') return;
+  if(!versaoNova && Date.now()-ultimaConferencia > 60000){
+    ultimaConferencia = Date.now();
+    try{
+      const r = await fetch(location.pathname, {method:'HEAD', cache:'no-store'});
+      const publicada = Date.parse(r.headers.get('last-modified')||''), aberta = Date.parse(document.lastModified);
+      if(r.ok && publicada > aberta + 1000) versaoNova = publicada;
+    }catch(e){}   // sem internet: fica como está
+  }
+  aplicarAtualizacao();
+}
+document.addEventListener('visibilitychange', conferirVersao);
+setInterval(conferirVersao, 30000);
+setTimeout(()=>{
+  try{ const v = sessionStorage.getItem(CHAVE_ATUALIZOU); if(v && Date.parse(document.lastModified) >= Number(v)){ toast('App atualizado'); sessionStorage.removeItem(CHAVE_ATUALIZOU); } }catch(e){}
+  conferirVersao();
+}, 3000);
+</script>
+<script>
 const STORAGE_KEY='cvt_state';
 function nomeLingerie(){ return (S.produtosFixos && S.produtosFixos.lingerie && S.produtosFixos.lingerie.nome) || 'Morena Lingerie'; }
 function nomeCurtoLingerie(){ return nomeLingerie().replace(/^morena\s+/i,'').trim() || nomeLingerie(); }
