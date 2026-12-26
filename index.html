@@ -391,7 +391,7 @@ details.mais>summary{margin-top:20px;padding:11px 13px}
 input.field-input.busca-campo{margin:0 0 12px;min-height:44px;font-size:15px;color:var(--text);border:1px solid var(--accent);border-radius:14px;padding:10px 14px 10px 40px;outline:none;background:var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a8687c' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 14px center}
 .cli-campo{position:relative}
 .cli-campo input.cli-sel{display:block;width:100%;min-height:44px;padding-right:38px;text-overflow:ellipsis;outline:none;cursor:text;scroll-margin-top:120px}
-.cli-campo .ev-sel-seta{position:absolute;right:14px;top:50%;margin-top:-7px;pointer-events:none}
+.cli-campo .ev-sel-seta{position:absolute;right:2px;top:50%;margin-top:-20px;width:40px!important;height:40px!important;padding:13px;cursor:pointer}
 .cli-sel[aria-expanded="true"]+.ev-sel-seta{transform:rotate(0)}
 .cli-menu{max-height:min(36dvh,290px);padding-bottom:0}
 .cli-nova{position:sticky;bottom:0;background:var(--bg2);color:var(--primary);font-weight:600;border-top:.5px solid var(--border2);border-radius:0;padding-top:12px;padding-bottom:12px}
@@ -9233,7 +9233,14 @@ function iniciarBuscaCliente(sel){
     setTimeout(()=>{ if(!menu.hidden) inp.scrollIntoView({block:'start', behavior:'smooth'}); }, 250);
   }
   inp.addEventListener('focus', abrir);
-  inp.addEventListener('click', e=>{ e.stopPropagation(); abrir(); });
+  // tocar de novo no campo, ou na seta, recolhe (com algo digitado, o toque no campo só posiciona o cursor)
+  const seta = wrap.querySelector('.cli-campo .ev-sel-seta');
+  let estavaAberto = false;
+  const recolher = ()=>{ fechar(); inp.blur(); if(sel.value) atualizar(); };
+  inp.addEventListener('pointerdown', ()=>{ estavaAberto = !menu.hidden; });
+  inp.addEventListener('click', e=>{ e.stopPropagation(); if(estavaAberto && !filtro){ estavaAberto = false; recolher(); } else abrir(); });
+  seta.addEventListener('mousedown', e=>e.preventDefault());
+  seta.addEventListener('click', e=>{ e.stopPropagation(); if(menu.hidden) inp.focus(), abrir(); else recolher(); });
   inp.addEventListener('input', ()=>{
     filtro = inp.value; sel.value = ''; if(ver) ver.hidden = true;
     menu.hidden = false; inp.setAttribute('aria-expanded','true'); menu.scrollTop = 0; mostrar();
