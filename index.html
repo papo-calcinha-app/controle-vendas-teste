@@ -417,6 +417,8 @@ input.field-input.busca-campo{margin:0 0 12px;min-height:44px;font-size:15px;col
 @supports (-webkit-touch-callout:none){
   @media (display-mode:standalone){ html{min-height:calc(100% + env(safe-area-inset-top,0px))} }
 }
+.aviso-filtro{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:13px;font-weight:600;color:var(--text2)}
+.aviso-filtro .link-pix{margin:0;width:auto;flex:none}
 .cli-vazio{padding:10px 12px;font-size:13px;color:var(--text2)}
 .link-ver-tudo{background:none;border:none;font:inherit;font-size:13px;font-weight:600;color:var(--primary);padding:6px 0 6px 10px;cursor:pointer}
 .dia-venda{display:flex;justify-content:space-between;align-items:baseline}
@@ -6809,8 +6811,9 @@ function alternarContaPaga(id){
 // Como o pedido ao fornecedor é pago
 let planoCompraId=null;
 function abrirPlanoPagamento(){
-  let id = compraEditId;
-  if(!id){ id = salvarCompra({manter:true}); if(!id) return; }
+  // salva o que está na tela: o valor do pedido já entra como valor a pagar
+  const id = salvarCompra({manter:true});
+  if(!id) return;
   planoCompraId = id;
   const c = compra(id), m = marca(c.marcaId);
   const jaPago = contasDaCompra(id).filter(x=>x.pago).reduce((s,x)=>s+x.valorCents,0);
@@ -7004,6 +7007,7 @@ function renderTelaAtual(){
   if(mr && mr.classList.contains('open')) renderRecebi();
 }
 function renderTela(tela){
+  if(tela!=='vendas' && AVISOS_VENDA[vendasFiltro]) vendasFiltro = 'todas';
   if(tela==='resumo') renderResumo();
   if(tela==='lancar') renderLancar();
   if(tela==='pedidos') renderPedidos();
@@ -7510,11 +7514,11 @@ function renderResumoGeral(){
   if(premiosPend) add('warn', `<b>${pl(premiosPend,'prêmio','prêmios')} de consórcio</b> a entregar`, 'consorcios');
   // pedidos de clientes
   const faltaPedir = S.pedidos.filter(p=>!p.compraId && !p.brinde && p.status!=='entregue').length;
-  if(faltaPedir) add('warn', `<b>${pl(faltaPedir,'venda','vendas')}</b> ainda sem pedido ao fornecedor`, 'pedidos');
-  const aEntregar = S.pedidos.filter(p=>(p.compraId||p.brinde) && p.status!=='entregue').length;
-  if(aEntregar) add('info', `<b>${pl(aEntregar,'venda','vendas')}</b> para entregar à cliente`, 'pedidos');
-  const pedAbertos = S.pedidos.filter(p=>saldoPedido(p)>0 && p.status==='entregue').length;
-  if(pedAbertos) add('warn', `<b>${pl(pedAbertos,'venda entregue','vendas entregues')}</b> sem pagamento completo`, 'pedidos');
+  if(faltaPedir) add('warn', `<b>${pl(faltaPedir,'venda','vendas')}</b> ainda sem pedido ao fornecedor`, '', 'verSemPedido()');
+  const aEntregar = S.pedidos.filter(AVISOS_VENDA.avisoEntregar.tem).length;
+  if(aEntregar) add('info', `<b>${pl(aEntregar,'venda','vendas')}</b> para entregar à cliente`, '', "verAviso('avisoEntregar')");
+  const pedAbertos = S.pedidos.filter(AVISOS_VENDA.avisoPagar.tem).length;
+  if(pedAbertos) add('warn', `<b>${pl(pedAbertos,'venda entregue','vendas entregues')}</b> sem pagamento completo`, '', "verAviso('avisoPagar')");
   let parcAtras = 0, parcProx = 0;
   S.pedidos.forEach(p=>(p.parcelas||[]).forEach(x=>{ if(!x.pago && saldoPedido(p)>0){ const d=diasAte(x.venc); if(d<0) parcAtras++; else if(d<=7) parcProx++; } }));
   if(parcAtras) add('danger', `<b>${pl(parcAtras,'parcela de cliente atrasada','parcelas de clientes atrasadas')}</b>`, 'pedidos');
@@ -9108,6 +9112,21 @@ function cadastrarTelefone(id){
 }
 function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
 // ─── VENDAS: tudo que ela vendeu (lingerie e produtos de marca), por dia ───
+// vendas apontadas pelos avisos do Resumo: a mesma regra conta o aviso e filtra a lista
+const AVISOS_VENDA = {
+  avisoEntregar: { titulo:'para entregar', tem:p=>!!(p.compraId||p.brinde) && p.status!=='entregue' },
+  avisoPagar: { titulo:'entregues sem pagamento completo', tem:p=>p.status==='entregue' && saldoPedido(p)>0 }
+};
+function verAviso(filtro){
+  document.getElementById('busca-vendas').value = '';
+  vendasFiltro = filtro; vendasLimite = 60;
+  go('vendas'); window.scrollTo(0,0);
+}
+// venda sem pedido se resolve no produto: abre direto o produto quando é um só
+function verSemPedido(){
+  const marcas = [...new Set(S.pedidos.filter(p=>!p.compraId && !p.brinde && p.status!=='entregue').map(p=>p.marcaId))];
+  if(marcas.length===1 && marca(marcas[0])) abrirMarca(marcas[0]); else { marcaSel = null; go('pedidos'); }
+}
 let vendasFiltro = 'todas';   // 'todas', 'atrasadas', 'areceber', 'pagas', 'lingerie' ou o id de uma marca
 let vendasEncAberto = false;   // o bloco recolhido "Encerrados" está aberto (lembra entre uma atualização e outra)
 let vendasLimite = 60;
@@ -9128,7 +9147,7 @@ function rotuloDia(iso){
 function renderListaVendas(){
   const itens = [];
   S.vendas.forEach(v=>itens.push({tipo:'l', loteId:v.loteId, data:v.data||'', cri:v.criadoEm||0, cliId:v.clienteId, extra:v.beneficiario||'', valor:v.tipo==='venda'?v.valorTotalCents:0, falta:v.tipo==='venda'&&saldoVenda(v)>0, atras:v.tipo==='venda'&&vendaAtrasada(v), paga:v.tipo==='venda'&&saldoVenda(v)<=0, marcaId:null, enc:(lote(v.loteId)||{}).status==='fechado', html:()=>vendaCardHtml(v,'vendas')}));
-  S.pedidos.forEach(p=>itens.push({tipo:'p', data:p.data||'', cri:p.criadoEm||0, cliId:p.clienteId, extra:'', valor:p.valorVendaCents||0, falta:saldoPedido(p)>0, atras:saldoPedido(p)>0&&(p.parcelas||[]).some(x=>!x.pago&&x.venc<hojeISO()), paga:(!p.tipo||p.tipo==='venda')&&saldoPedido(p)<=0, marcaId:p.marcaId, enc:!!(p.compraId && (compra(p.compraId)||{}).status==='finalizado'), html:()=>pedidoCardHtml(p,false,'vendas')}));
+  S.pedidos.forEach(p=>itens.push({tipo:'p', ped:p, data:p.data||'', cri:p.criadoEm||0, cliId:p.clienteId, extra:'', valor:p.valorVendaCents||0, falta:saldoPedido(p)>0, atras:saldoPedido(p)>0&&(p.parcelas||[]).some(x=>!x.pago&&x.venc<hojeISO()), paga:(!p.tipo||p.tipo==='venda')&&saldoPedido(p)<=0, marcaId:p.marcaId, enc:!!(p.compraId && (compra(p.compraId)||{}).status==='finalizado'), html:()=>pedidoCardHtml(p,false,'vendas')}));
   const marcasUsadas = S.marcas.filter(m=>itens.some(i=>i.marcaId===m.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const q = document.getElementById('busca-vendas').value;
   const daBusca = i => {
@@ -9139,6 +9158,8 @@ function renderListaVendas(){
   const nProd = id => itens.filter(i=> id==='lingerie' ? i.tipo==='l' : i.marcaId===id).length;
   // uma linha só, igual à de Clientes: as situações na linha e os produtos em "Produtos"
   const porStatus = { todas:()=>true, atrasadas:i=>i.atras, areceber:i=>i.falta, pagas:i=>i.paga };
+  Object.keys(AVISOS_VENDA).forEach(k=>porStatus[k] = i=>!!i.ped && AVISOS_VENDA[k].tem(i.ped));
+  const aviso = AVISOS_VENDA[vendasFiltro];
   const extras = [].concat(itens.some(i=>i.tipo==='l') ? [['lingerie',escapeHtml(nomeCurtoLingerie()),nProd('lingerie')]] : [])
     .concat(marcasUsadas.map(m=>[m.id,escapeHtml(m.nome),nProd(m.id)]))
 ;
@@ -9157,9 +9178,10 @@ function renderListaVendas(){
   // a quantidade do filtro escolhido fica numa linha própria, para os botões respirarem
   if(filtrados.length) mostrarQtdFiltro('vendas-filtros', pl(filtrados.length,'venda','vendas'));
   // Mesma regra em todo filtro: encerrado e já resolvido fica recolhido no fim; o que falta receber continua à vista.
-  const emAndamento = filtrados.filter(i=>!i.enc || i.falta).sort(ordem);
-  const encerrados = filtrados.filter(i=>i.enc && !i.falta).sort(ordem);
+  const emAndamento = filtrados.filter(i=>aviso || !i.enc || i.falta).sort(ordem);
+  const encerrados = filtrados.filter(i=>!aviso && i.enc && !i.falta).sort(ordem);
   const alvo = document.getElementById('vendas-lista');
+  if(aviso) document.getElementById('vendas-filtros').insertAdjacentHTML('beforeend', '<div class="aviso-filtro"><span>Mostrando: '+aviso.titulo+'</span><button type="button" class="link-pix" onclick="setFiltroVendas(\'todas\')">Ver todas</button></div>');
   if(!emAndamento.length && !encerrados.length){
     alvo.innerHTML = !itens.length ? vazioComBotao('Nenhuma venda lançada ainda.', 'Lançar venda', 'abrirNovaVenda()') : '<div class="empty">'+(itens.length ? (q.trim() ? 'Nenhuma venda de “'+escapeHtml(q.trim())+'”.' : ({atrasadas:'Nenhuma venda atrasada.', areceber:'Nenhuma venda a receber.', pagas:'Nenhuma venda paga.'})[vendasFiltro] || 'Nenhuma venda neste filtro.') : 'Nenhuma venda lançada ainda. Toque em Nova venda.')+'</div>';
     return;
