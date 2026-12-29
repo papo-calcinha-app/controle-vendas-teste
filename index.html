@@ -977,7 +977,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
           <div id="pd-parc-campos" style="display:none">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
               <select id="pd-parcelas" class="field-select" aria-label="Parcelas" onchange="atualizarParcelasPreview()"><option value="1">1 parcela</option><option value="2">2 parcelas</option><option value="3">3 parcelas</option><option value="4">4 parcelas</option><option value="5">5 parcelas</option><option value="6">6 parcelas</option><option value="7">7 parcelas</option><option value="8">8 parcelas</option><option value="9">9 parcelas</option><option value="10">10 parcelas</option><option value="11">11 parcelas</option><option value="12">12 parcelas</option><option value="13">13 parcelas</option><option value="14">14 parcelas</option><option value="15">15 parcelas</option><option value="16">16 parcelas</option><option value="17">17 parcelas</option><option value="18">18 parcelas</option><option value="19">19 parcelas</option><option value="20">20 parcelas</option><option value="21">21 parcelas</option><option value="22">22 parcelas</option><option value="23">23 parcelas</option><option value="24">24 parcelas</option></select>
-              <input type="date" id="pd-parc-data" class="field-input" aria-label="1º vencimento">
+              <input type="date" id="pd-parc-data" class="field-input" aria-label="1º vencimento" onchange="atualizarParcelasPreview()">
             </div>
             <div id="pd-parc-preview" style="font-size:12px;color:var(--text2);margin-top:6px"></div>
           </div>
@@ -5053,6 +5053,9 @@ function abrirEditarPedido(id, rascunho){
   document.getElementById('pd-forma').value = p.formaPagamento || '';
   document.getElementById('pd-parcelas').value = 1;
   document.getElementById('pd-parc-data').value = addMesesISO(p.data||hojeISO(),1);
+  { const abertas = (parcelasDaEdicao()||[]).filter(x=>!x.pago);
+    if(abertas.length){ document.getElementById('pd-parcelas').value = abertas.length; document.getElementById('pd-parc-data').value = abertas[0].venc; }
+    pdParcIni = chaveParcelas(); }
   renderParcelasPedido(p); marcarFaixa('pd-formas', p.formaPagamento||''); aoMudarFormaPedido(); setPdTipo(p.tipo||'venda'); pdRenderFotos();
   { const a = pedidosAbertosDaMarca(p.marcaId)[0]; pdCompraSel = rascunho ? (a ? a.id : '__novo') : (p.compraId || ''); }
   renderPagamentosPedido();
@@ -5240,15 +5243,32 @@ async function excluirProduto(id0){
 function faltaPedirPedido(p){ return !p.compraId && !p.brinde && p.status!=='entregue'; }
 function proxParcela(p){ return (p.parcelas||[]).find(x=>!x.pago); }
 function aoMudarBrinde(){ renderCompraInfoPedido(); }
+// Venda já parcelada: os campos abrem com o que falta; só mexe nas parcelas se ela mudar alguma coisa.
+let pdParcIni = '';
+const parcelasDaEdicao = () => { const p = pedidoEditId ? pedido(pedidoEditId) : null; return p && p.parcelas && p.parcelas.length ? p.parcelas : null; };
+const chaveParcelas = () => document.getElementById('pd-parcelas').value+'|'+document.getElementById('pd-parc-data').value;
+function parcelasRefeitas(total){
+  const atuais = parcelasDaEdicao(), venc = document.getElementById('pd-parc-data').value;
+  if(!atuais || !venc || chaveParcelas()===pdParcIni || document.getElementById('pd-forma').value==='cartao') return null;
+  const pagas = atuais.filter(x=>x.pago), resto = total - pagas.reduce((t,x)=>t+x.valorCents,0);
+  if(resto<=0) return null;
+  return pagas.concat(gerarParcelas(resto, parseInt(document.getElementById('pd-parcelas').value)||1, venc));
+}
 function aoMudarFormaPedido(){
   const p = pedidoEditId ? pedido(pedidoEditId) : null;
   const forma = document.getElementById('pd-forma').value;
-  const mostra = forma!=='cartao' && !document.getElementById('pd-ja-pagou').checked && !(p && p.parcelas && p.parcelas.length);
+  const mostra = forma!=='cartao' && !document.getElementById('pd-ja-pagou').checked && !(p && p.parcelas && p.parcelas.length && p.parcelas.every(x=>x.pago));
   document.getElementById('pd-parc-campos').style.display = mostra ? 'block' : 'none';
-  if(forma==='cartao') document.getElementById('pd-parcelas').value = '1';
+  if(forma==='cartao' && !parcelasDaEdicao()) document.getElementById('pd-parcelas').value = '1';
   atualizarParcelasPreview();
 }
 function atualizarParcelasPreview(){
+  const atuais = parcelasDaEdicao();
+  if(atuais){
+    renderParcelasPedido({ parcelas: parcelasRefeitas(getCents('pd-valor')) || atuais });
+    document.getElementById('pd-parc-preview').textContent = atuais.some(x=>x.pago) ? 'As parcelas já recebidas ficam como estão; muda só o que falta.' : '';
+    return;
+  }
   const n = parseInt(document.getElementById('pd-parcelas').value)||1;
   const v = getCents('pd-valor');
   document.getElementById('pd-parc-preview').textContent = n>1 && v ? n+'x de '+formatMoney(Math.floor(v/n))+' (a última ajusta os centavos)' : (n>1 ? n+' parcelas' : 'Em uma vez, vence na data ao lado');
@@ -5344,7 +5364,8 @@ function salvarPedido(){
   }
   else if(existente){
     const antes = existente.compraId;
-    Object.assign(existente, dados); existente.compraId = pedidoDaVenda(); ajustarParcelas(existente); marcarParcelas(existente);
+    const refeitas = venda ? parcelasRefeitas(valorVendaCents) : null;
+    Object.assign(existente, dados); if(refeitas) existente.parcelas = refeitas; existente.compraId = pedidoDaVenda(); ajustarParcelas(existente); marcarParcelas(existente);
     recalcularPedidoFornecedor(antes); recalcularPedidoFornecedor(existente.compraId); toast('Venda atualizada');
     if(dados.brinde) removerPedidoVazio(antes);
   }
@@ -7589,6 +7610,15 @@ function renderProduto(ctx){
   let o = opcoesProduto(ctx).find(x=>x.sel) || {t:nomeLingerie(), s:'nenhum lote aberto'};
   if(ctx==='pd' && pdTipo==='venda' && document.getElementById('pd-brinde').checked) o = {t:o.t, s:'brinde · sem pedido'};
   el.innerHTML = '<div class="ev-sel prod-wrap"><button type="button" class="prod-sel" aria-haspopup="listbox" aria-expanded="false" onclick="toggleProduto(event,\''+ctx+'\')"><span><b>'+escapeHtml(o.t)+'</b><small>'+escapeHtml(o.s)+'</small></span><svg class="icon ev-sel-seta" style="width:14px;height:14px;flex-shrink:0"><use href="#i-chevron"/></svg></button><div class="ev-sel-menu" role="listbox" hidden></div></div>';
+  el.insertAdjacentHTML('beforeend', atalhoProduto(ctx));
+}
+// na venda já lançada: atalho para o pedido ao fornecedor ou o lote dela
+function atalhoProduto(ctx){
+  let id = '';
+  if(ctx==='pd' && pedidoEditId && !(pdTipo==='venda' && document.getElementById('pd-brinde').checked)) id = compra(pdCompraSel) ? pdCompraSel : '';
+  if(ctx==='vd'){ const v = document.getElementById('vd-lote-select').value; id = lote(v) ? v : ''; }
+  if(!id) return '';
+  return '<button type="button" class="link-pix ver-cli" style="margin:4px 0 0;padding:6px 4px" onclick="'+(ctx==='pd' ? 'abrirEditarCompra' : 'abrirResumoLote')+'(\''+id+'\')">'+(ctx==='pd' ? 'Ver pedido ›' : 'Ver lote ›')+'</button>';
 }
 function toggleProduto(e, ctx){
   e.stopPropagation();
