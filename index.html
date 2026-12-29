@@ -6821,11 +6821,14 @@ function abrirPlanoPagamento(){
   const ultima = S.contas.length ? S.contas[S.contas.length-1].forma : 'cartao';
   document.getElementById('pl-resumo').textContent = `${m?m.nome:'Fornecedor'} · pedido de ${formatMoney(c.valorTotalCents)} · ${pl(qtdClientes(itensDaCompra(id)),'cliente','clientes')}`
     + (jaPago ? ` · já pago ${formatMoney(jaPago)} (as parcelas pagas são mantidas)` : '');
-  document.getElementById('pl-forma').value = ultima;
+  // alterando: abre com o que já estava lançado, para mudar só o que for preciso
+  const lancadas = contasDaCompra(id).slice().sort((a,b)=>a.vencimento<b.vencimento?-1:a.vencimento>b.vencimento?1:0);
+  const abertas = lancadas.filter(x=>!x.pago), atual = abertas[0] || lancadas[lancadas.length-1];
+  document.getElementById('pl-forma').value = atual ? atual.forma : ultima;
   setDinheiro('pl-valor', faltante);
-  document.getElementById('pl-parcelas').value = 1;
-  document.getElementById('pl-venc').value = hojeISO();
-  document.getElementById('pl-obs').value = '';
+  document.getElementById('pl-parcelas').value = abertas.length || 1;
+  document.getElementById('pl-venc').value = abertas.length ? abertas[0].vencimento : hojeISO();
+  document.getElementById('pl-obs').value = atual ? (atual.obs||'') : '';
   const cartoes = [...new Set(S.contas.filter(x=>x.forma==='cartao' && x.obs).map(x=>x.obs))];
   document.getElementById('pl-cartoes').innerHTML = cartoes.map(o=>`<option value="${escapeHtml(o)}">`).join('');
   aoMudarFormaPlano();
