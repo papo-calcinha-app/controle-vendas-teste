@@ -409,6 +409,14 @@ input.field-input.busca-campo{margin:0 0 12px;min-height:44px;font-size:15px;col
 #screen-config .pf{display:block;padding:0;border:none;margin-bottom:9px}
 #screen-config .pf .fl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.06em}
 #screen-config .pf .fv{font-size:14px;font-weight:400;color:var(--text);margin-top:1px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+/* iPhone com o app na tela inicial: a barra de cima (relógio, bateria) fica sobre a página.
+   No Android e no navegador a folga é zero, nada muda. */
+.hdr{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+#modal-sorteio .modal-close,#modal-sorteio #sr-som{top:calc(12px + env(safe-area-inset-top,0px))}
+/* sem isto, em tela curta o iPhone deixa o menu de baixo recuado para cima */
+@supports (-webkit-touch-callout:none){
+  @media (display-mode:standalone){ html{min-height:calc(100% + env(safe-area-inset-top,0px))} }
+}
 .cli-vazio{padding:10px 12px;font-size:13px;color:var(--text2)}
 .link-ver-tudo{background:none;border:none;font:inherit;font-size:13px;font-weight:600;color:var(--primary);padding:6px 0 6px 10px;cursor:pointer}
 .dia-venda{display:flex;justify-content:space-between;align-items:baseline}
@@ -3835,6 +3843,13 @@ let pedidoEditId=null, marcaAnteriorId='';
 let filtroVendasLotes=[];
 let filtroVendasStatus=[];
 let deferredPrompt=null;
+// iPhone: ao fechar o teclado o menu de baixo pode ficar no lugar errado; isto manda redesenhar
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)){
+  document.addEventListener('focusout', ()=>setTimeout(()=>{
+    const a = document.activeElement;
+    if(!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) window.scrollTo(window.scrollX, window.scrollY);
+  }, 120));
+}
 function fecharMenuCfg(){
   const m=document.getElementById('cfg-menu'), b=document.getElementById('btn-cfg');
   if(m) m.hidden = true;
