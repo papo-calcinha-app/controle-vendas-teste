@@ -932,7 +932,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
       </div>
       <div class="slabel" style="margin-top:16px">Pagamentos</div>
       <div id="vd-lista-pagamentos"></div>
-      <button type="button" class="link-pix" id="vd-btn-pagar" onclick="abrirRecebiVenda(vendaDetalheId)">Registrar pagamento</button>
+      <button type="button" class="link-pix" id="vd-btn-pagar" onclick="pagarDaVenda()">Registrar pagamento</button>
       <button class="btn btn-primary mt16" onclick="salvarEdicaoVenda()">Salvar</button>
   </div>
 
@@ -994,7 +994,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
           <div class="rs-ln"><span>Recebido</span><b id="pd-pago" style="color:var(--ok)"></b></div>
           <div class="rs-ln"><span>A receber</span><b id="pd-saldo" style="color:var(--warn)"></b></div>
         </div>
-        <button type="button" class="link-pix" onclick="abrirModalPagamentoPedido()">Registrar pagamento</button>
+        <button type="button" class="link-pix" onclick="pagarDoPedido()">Registrar pagamento</button>
         <div class="slabel" style="margin-top:16px">Pagamentos</div>
         <div id="pd-lista-pagamentos"></div>
       </div>
@@ -5307,7 +5307,7 @@ function ajustarParcelas(p){
   const base = Math.floor(resto/abertas.length);
   abertas.forEach((x,i)=>{ x.valorCents = i===abertas.length-1 ? resto-base*(abertas.length-1) : base; });
 }
-function salvarPedido(){
+function salvarPedido(opts){
   const venda = pdTipo==='venda';
   const clienteId = venda ? document.getElementById('pd-cliente').value : null;
   if(venda && !clienteId){ toast('Escolha a cliente na lista ou digite o nome para cadastrar'); return; }
@@ -5378,9 +5378,18 @@ function salvarPedido(){
     toast(jaPagou ? 'Venda lançada e paga' : 'Venda lançada'); pedidoCompraPreset = null;
   }
   salvar();
+  if(opts && opts.manter){ renderTelaAtual(); abrirEditarPedido(existente.id); return true; }
   closeModal('modal-pedido');
   renderTelaAtual();
 }
+// salva a venda aberta sem sair dela; devolve false quando falta preencher algo
+async function salvarVendaAberta(){
+  if(paginaAberta==='modal-venda') return !!(await salvarEdicaoVenda({manter:true}));
+  if(paginaAberta==='modal-pedido' && pedidoEditId) return !!salvarPedido({manter:true});
+  return true;
+}
+async function pagarDaVenda(){ if(await salvarVendaAberta()) abrirRecebiVenda(vendaDetalheId); }
+async function pagarDoPedido(){ if(await salvarVendaAberta()) abrirModalPagamentoPedido(); }
 // pedido que ficou sem nenhuma venda, pagamento ou valor digitado (a venda virou brinde)
 function removerPedidoVazio(compraId){
   const c = compraId ? compra(compraId) : null;
@@ -6723,7 +6732,7 @@ function renderItensCompra(){
 }
 // Lançar uma venda já dentro deste pedido (salva o pedido antes, se ainda for novo)
 function lancarVendaNoPedido(){
-  const id = compraEditId || salvarCompra({manter:true});
+  const id = salvarCompra({manter:true});
   if(!id) return;
   const c = compra(id);
   abrirNovoPedido(c.marcaId, id);
@@ -7272,7 +7281,7 @@ function gruposBrinde(){
 }
 function cardBrindeResumo(g){
   const vendido = g.itens.reduce((t,p)=>t+p.valorVendaCents,0), falta = g.itens.reduce((t,p)=>t+Math.max(0,saldoPedido(p)),0);
-  return `<div class="ciclo" style="--faixa:${faixaRe(falta,false)}" onclick="go('vendas')">
+  return `<div class="ciclo" style="--faixa:${faixaRe(falta,false)}" onclick="verBrindes('${g.marcaId}','${(g.data||'').slice(0,4)}')">
       <div class="vc-top"><span class="vc-nome">${escapeHtml(marca(g.marcaId).nome)} · Brindes</span></div>
       ${tresLinhasCartao('Vendido', vendido, 'Repasse ao fornecedor', 0, 'Meu lucro', vendido)}
       <div class="rs-sep"></div>
@@ -7519,6 +7528,11 @@ function renderBalanco(){
 // Visão do negócio todo + lista do que precisa de atenção
 let atencaoAberta = false;
 function alternarAtencao(){ atencaoAberta = !atencaoAberta; renderResumoGeral(); }
+// um consórcio só: o aviso abre ele; mais de um: a lista
+function abrirSeUm(ids){
+  const u = [...new Set(ids)];
+  return u.length===1 ? "abrirDetalheConsorcio('"+u[0]+"')" : "go('consorcios')";
+}
 function renderResumoGeral(){
   const itens = [];
   const add = (nivel, texto, tela, acao)=>itens.push({nivel, texto, tela, acao});
@@ -7533,9 +7547,9 @@ function renderResumoGeral(){
   if(prox.length) add('warn', `<b>${pl(prox.length,'conta vence','contas vencem')} em até 7 dias</b> · ${formatMoney(prox.reduce((s,c)=>s+c.valorCents,0))}`, 'contas');
   // consórcios
   const atrasosCons = S.consorcios.filter(c=>!c.encerrado).reduce((s,c)=>s+totalAtrasosConsorcio(c),0);
-  if(atrasosCons) add('danger', `<b>${pl(atrasosCons,'mensalidade','mensalidades')} de consórcio em atraso</b>`, 'consorcios');
+  if(atrasosCons) add('danger', `<b>${pl(atrasosCons,'mensalidade','mensalidades')} de consórcio em atraso</b>`, '', abrirSeUm(S.consorcios.filter(c=>!c.encerrado && totalAtrasosConsorcio(c)>0).map(c=>c.id)));
   const premiosPend = S.sorteios.filter(x=>!x.entregue && !(S.consorcios.find(c=>c.id===x.consorcioId)||{}).encerrado).length;
-  if(premiosPend) add('warn', `<b>${pl(premiosPend,'prêmio','prêmios')} de consórcio</b> a entregar`, 'consorcios');
+  if(premiosPend) add('warn', `<b>${pl(premiosPend,'prêmio','prêmios')} de consórcio</b> a entregar`, '', abrirSeUm(S.sorteios.filter(x=>!x.entregue).map(x=>x.consorcioId).filter(id=>{ const c = consorcio(id); return c && !c.encerrado; })));
   // pedidos de clientes
   const faltaPedir = S.pedidos.filter(p=>!p.compraId && !p.brinde && p.status!=='entregue').length;
   if(faltaPedir) add('warn', `<b>${pl(faltaPedir,'venda','vendas')}</b> ainda sem pedido ao fornecedor`, '', 'verSemPedido()');
@@ -7554,8 +7568,8 @@ function renderResumoGeral(){
   // lotes de lingerie perto da devolução
   S.lotes.filter(l=>l.status==='aberto' && l.dataDevolucao).forEach(l=>{
     const d = diasAte(l.dataDevolucao);
-    if(d<0) add('danger', `<b>Devolução de ${escapeHtml(l.nome)}</b> venceu há ${pl(-d,'dia','dias')}`, 'lotes');
-    else if(d<=7) add('warn', `<b>Devolução de ${escapeHtml(l.nome)}</b> ${d===0?'é hoje':'em '+pl(d,'dia','dias')}`, 'lotes');
+    if(d<0) add('danger', `<b>Devolução de ${escapeHtml(l.nome)}</b> venceu há ${pl(-d,'dia','dias')}`, '', "abrirDetalheLote('"+l.id+"')");
+    else if(d<=7) add('warn', `<b>Devolução de ${escapeHtml(l.nome)}</b> ${d===0?'é hoje':'em '+pl(d,'dia','dias')}`, '', "abrirDetalheLote('"+l.id+"')");
   });
   const cor = {danger:'var(--danger)', warn:'#d98a00', info:'var(--text2)'};
   const ordem = {danger:0, warn:1, info:2};
@@ -8495,7 +8509,7 @@ function renderVdClientes(idSel){
   sel.innerHTML = '<option value="">Escolha a cliente</option>' + S.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c=>'<option value="'+c.id+'">'+escapeHtml(c.nome)+'</option>').join('');
   if(S.clientes.some(c=>c.id===idSel)) sel.value = idSel;
 }
-async function salvarEdicaoVenda(){
+async function salvarEdicaoVenda(opts){
   const virando = troca && troca.para==='venda' && troca.id===vendaDetalheId ? troca : null;
   const v = virando ? virando.rascunho : S.vendas.find(x=>x.id===vendaDetalheId);
   if(vdTipo!=='venda' && pagamentosDaVenda(v.id).length){ toast('Esta venda tem pagamento. Exclua o pagamento antes de mudar o tipo.'); return; }
@@ -8532,6 +8546,7 @@ async function salvarEdicaoVenda(){
   v.observacoes = document.getElementById('vd-obs').value.trim();
   v.valorTotalCents = parseInt(document.getElementById('vd-valor').dataset.cents||'0',10);
   salvar();
+  if(opts && opts.manter){ renderTelaAtual(); abrirDetalheVenda(v.id); return true; }
   toast('Venda atualizada');
   closeModal('modal-venda');
   renderTelaAtual();
@@ -8578,7 +8593,8 @@ function excluirVenda(id){
   if(document.getElementById('modal-venda').classList.contains('open')) closeModal('modal-venda');
   renderTelaAtual();
 }
-function excluirPagamento(id){
+async function excluirPagamento(id){
+  if(!(await salvarVendaAberta())) return;
   const pgto = S.pagamentos.find(p=>p.id===id);
   const doPedido = pgto && pedido(pgto.vendaId);
   apagarComDesfazer('Pagamento excluído', ()=>{
@@ -8586,7 +8602,7 @@ function excluirPagamento(id){
     if(doPedido) marcarParcelas(doPedido);
   });
   salvar();
-  if(doPedido){ renderPagamentosPedido(); renderParcelasPedido(doPedido); } else abrirDetalheVenda(vendaDetalheId);
+  if(doPedido) abrirEditarPedido(doPedido.id); else abrirDetalheVenda(vendaDetalheId);
   renderTelaAtual();
 }
 // ── Pix (copia e cola + QR Code), montado aqui mesmo, sem serviço externo.
@@ -8752,8 +8768,9 @@ async function confirmarPagamento(){
   salvar();
   closeModal('modal-pagamento');
   festejarRecebido(valorCents);
-  if(vendaDetalheId===vendaId) abrirDetalheVenda(vendaId);
-  if(pedidoEditId===vendaId) renderPagamentosPedido();
+  // atualiza a venda só se é ela que está aberta (pagando pela lista, continua na lista)
+  if(paginaAberta==='modal-venda' && vendaDetalheId===vendaId) abrirDetalheVenda(vendaId);
+  if(paginaAberta==='modal-pedido' && pedidoEditId===vendaId) abrirEditarPedido(vendaId);
   renderTelaAtual();
 }
 
@@ -9153,6 +9170,11 @@ const AVISOS_VENDA = {
   avisoParcVence: { titulo:'com parcela vencendo em até 7 dias', tem:p=>saldoPedido(p)>0 && (p.parcelas||[]).some(x=>!x.pago && diasAte(x.venc)>=0 && diasAte(x.venc)<=7) },
   avisoLingerie: { titulo:'de lingerie com pagamento atrasado', lingerie:true, tem:v=>vendaAtrasada(v) }
 };
+function verBrindes(marcaId, ano){
+  const m = marca(marcaId);
+  AVISOS_VENDA.avisoBrinde = { titulo:'brindes · '+escapeHtml(m ? m.nome : ''), tem:p=>!!p.brinde && p.marcaId===marcaId && (p.data||'').slice(0,4)===ano };
+  verAviso('avisoBrinde');
+}
 function verAviso(filtro){
   document.getElementById('busca-vendas').value = '';
   vendasFiltro = filtro; vendasLimite = 60;
