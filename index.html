@@ -7545,12 +7545,12 @@ function renderResumoGeral(){
   if(pedAbertos) add('warn', `<b>${pl(pedAbertos,'venda entregue','vendas entregues')}</b> sem pagamento completo`, '', "verAviso('avisoPagar')");
   let parcAtras = 0, parcProx = 0;
   S.pedidos.forEach(p=>(p.parcelas||[]).forEach(x=>{ if(!x.pago && saldoPedido(p)>0){ const d=diasAte(x.venc); if(d<0) parcAtras++; else if(d<=7) parcProx++; } }));
-  if(parcAtras) add('danger', `<b>${pl(parcAtras,'parcela de cliente atrasada','parcelas de clientes atrasadas')}</b>`, 'pedidos');
-  if(parcProx) add('warn', `<b>${pl(parcProx,'parcela de cliente vence','parcelas de clientes vencem')} em até 7 dias</b>`, 'pedidos');
+  if(parcAtras) add('danger', `<b>${pl(parcAtras,'parcela de cliente atrasada','parcelas de clientes atrasadas')}</b>`, '', "verAviso('avisoParcAtrasada')");
+  if(parcProx) add('warn', `<b>${pl(parcProx,'parcela de cliente vence','parcelas de clientes vencem')} em até 7 dias</b>`, '', "verAviso('avisoParcVence')");
   const lingAtras = S.vendas.filter(vendaAtrasada).length;
-  if(lingAtras) add('danger', `<b>${pl(lingAtras,'venda','vendas')} de lingerie</b> com pagamento atrasado`, 'clientes');
+  if(lingAtras) add('danger', `<b>${pl(lingAtras,'venda','vendas')} de lingerie</b> com pagamento atrasado`, '', "verAviso('avisoLingerie')");
   const semTel = S.clientes.filter(semTelefone).length;
-  if(semTel) add('info', `<b>${pl(semTel,'cliente','clientes')} sem telefone</b> no cadastro`, 'clientes');
+  if(semTel) add('info', `<b>${pl(semTel,'cliente','clientes')} sem telefone</b> no cadastro`, '', 'verSemTelefone()');
   // lotes de lingerie perto da devolução
   S.lotes.filter(l=>l.status==='aberto' && l.dataDevolucao).forEach(l=>{
     const d = diasAte(l.dataDevolucao);
@@ -9148,7 +9148,10 @@ function semTelefone(c){ return !c.telefone || !c.telefone.trim(); }
 // vendas apontadas pelos avisos do Resumo: a mesma regra conta o aviso e filtra a lista
 const AVISOS_VENDA = {
   avisoEntregar: { titulo:'para entregar', tem:p=>!!(p.compraId||p.brinde) && p.status!=='entregue' },
-  avisoPagar: { titulo:'entregues sem pagamento completo', tem:p=>p.status==='entregue' && saldoPedido(p)>0 }
+  avisoPagar: { titulo:'entregues sem pagamento completo', tem:p=>p.status==='entregue' && saldoPedido(p)>0 },
+  avisoParcAtrasada: { titulo:'com parcela atrasada', tem:p=>saldoPedido(p)>0 && (p.parcelas||[]).some(x=>!x.pago && diasAte(x.venc)<0) },
+  avisoParcVence: { titulo:'com parcela vencendo em até 7 dias', tem:p=>saldoPedido(p)>0 && (p.parcelas||[]).some(x=>!x.pago && diasAte(x.venc)>=0 && diasAte(x.venc)<=7) },
+  avisoLingerie: { titulo:'de lingerie com pagamento atrasado', lingerie:true, tem:v=>vendaAtrasada(v) }
 };
 function verAviso(filtro){
   document.getElementById('busca-vendas').value = '';
@@ -9179,7 +9182,7 @@ function rotuloDia(iso){
 }
 function renderListaVendas(){
   const itens = [];
-  S.vendas.forEach(v=>itens.push({tipo:'l', loteId:v.loteId, data:v.data||'', cri:v.criadoEm||0, cliId:v.clienteId, extra:v.beneficiario||'', valor:v.tipo==='venda'?v.valorTotalCents:0, falta:v.tipo==='venda'&&saldoVenda(v)>0, atras:v.tipo==='venda'&&vendaAtrasada(v), paga:v.tipo==='venda'&&saldoVenda(v)<=0, marcaId:null, enc:(lote(v.loteId)||{}).status==='fechado', html:()=>vendaCardHtml(v,'vendas')}));
+  S.vendas.forEach(v=>itens.push({tipo:'l', ven:v, loteId:v.loteId, data:v.data||'', cri:v.criadoEm||0, cliId:v.clienteId, extra:v.beneficiario||'', valor:v.tipo==='venda'?v.valorTotalCents:0, falta:v.tipo==='venda'&&saldoVenda(v)>0, atras:v.tipo==='venda'&&vendaAtrasada(v), paga:v.tipo==='venda'&&saldoVenda(v)<=0, marcaId:null, enc:(lote(v.loteId)||{}).status==='fechado', html:()=>vendaCardHtml(v,'vendas')}));
   S.pedidos.forEach(p=>itens.push({tipo:'p', ped:p, data:p.data||'', cri:p.criadoEm||0, cliId:p.clienteId, extra:'', valor:p.valorVendaCents||0, falta:saldoPedido(p)>0, atras:saldoPedido(p)>0&&(p.parcelas||[]).some(x=>!x.pago&&x.venc<hojeISO()), paga:(!p.tipo||p.tipo==='venda')&&saldoPedido(p)<=0, marcaId:p.marcaId, enc:!!(p.compraId && (compra(p.compraId)||{}).status==='finalizado'), html:()=>pedidoCardHtml(p,false,'vendas')}));
   const marcasUsadas = S.marcas.filter(m=>itens.some(i=>i.marcaId===m.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const q = document.getElementById('busca-vendas').value;
@@ -9191,7 +9194,7 @@ function renderListaVendas(){
   const nProd = id => itens.filter(i=> id==='lingerie' ? i.tipo==='l' : i.marcaId===id).length;
   // uma linha só, igual à de Clientes: as situações na linha e os produtos em "Produtos"
   const porStatus = { todas:()=>true, atrasadas:i=>i.atras, areceber:i=>i.falta, pagas:i=>i.paga };
-  Object.keys(AVISOS_VENDA).forEach(k=>porStatus[k] = i=>!!i.ped && AVISOS_VENDA[k].tem(i.ped));
+  Object.keys(AVISOS_VENDA).forEach(k=>porStatus[k] = i=>{ const x = AVISOS_VENDA[k].lingerie ? i.ven : i.ped; return !!x && AVISOS_VENDA[k].tem(x); });
   const aviso = AVISOS_VENDA[vendasFiltro];
   const extras = [].concat(itens.some(i=>i.tipo==='l') ? [['lingerie',escapeHtml(nomeCurtoLingerie()),nProd('lingerie')]] : [])
     .concat(marcasUsadas.map(m=>[m.id,escapeHtml(m.nome),nProd(m.id)]))
@@ -9247,6 +9250,12 @@ function toggleMaisFiltros(e){
   e.stopPropagation();
   const menu = e.currentTarget.closest('.filtro-cli').querySelector('.ev-sel-menu'), abrir = menu.hidden;
   fecharSeletorLote(); menu.hidden = !abrir;
+}
+// aviso do Resumo: abre Clientes já filtrado em "sem telefone"
+function verSemTelefone(){
+  document.getElementById('busca-clientes').value = '';
+  filtroClientes = 'semtel';
+  go('clientes'); window.scrollTo(0,0);
 }
 function setFiltroClientes(f){ filtroClientes = f; renderClientes(); }
 function renderClientes(){
