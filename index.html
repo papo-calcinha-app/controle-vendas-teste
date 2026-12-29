@@ -4223,7 +4223,9 @@ function esconderTodasPaginas(){
 }
 function openModal(id){
   if(id==='modal-pagamento') prepararPagamento();
+  esquecerForm(id);
   if(PAGINAS[id]){
+    if(paginaAberta && paginaAberta!==id && !formMudou(paginaAberta)) esquecerForm(paginaAberta);
     if(paginaAberta===id) return;
     const el=document.getElementById(id);
     paginaPilha = paginaPilha.filter(x=>x!==id);
@@ -4266,6 +4268,108 @@ function closeModal(id, opts){
     history.back();
   }
 }
+
+// ---- "Salvar antes de sair?" ----
+// Anota como o formulário estava no primeiro toque; na hora de sair, compara.
+const FORMULARIOS = {
+  'screen-lancar': ()=>addVenda(),
+  'modal-venda': ()=>salvarEdicaoVenda(),
+  'modal-pedido': ()=>salvarPedido(),
+  'modal-compra': ()=>salvarCompra(),
+  'modal-cliente-detalhe': ()=>salvarEdicaoFicha(),
+  'modal-cliente': ()=>salvarCliente(),
+  'modal-lote': ()=>salvarLote(),
+  'modal-fechar-lote': ()=>confirmarFechamentoLote(),
+  'modal-consorcio': ()=>salvarConsorcio(),
+  'modal-produto': ()=>salvarProduto(),
+  'modal-marca': ()=>salvarMarca(),
+  'modal-pagamento': ()=>confirmarPagamento(),
+  'modal-plano': ()=>confirmarPlano(),
+  'modal-sorteio-manual': ()=>salvarSorteioManual(),
+  'modal-cfg-pix': ()=>salvarPixConfig(),
+  'modal-pix': ()=>salvarPix(),
+  'modal-caixa': ()=>salvarCaixaCfg()
+};
+const fotoInicial = new Map();
+let vezesSalvo = 0, perguntandoSair = false;
+function retratoForm(id){
+  const el = document.getElementById(id);
+  if(!el) return null;
+  if(id==='modal-cliente-detalhe' && document.getElementById('cd-editar').style.display==='none') return null;
+  if(id==='modal-pix' && !document.getElementById('pix-chave')) return null;
+  if(id==='modal-caixa' && !document.getElementById('cx-codigo')) return null;
+  // escolher o produto na Nova venda não é digitar nada
+  const campos = Array.from(el.querySelectorAll('input,select,textarea'))
+    .filter(c=>c.type!=='file' && c.type!=='search' && c.id!=='lancar-lote-select')
+    .map(c=>c.type==='checkbox' ? c.checked : c.value);
+  const marcados = Array.from(el.querySelectorAll('.formas button.sel,.tipo-grid button.sel')).map(b=>b.dataset.f||b.dataset.t||b.id);
+  const fotos = id==='screen-lancar' ? fotosAtuais : id==='modal-venda' ? vdFotos : id==='modal-pedido' ? pdFotos : [];
+  return JSON.stringify([campos, marcados, fotos.map(({lendo,dica,...x})=>x), id==='modal-pedido' ? pdCompraSel : '']);
+}
+const esquecerForm = id=>fotoInicial.delete(id);
+const formMudou = id=>{ if(!fotoInicial.has(id)) return false; const agora = retratoForm(id); return agora!==null && agora!==fotoInicial.get(id); };
+['pointerdown','keydown','focusin','paste'].forEach(ev=>document.addEventListener(ev, e=>{
+  for(let el = e.target; el && el.id!==undefined; el = el.parentNode){
+    if(!FORMULARIOS[el.id]) continue;
+    if(!fotoInicial.has(el.id)){ const r = retratoForm(el.id); if(r!==null) fotoInicial.set(el.id, r); }
+    return;
+  }
+}, true));
+function limparNovaVenda(){
+  ['lancar-qtd','lancar-beneficiario','lancar-obs'].forEach(i=>document.getElementById(i).value='');
+  const v = document.getElementById('lancar-valor'); v.value=''; v.dataset.cents='0';
+  document.getElementById('lancar-cliente-select').value = '';
+  fotosAtuais = []; renderFotosAtuais('lancar'); limparPagoLancar(); renderLancar();
+}
+// pergunta, salva ou descarta; "seguir" continua o que ela ia fazer
+async function perguntarAntesDeSair(id, seguir, sempreSegue){
+  if(perguntandoSair) return;
+  perguntandoSair = true;
+  const r = await caixaPergunta('Salvar antes de sair?', [['Sair sem salvar','sair',''],['Salvar','salvar','btn-primary']]);
+  perguntandoSair = false;
+  if(r==='sair'){
+    esquecerForm(id);
+    if(id==='screen-lancar') limparNovaVenda();
+    seguir();
+  } else if(r==='salvar'){
+    const antes = vezesSalvo;
+    await FORMULARIOS[id]();
+    if(vezesSalvo===antes) return; // faltou preencher: fica na tela, com o aviso do que falta
+    esquecerForm(id);
+    const el = document.getElementById(id);
+    const fechou = el.classList.contains('modal-overlay') ? !el.classList.contains('open') : (!!PAGINAS[id] && id!=='modal-cliente-detalhe' && paginaAberta!==id);
+    if(sempreSegue || !fechou) setTimeout(seguir, 120);
+  }
+}
+// tocar no menu de baixo, nas configurações ou no X
+document.addEventListener('click', e=>{
+  const alvo = e.target.closest && e.target.closest('.nav button, #cfg-menu [role=menuitem], .modal-close');
+  if(!alvo) return;
+  let id, menu = !alvo.classList.contains('modal-close');
+  if(menu){
+    if(alvo.classList.contains('nav-venda') && telaAtual==='lancar' && !paginaAberta) return;
+    const abertos = [paginaAberta].concat(paginaPilha.slice().reverse(), telaAtual==='lancar' ? ['screen-lancar'] : []);
+    id = abertos.find(x=>x && formMudou(x));
+  } else {
+    const f = alvo.closest('.modal-overlay');
+    if(f && formMudou(f.id)) id = f.id;
+  }
+  if(!id) return;
+  e.preventDefault(); e.stopPropagation();
+  if(menu && typeof fecharMenuCfg==='function') fecharMenuCfg();
+  perguntarAntesDeSair(id, ()=>alvo.click(), menu);
+}, true);
+// botão voltar do celular
+window.addEventListener('popstate', e=>{
+  if(voltarDisparadoPorNos) return;
+  const id = modalStack.length ? modalStack[modalStack.length-1] : (paginaAberta || (telaAtual==='lancar' ? 'screen-lancar' : null));
+  if(!id || !FORMULARIOS[id] || !formMudou(id)) return;
+  e.stopImmediatePropagation();
+  history.pushState({ficar:id}, '', location.href);
+  if(document.getElementById('escolha')){ fecharEscolha(); return; }
+  if(responderPergunta){ responderPergunta(false); return; }
+  perguntarAntesDeSair(id, ()=>history.back(), false);
+});
 
 window.addEventListener('popstate', ()=>{
   if(voltarDisparadoPorNos){ voltarDisparadoPorNos=false; return; }
@@ -4348,6 +4452,7 @@ function datarPedidosFeitos(){
 }
 function nomePedido(c){ return c.consorcioId || c.status==='finalizado' || pedidoJaFeito(c) ? 'Pedido '+formatDate(c.data).slice(0,5) : 'Pedido a fazer'; }
 function salvar(){
+  vezesSalvo++;
   datarPedidosFeitos();
   guardarLocal(estadoParaPersistir());
   clearTimeout(salvarTimer);
@@ -5062,6 +5167,7 @@ function abrirEditarPedido(id, rascunho){
   renderCompraInfoPedido();
   atualizarLucroPedidoInfo();
   openModal('modal-pedido');
+  if(rascunho) fotoInicial.set('modal-pedido','mudou');
 }
 // Escolha do pedido ao fornecedor, no lugar do lote da lingerie.
 let pdCompraSel = '__novo';
@@ -6798,6 +6904,7 @@ function salvarCompra(opts){
   if(id) Object.assign(compra(id), dados);
   else { id = uid(); S.compras.push({ id, criadoEm:Date.now(), status:'aberto', ...dados }); }
   salvar();
+  esquecerForm('modal-compra');
   if(manter){
     compraEditId = id;
     document.getElementById('cp-titulo').textContent = 'Pedido ao fornecedor';
@@ -7010,6 +7117,7 @@ function renderRecebi(){
 function abrirNovaVenda(){ go('lancar'); window.scrollTo(0,0); }
 
 function go(tela){
+  if(tela==='lancar' && telaAtual!=='lancar') esquecerForm('screen-lancar');
   if(tela!=='lancar' && pedidoRecebidoAtual){ pedidoRecebidoAtual = null; fotosAtuais = []; }
   if(tela==='lancar' && telaAtual!=='lancar') limparPagoLancar();
   esconderTodasPaginas();
@@ -7864,6 +7972,7 @@ async function addVenda(){
     registrarPagoNaHora(vendaId, data, valorCents, f ? f.dataset.f : '');
   }
   salvar();
+  esquecerForm('screen-lancar');
   limparPagoLancar();
   toast(jaPagou ? 'Venda lançada e paga' : 'Lançamento adicionado');
   const veioDaCaixa = !!pedidoRecebidoAtual;
@@ -8286,6 +8395,7 @@ function abrirDetalheVenda(id, rascunho){
     ? pagamentos.map(p=>`<div class="pagamento-item"><span>${formatDate(p.data)}${p.forma?(' · '+nomeForma(p.forma)):''}</span><span>${formatMoney(p.valorCents)}</span><button class="tr" onclick="excluirPagamento('${p.id}')">✕</button></div>`).join('')
     : '';
   openModal('modal-venda');
+  if(rascunho) fotoInicial.set('modal-venda','mudou');
 }
 // Mais uma venda igual (mesma cliente, lote, peças e valor), com a data de hoje,
 // sem os pagamentos nem as fotos da original. Abre a cópia para ajustar o que mudou.
@@ -9489,6 +9599,7 @@ function editarClienteAtual(){
   document.getElementById('cd-ed-tel').value = formatarTelefone(c.telefone||'');
   document.getElementById('cd-ed-obs').value = c.observacoes||'';
   document.getElementById('cd-cabecalho').style.display = 'none';
+  esquecerForm('modal-cliente-detalhe');
   document.getElementById('cd-editar').style.display = 'block';
   document.querySelector('#modal-cliente-detalhe .exp-actions').style.display = 'none';
   document.getElementById('cd-ed-nome').focus();
