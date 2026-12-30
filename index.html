@@ -663,15 +663,6 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
     <details class="mt16" id="rs-enc-det"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados <span id="rs-enc-n"></span></summary><div id="rs-encerrados"></div></details>
   </div>
 
-  <div id="screen-compras" class="screen">
-    <div class="topo-novo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
-      <h2 class="screen-title" style="margin-bottom:0">Pedidos aos fornecedores</h2>
-      <button class="btn btn-primary" onclick="abrirNovaCompra()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo</button>
-    </div>
-    <div style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.4">Junte várias vendas do mesmo fornecedor em um único pedido e defina como você paga.</div>
-    <div id="lista-compras"></div>
-  </div>
-
   <div id="screen-consorcios" class="screen">
     <div class="topo-novo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
       <h2 class="screen-title" style="margin-bottom:0" id="consorcios-titulo">Consórcios</h2>
@@ -719,7 +710,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
 <div id="marcas-escolha">
       <div class="topo-novo" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px">
         <h2 class="screen-title" style="margin-bottom:0">Produtos</h2>
-        <button class="btn btn-primary" onclick="abrirNovoProduto()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo produto</button>
+        <button class="btn btn-primary" onclick="abrirNovoProduto()" style="width:auto;padding:9px 16px 9px 12px;flex-shrink:0"><svg class="icon" style="width:15px;height:15px"><use href="#i-plus"/></svg> Novo fornecedor</button>
       </div>
       <div id="marcas-cards"></div>
       <div id="marcas-apoio" style="margin-top:20px"></div>
@@ -1437,7 +1428,7 @@ select.field-select:not([data-busca]),select.field-input{-webkit-appearance:none
 <div class="modal-overlay" id="modal-produto">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('modal-produto')" aria-label="Fechar">✕</button>
-    <div class="modal-title" id="prod-titulo">Novo produto</div>
+    <div class="modal-title" id="prod-titulo">Novo fornecedor</div>
     <div id="prod-tipo-wrap" style="display:none">
       <div class="slabel">Tipo</div>
       <select id="prod-tipo" class="field-select" onchange="aoMudarTipoProduto()"></select>
@@ -4205,7 +4196,7 @@ let fechandoPorPopstate=false;
 // Estas telas abrem como PÁGINA (não como janela flutuante)
 const PAGINAS = {'modal-resumo-lote':1,'modal-lote-detalhe':1,'modal-cliente-detalhe':1,'modal-compra':1,'modal-venda':1,'modal-pedido':1};
 let paginaAberta = null, paginaPilha = [];
-const PAI_TELA = {consorcios:'pedidos', consorcio:'consorcios', compras:'pedidos', contas:'pedidos', lancar:'lotes', lotes:'pedidos'};
+const PAI_TELA = {consorcios:'pedidos', consorcio:'consorcios', contas:'pedidos', lancar:'lotes', lotes:'pedidos'};
 let pilhaVolta = [], navPop = false;
 // Fecha a página do topo e mostra a que estava por baixo (se houver)
 function fecharPaginaSemHistorico(){
@@ -5038,7 +5029,7 @@ function marcarPedidoEntregue(id){
   const p = pedido(id);
   p.status = 'entregue';
   salvar();
-  toast('Pedido marcado como entregue');
+  toast('Venda marcada como entregue');
   renderTelaAtual();
 }
 let marcaSel = null;
@@ -5254,7 +5245,6 @@ function cancelarMarca(){ closeModal('modal-marca'); }
 let produtoEditId = null;
 function abrirNovoProduto(){
   produtoEditId = null;
-  document.getElementById('prod-titulo').textContent = 'Novo produto';
   document.getElementById('prod-nome').value = '';
   document.getElementById('prod-margem').value = '';
   document.getElementById('prod-btn-excluir').style.display = 'none';
@@ -5269,6 +5259,7 @@ function abrirNovoProduto(){
 }
 function aoMudarTipoProduto(){
   const t = document.getElementById('prod-tipo').value;
+  document.getElementById('prod-titulo').textContent = t==='consorcio' ? 'Novo consórcio' : 'Novo fornecedor';
   document.getElementById('prod-regras-wrap').style.display = t==='lingerie' ? 'block' : 'none';
   if(t==='lingerie'){ document.getElementById('prod-comissao').value = S.produtosFixos.lingerie.comissaoPercentual; document.getElementById('prod-bonus').value = S.produtosFixos.lingerie.bonusPontualidadePercentual||''; }
   const nome = document.getElementById('prod-nome');
@@ -5280,6 +5271,8 @@ function nomeProdutoEmUso(nome, ignorarMarcaId, ignorarFixo){
   if(S.marcas.some(m=>m.id!==ignorarMarcaId && m.nome.toLowerCase()===n)) return true;
   return Object.keys(S.produtosFixos).some(k=>k!==ignorarFixo && !S.produtosFixos[k].oculto && S.produtosFixos[k].nome.toLowerCase()===n);
 }
+const tipoProduto = fixo => fixo==='consorcio' ? 'consórcio' : 'fornecedor';
+const avisoProduto = (fixo, feito) => toast((fixo==='consorcio' ? 'Consórcio ' : 'Fornecedor ')+feito);
 function abrirEditarProduto(id){
   const fixo = PRODUTO_FIXO[id];
   const m = fixo ? S.produtosFixos[fixo] : marca(id); if(!m) return;
@@ -5287,7 +5280,8 @@ function abrirEditarProduto(id){
   document.getElementById('prod-tipo-wrap').style.display = 'none';
   document.getElementById('prod-regras-wrap').style.display = fixo==='lingerie' ? 'block' : 'none';
   if(fixo==='lingerie'){ document.getElementById('prod-comissao').value = m.comissaoPercentual; document.getElementById('prod-bonus').value = m.bonusPontualidadePercentual||''; }
-  document.getElementById('prod-titulo').textContent = 'Editar produto';
+  document.getElementById('prod-titulo').textContent = 'Editar '+tipoProduto(fixo);
+  document.getElementById('prod-btn-excluir').lastChild.textContent = ' Excluir '+tipoProduto(fixo);
   document.getElementById('prod-nome').value = m.nome;
   document.getElementById('prod-margem').value = (!fixo && m.margemPercentual!=null) ? m.margemPercentual : '';
   document.getElementById('prod-btn-excluir').style.display = '';
@@ -5295,11 +5289,11 @@ function abrirEditarProduto(id){
 }
 function salvarProduto(){
   const nome = document.getElementById('prod-nome').value.trim();
-  if(!nome){ toast('Informe o nome do produto'); return; }
+  if(!nome){ toast('Informe o nome'); return; }
   const margem = parseFloat(document.getElementById('prod-margem').value);
   const fixoEdit = PRODUTO_FIXO[produtoEditId];
   const tipoNovo = produtoEditId ? 'marca' : (document.getElementById('prod-tipo').value || 'marca');
-  if(nomeProdutoEmUso(nome, fixoEdit ? null : produtoEditId, fixoEdit || (tipoNovo!=='marca' ? tipoNovo : null))){ toast('Já existe um produto com esse nome'); return; }
+  if(nomeProdutoEmUso(nome, fixoEdit ? null : produtoEditId, fixoEdit || (tipoNovo!=='marca' ? tipoNovo : null))){ toast('Já existe um com esse nome'); return; }
   const regrasLing = ()=>{
     const c = parseFloat(document.getElementById('prod-comissao').value), b = parseFloat(document.getElementById('prod-bonus').value);
     return { c: isNaN(c) ? 30 : Math.min(100,Math.max(0,c)), b: isNaN(b) ? 0 : Math.min(100,Math.max(0,b)) };
@@ -5307,18 +5301,18 @@ function salvarProduto(){
   if(fixoEdit){
     S.produtosFixos[fixoEdit].nome = nome;
     if(fixoEdit==='lingerie'){ const r=regrasLing(); S.produtosFixos.lingerie.comissaoPercentual=r.c; S.produtosFixos.lingerie.bonusPontualidadePercentual=r.b; }
-    toast('Produto atualizado');
+    avisoProduto(fixoEdit, 'atualizado');
   } else if(!produtoEditId && tipoNovo!=='marca'){
     S.produtosFixos[tipoNovo].nome = nome; S.produtosFixos[tipoNovo].oculto = false;
     if(tipoNovo==='lingerie'){ const r=regrasLing(); S.produtosFixos.lingerie.comissaoPercentual=r.c; S.produtosFixos.lingerie.bonusPontualidadePercentual=r.b; }
-    toast('Produto criado');
+    avisoProduto(tipoNovo, 'criado');
   } else if(produtoEditId){
     const m = marca(produtoEditId);
     m.nome = nome; m.margemPercentual = isNaN(margem) ? null : margem;
-    toast('Produto atualizado');
+    toast('Fornecedor atualizado');
   } else {
     S.marcas.push({ id:uid(), nome, margemPercentual: isNaN(margem) ? null : margem });
-    toast('Produto criado');
+    toast('Fornecedor criado');
   }
   salvar();
   closeModal('modal-produto');
@@ -5329,21 +5323,21 @@ async function excluirProduto(id0){
   const fixo = PRODUTO_FIXO[id];
   if(fixo){
     const temDentro = fixo==='lingerie' ? S.lotes.length : S.consorcios.length;
-    if(temDentro){ toast('Esse produto já tem '+(fixo==='lingerie'?'lotes':'consórcios')+' e não pode ser excluído'); return; }
-    if(!(await perguntar('Excluir este produto?', 'Excluir', true))) return;
+    if(temDentro){ toast('Esse '+tipoProduto(fixo)+' já tem '+(fixo==='lingerie'?'lotes':'consórcios')+' e não pode ser excluído'); return; }
+    if(!(await perguntar('Excluir este '+tipoProduto(fixo)+'?', 'Excluir', true))) return;
     S.produtosFixos[fixo].oculto = true;
-    salvar(); closeModal('modal-produto', {silent:true}); renderTelaAtual(); toast('Produto excluído');
+    salvar(); closeModal('modal-produto', {silent:true}); renderTelaAtual(); avisoProduto(fixo, 'excluído');
     return;
   }
   const usado = S.pedidos.some(p=>p.marcaId===id) || S.compras.some(c=>c.marcaId===id) || S.consorcios.some(c=>c.marcaId===id) || S.contas.some(c=>c.marcaId===id);
-  if(usado){ toast('Esse produto já tem vendas ou contas e não pode ser excluído'); return; }
-  if(!(await perguntar('Excluir este produto?', 'Excluir', true))) return;
+  if(usado){ toast('Esse fornecedor já tem vendas ou contas e não pode ser excluído'); return; }
+  if(!(await perguntar('Excluir este fornecedor?', 'Excluir', true))) return;
   S.marcas = S.marcas.filter(m=>m.id!==id);
   salvar();
   closeModal('modal-produto', {silent:true});
   marcaSel = null;
   renderTelaAtual();
-  toast('Produto excluído');
+  toast('Fornecedor excluído');
 }
 // Brinde, forma de pagamento e parcelas da cliente
 function faltaPedirPedido(p){ return !p.compraId && !p.brinde && p.status!=='entregue'; }
@@ -6766,15 +6760,6 @@ function compraCardHtml(c){
     <div class="vc-info">${formatMoney(c.valorTotalCents)} · ${c.consorcioId ? '🎁 prêmio do consórcio '+escapeHtml((consorcio(c.consorcioId)||{nome:''}).nome) : pl(n,'cliente','clientes')+(n?' ('+escapeHtml(nomesClientesCompra(c.id))+')':'')}${cs.length?' · '+cs.filter(x=>x.pago).length+'/'+cs.length+(cs.length===1?' parcela paga':' parcelas pagas'):''}</div>
   </div>`;
 }
-function renderCompras(){
-  const lista = S.compras.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
-  const pagas = lista.filter(c=>statusCompra(c)==='paga');
-  const emAberto = lista.filter(c=>statusCompra(c)!=='paga');
-  const blocos = [];
-  if(emAberto.length) blocos.push('<div class="slabel">Em aberto</div>'+emAberto.map(compraCardHtml).join(''));
-  if(pagas.length) blocos.push('<div class="slabel" style="margin-top:16px">Pagos</div>'+pagas.map(compraCardHtml).join(''));
-  document.getElementById('lista-compras').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido ao fornecedor ainda. Toque em Novo para juntar as vendas das clientes.</div>';
-}
 
 // Formulário do pedido ao fornecedor
 let compraEditId=null, compraSel=new Set(), compraTotalManual=false;
@@ -7136,7 +7121,7 @@ function go(tela){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('screen-'+tela).classList.add('active');
   // Lotes, pedidos, contas e consórcios ficam sob Produtos.
-  const nomeAba = ['pedidos','lotes','compras','contas'].includes(tela) ? 'pedidos' : ['consorcios','consorcio'].includes(tela) ? 'pedidos' : tela;
+  const nomeAba = ['pedidos','lotes','contas'].includes(tela) ? 'pedidos' : ['consorcios','consorcio'].includes(tela) ? 'pedidos' : tela;
   const tab = tela==='lancar' ? null : document.getElementById('tab-'+nomeAba);
   if(tab) tab.classList.add('active');
   document.querySelectorAll('.sub-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.sub===tela));
@@ -7161,7 +7146,6 @@ function renderTela(tela){
   if(tela==='lancar') renderLancar();
   if(tela==='pedidos') renderPedidos();
   if(tela==='contas') renderContas();
-  if(tela==='compras') renderCompras();
   if(tela==='consorcios') renderConsorcios();
   if(tela==='consorcio') renderConsorcioDetalhe();
   if(tela==='lotes') renderLotes();
@@ -7534,7 +7518,7 @@ function faixaPeriodo(periodo){
 function calcularBalanco(periodo){
   const [de, ate] = faixaPeriodo(periodo), dentro = d => (d||'')>=de && (d||'')<=ate;
   const por = {};
-  const item = (k, nome) => por[k] || (por[k] = { k, nome, vendido:0, repasse:0, lucro:0, recebido:0, aReceber:0, semValor:0, pedidosSemValor:0, clientes:new Set(), tem:false });
+  const item = (k, nome) => por[k] || (por[k] = { k, nome, vendido:0, repasse:0, lucro:0, recebido:0, aReceber:0, semValor:0, pedidosSemValor:0, clientes:new Set(), tem:false, aberto:false });
   const somarVendas = (it, vendas, valor, saldo, pago) => vendas.forEach(v=>{
     it.tem = true; it.vendido += valor(v); it.recebido += pago(v); it.aReceber += Math.max(0, saldo(v)); if(v.clienteId) it.clientes.add(v.clienteId);
   });
@@ -7546,7 +7530,7 @@ function calcularBalanco(periodo){
     const it = item('lingerie', nomeLingerie());
     somarVendas(it, no, v=>v.valorTotalCents, saldoVenda, v=>valorPagoVenda(v.id));
     const vendido = no.reduce((t,v)=>t+v.valorTotalCents,0), lucro = total ? Math.round(x.lucroLiq*vendido/total) : x.lucroLiq;
-    it.tem = true; it.lucro += lucro; it.repasse += vendido - lucro;
+    it.tem = true; it.lucro += lucro; it.repasse += vendido - lucro; if(l.status!=='fechado') it.aberto = true;
   });
   const nomeMarca = id => (marca(id)||{}).nome || 'Outro fornecedor';
   S.compras.filter(c=>!c.consorcioId).forEach(c=>{
@@ -7557,7 +7541,7 @@ function calcularBalanco(periodo){
     const it = item(c.marcaId, nomeMarca(c.marcaId));
     somarVendas(it, no.filter(p=>!p.tipo||p.tipo==='venda'), p=>p.valorVendaCents, saldoPedido, valorPagoPedido);
     const vendido = no.reduce((t,p)=>t+p.valorVendaCents,0);
-    it.tem = true;
+    it.tem = true; if(c.status!=='finalizado') it.aberto = true;
     if(!c.valorTotalCents && vendido){ it.semValor += vendido; it.pedidosSemValor++; return; }
     const lucro = total ? Math.round((total - c.valorTotalCents)*vendido/total) : -c.valorTotalCents;
     it.lucro += lucro; it.repasse += vendido - lucro;
@@ -7566,6 +7550,7 @@ function calcularBalanco(periodo){
   S.pedidos.filter(p=>!(p.compraId && compra(p.compraId)) && (!p.tipo||p.tipo==='venda') && dentro(p.data)).forEach(p=>{
     const it = item(p.marcaId, nomeMarca(p.marcaId));
     somarVendas(it, [p], x=>x.valorVendaCents, saldoPedido, valorPagoPedido);
+    if(p.status!=='entregue' || saldoPedido(p)>0) it.aberto = true;
     if(p.brinde) it.lucro += p.valorVendaCents;
     else if(p.custoCents){ it.lucro += p.valorVendaCents - p.custoCents; it.repasse += p.custoCents; }
     else { it.semValor += p.valorVendaCents; it.pedidosSemValor++; }
@@ -7580,6 +7565,7 @@ function calcularBalanco(periodo){
     if(!pgs.length && !custo && !falta) return;
     const it = item('consorcio', nomeConsorcio());
     const entrou = pgs.reduce((t,p)=>t+p.valorCents,0);
+    if(!c.encerrado) it.aberto = true;
     it.tem = true; it.vendido += entrou; it.recebido += entrou; it.repasse += custo; it.lucro += entrou - custo; it.aReceber += falta;
     pgs.forEach(p=>{ const part = c.participantes.find(x=>x.id===p.participanteId); if(part) it.clientes.add(part.clienteId); });
   });
@@ -7587,8 +7573,9 @@ function calcularBalanco(periodo){
 }
 const NOMES_PERIODO = { mes:'este mês', ano:'este ano', tudo:'no total', datas:'no período' };
 function renderLinhaBalanco(){
-  const lucro = calcularBalanco('ano').reduce((t,i)=>t+i.lucro,0);
-  document.getElementById('rs-balanco').innerHTML = '<button type="button" class="ciclo" style="--faixa:'+(lucro<0?'var(--danger)':'var(--ok)')+';width:100%;display:flex;justify-content:space-between;align-items:center;margin:14px 0 0;font:inherit;color:var(--text);text-align:left" onclick="abrirBalanco()"><span>Meu lucro este ano</span><span><b style="color:'+(lucro<0?'var(--danger)':'var(--ok)')+'">'+formatMoney(lucro)+'</b> <span style="color:var(--text2)">›</span></span></button>';
+  const ano = calcularBalanco('ano'), lucro = ano.reduce((t,i)=>t+i.lucro,0);
+  const rotulo = ano.some(i=>i.aberto) ? 'Meu lucro previsto no ano' : 'Meu lucro no ano';
+  document.getElementById('rs-balanco').innerHTML = '<button type="button" class="ciclo" style="--faixa:'+(lucro<0?'var(--danger)':'var(--ok)')+';width:100%;display:flex;justify-content:space-between;align-items:center;margin:14px 0 0;font:inherit;color:var(--text);text-align:left" onclick="abrirBalanco()"><span>'+rotulo+'</span><span><b style="color:'+(lucro<0?'var(--danger)':'var(--ok)')+'">'+formatMoney(lucro)+'</b> <span style="color:var(--text2)">›</span></span></button>';
 }
 function abrirBalanco(){
   balProduto = 'todos'; balPeriodo = 'ano';
@@ -7634,10 +7621,10 @@ function renderBalanco(){
       + rsLnH('Vendido', formatMoney(soma('vendido')))
       + (semValor ? rsLnH('Sem valor do fornecedor', formatMoney(semValor), 'var(--warn)') : '')
       + rsLnH('Repasse ao fornecedor', formatMoney(soma('repasse')), 'var(--wine,#8e2a54)')
-      + rsLnH('Meu lucro', formatMoney(lucro), lucro<0?'var(--danger)':'var(--ok)')
+      + rsLnH(sel.some(i=>i.aberto) ? 'Meu lucro previsto' : 'Meu lucro', formatMoney(lucro), lucro<0?'var(--danger)':'var(--ok)')
       + '<div class="rs-sep"></div><div class="rs-tres">'+tr('Recebido',formatMoney(soma('recebido')),'var(--ok)')+tr('A receber',formatMoney(soma('aReceber')),soma('aReceber')>0?'var(--warn)':'')+tr('Clientes',clientes.size)+'</div></div>'
     + (n ? '<div class="vc-info" style="margin-top:6px">'+pl(n,'pedido ou venda está','pedidos ou vendas estão')+' sem o valor do fornecedor e fora do lucro.</div>' : '')
-    + (balProduto==='todos' && sel.length ? '<div class="slabel mt16">Meu lucro por produto</div><div class="rs-box">'+sel.map(i=>rsLnH(escapeHtml(i.nome), formatMoney(i.lucro), i.lucro<0?'var(--danger)':'')).join('')+'</div>' : '')
+    + (balProduto==='todos' && sel.length ? '<div class="slabel mt16">'+(sel.some(i=>i.aberto) ? 'Meu lucro previsto' : 'Meu lucro')+' por produto</div><div class="rs-box">'+sel.map(i=>rsLnH(escapeHtml(i.nome), formatMoney(i.lucro), i.lucro<0?'var(--danger)':'')).join('')+'</div>' : '')
     + (sel.length ? '' : '<div class="empty-sm">Nada neste período.</div>');
 }
 
@@ -7982,7 +7969,7 @@ async function addVenda(){
   salvar();
   esquecerForm('screen-lancar');
   limparPagoLancar();
-  toast(jaPagou ? 'Venda lançada e paga' : 'Lançamento adicionado');
+  toast(jaPagou ? 'Venda lançada e paga' : 'Venda lançada');
   const veioDaCaixa = !!pedidoRecebidoAtual;
 
   document.getElementById('lancar-qtd').value='';
