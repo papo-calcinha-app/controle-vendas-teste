@@ -403,7 +403,7 @@ input.field-input.busca-campo{margin:0 0 12px;min-height:44px;font-size:15px;col
 .cfg-menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:none;font:inherit;font-size:14.5px;color:var(--text);padding:12px;border-radius:9px;cursor:pointer}
 .cfg-menu button:active{background:var(--bg3)}
 .cfg-menu button .icon{width:18px;height:18px;flex-shrink:0;color:var(--text2)}
-.cfg-menu button.danger,.cfg-menu button.danger .icon{color:var(--red)}
+.cfg-menu button.danger,.cfg-menu button.danger .icon{color:var(--danger)}
 .cfg-sep{height:.5px;background:var(--border);margin:4px 6px}
 #screen-config .info-card .btn{display:inline-flex;margin-left:0;margin-right:0}
 #screen-config .pf{display:block;padding:0;border:none;margin-bottom:9px}
@@ -5089,7 +5089,7 @@ function renderPedidos(){
   if(soltas.length) blocos.push('<div class="slabel" style="margin-top:16px">Vendas sem pedido</div>'+soltas.map(p=>pedidoCardHtml(p)).join(''));
   const brindes = meus.filter(p=>p.brinde && !p.compraId && (p.status!=='entregue' || saldoPedido(p)>0));
   if(brindes.length) blocos.push('<div class="slabel" style="margin-top:16px">Brindes</div>'+brindes.map(p=>pedidoCardHtml(p)).join(''));
-  if(finalC.length) blocos.push('<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Finalizados ('+finalC.length+')</summary>'+finalC.map(c=>cardCompra(c,true)).join('')+'</details>');
+  if(finalC.length) blocos.push('<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+finalC.length+')</summary>'+finalC.map(c=>cardCompra(c,true)).join('')+'</details>');
   document.getElementById('lista-pedidos').innerHTML = blocos.length ? blocos.join('') : '<div class="empty">Nenhum pedido de '+escapeHtml(m.nome)+' ainda. Toque em Novo pedido e lance as vendas das clientes dentro dele.</div>';
 }
 function preencherSelectsPedido(clienteId, marcaId){
@@ -5505,7 +5505,11 @@ function excluirPedido(id){
   id = id || pedidoEditId;
   apagarComDesfazer('Venda excluída', ()=>{
     S.pagamentos = S.pagamentos.filter(p=>p.vendaId!==id);
+    const cid = (pedido(id)||{}).compraId;
     S.pedidos = S.pedidos.filter(p=>p.id!==id);
+    recalcularPedidoFornecedor(cid);
+    // o pedido que está aberto por baixo não some de debaixo dela
+    if(!(cid===compraEditId && paginaPilha.includes('modal-compra'))) removerPedidoVazio(cid);
   });
   salvar();
   if(document.getElementById('modal-pedido').classList.contains('open')) closeModal('modal-pedido');
@@ -5582,7 +5586,9 @@ function caixaConsorcio(c){
 function renderConsorcios(){
   document.getElementById('consorcios-titulo').textContent = nomeConsorcio();
   const lista = S.consorcios.filter(c=>!c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
-  document.getElementById('lista-consorcios').innerHTML = lista.length ? lista.map(cardConsorcio).join('') : vazioComBotao('Nenhum consórcio ainda.', 'Criar consórcio', 'abrirNovoConsorcio()');
+  const enc = S.consorcios.filter(c=>c.encerrado).sort((a,b)=>b.criadoEm-a.criadoEm);
+  document.getElementById('lista-consorcios').innerHTML = (lista.length ? lista.map(cardConsorcio).join('') : vazioComBotao(enc.length ? 'Nenhum consórcio em andamento.' : 'Nenhum consórcio ainda.', 'Criar consórcio', 'abrirNovoConsorcio()'))
+    + (enc.length ? '<details class="mt16"><summary style="font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;padding:8px 2px">Encerrados ('+enc.length+')</summary>'+enc.map(cardConsorcio).join('')+'</details>' : '');
 }
 
 function atualizarCustoPremioInfo(){
@@ -5671,6 +5677,8 @@ async function encerrarConsorcioAtual(){
   if(!c) return;
   if(c.encerrado){ c.encerrado=false; toast('Consórcio reaberto'); }
   else {
+    const aRec = c.participantes.reduce((t,p)=>t+devidoParticipante(c,p),0);
+    if(aRec>0){ toast('Ainda faltam '+formatMoney(aRec)+' a receber. Receba antes de encerrar.'); return; }
     if(!(await perguntar('Encerrar este consórcio? Ele sai da lista principal e fica guardado em Encerrados. Dá para reabrir depois.', 'Encerrar'))) return;
     c.encerrado = true; toast('Consórcio encerrado e guardado');
   }
@@ -5834,7 +5842,7 @@ function adicionarParticipante(clienteId){
   const cid = clienteId || document.getElementById('cs-add-cliente').value;
   if(!cid){ toast('Escolha a cliente na lista'); return; }
   if(c.participantes.some(p=>p.clienteId===cid)) return;
-  if(c.participantes.filter(p=>!p.desistiu).length >= vagasConsorcio(c)){ toast('O consórcio já está completo. Aumente os participantes em ✏️ Editar.'); return; }
+  if(c.participantes.filter(p=>!p.desistiu).length >= vagasConsorcio(c)){ toast('O consórcio já está completo. Aumente as vagas em Editar.'); return; }
   c.participantes.push({ id:uid(), clienteId:cid });
   salvar();
   toast('Participante adicionada');
@@ -6747,7 +6755,7 @@ function nomesClientesCompra(compraId){
 // Lista de pedidos aos fornecedores
 function compraCardHtml(c){
   const m = marca(c.marcaId), st = statusCompra(c), cs = contasDaCompra(c.id);
-  const badge = c.status==='finalizado' ? '<span class="badge badge-pago">Finalizado</span>'
+  const badge = c.status==='finalizado' ? '<span class="badge badge-pago">Encerrado</span>'
     : st==='paga' ? '<span class="badge badge-pago">Paga</span>'
     : st==='atrasada' ? '<span class="badge badge-pendente">Atrasada</span>'
     : st==='aberta' ? '<span class="badge badge-parcial">Em aberto</span>'
@@ -8009,7 +8017,7 @@ function vendaCardHtml(v, ctx){
   const cli = v.clienteId ? cliente(v.clienteId) : null;
   const status = statusPagamentoVenda(v);
   const marcadores = ((v.fotos&&v.fotos.length)?' <svg class="icon" style="display:inline-block;vertical-align:-3px"><use href="#i-clip"/></svg>':'') + (v.linkProduto?' <svg class="icon" style="display:inline-block;vertical-align:-3px"><use href="#i-link"/></svg>':'');
-  const label = ctx==='cliente' ? escapeHtml(nomeLingerie())+(l?' · '+escapeHtml(l.nome):'') : v.tipo==='venda' ? (ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):'Cliente removido')+'</span>'+(vendasComTag?'<span class="vtag">'+escapeHtml(nomeCurtoLingerie())+'</span>':'')+marcadores+'</span>' : (cli?escapeHtml(cli.nome):'Cliente removido')) : (v.tipo==='uso_proprio' ? 'Uso próprio' : 'Presente'+(v.beneficiario?' · '+escapeHtml(v.beneficiario):''));
+  const label = ctx==='cliente' ? escapeHtml(nomeLingerie())+(l?' · '+escapeHtml(l.nome):'') : v.tipo==='venda' ? (ctx==='vendas' ? '<span class="vn-linha"><span class="vn">'+(cli?escapeHtml(cli.nome):'Cliente removida')+'</span>'+(vendasComTag?'<span class="vtag">'+escapeHtml(nomeCurtoLingerie())+'</span>':'')+marcadores+'</span>' : (cli?escapeHtml(cli.nome):'Cliente removida')) : (v.tipo==='uso_proprio' ? 'Uso próprio' : 'Presente'+(v.beneficiario?' · '+escapeHtml(v.beneficiario):''));
   const pend = v.tipo==='venda' && saldoVenda(v)>0;
   const dir = (ctx==='vendas' && v.tipo==='venda' && !pend) ? '<span class="rs-pago" aria-label="Pago" title="Pago">R$</span>' : pend ? `<button class="tag-btn-solo btn-sim r" aria-label="Registrar pagamento" title="Registrar pagamento" onclick="event.stopPropagation();abrirRecebiVenda('${v.id}')">R$</button>`
     : status==='pago' ? '<span class="badge badge-pago">Pago</span>' : '';
@@ -8284,7 +8292,7 @@ async function aceitarRecebido(id){
   // Com um lote só aberto, lança direto (um toque a menos). Com mais de um, deixa escolher o lote na tela.
   const abertos = S.lotes.filter(l=>l.status==='aberto');
   if(abertos.length===1){ document.getElementById('lancar-lote-select').value = abertos[0].id; await addVenda(); lerNomesDepois(fotos); }
-  else toast('Confira o lote e toque em lançar');
+  else toast('Confira o lote e toque em Salvar');
 }
 function concluirRecebido(){
   const id = pedidoRecebidoAtual; pedidoRecebidoAtual = null;
@@ -8662,7 +8670,7 @@ async function salvarEdicaoVenda(opts){
   renderTelaAtual();
 }
 // Guarda o que havia antes; "Desfazer" devolve só o que foi apagado ou mexido.
-const COLECOES_DESFAZER = ['vendas','pedidos','pagamentos'];
+const COLECOES_DESFAZER = ['vendas','pedidos','pagamentos','compras'];
 function apagarComDesfazer(msg, apagar){
   const foto = ()=>COLECOES_DESFAZER.map(k=>new Map((S[k]||[]).map(x=>[x.id, JSON.stringify(x)])));
   const antes = foto();
@@ -8890,7 +8898,7 @@ function vazioComBotao(texto, rotulo, acao){
 function loteCardHtml(l){
   const restante = estoqueRestanteLote(l);
   return `<div class="lote-card" onclick="abrirDetalheLote('${l.id}')">
-    <div class="vc-top"><span class="vc-nome">${escapeHtml(l.nome)}</span>${l.status==='aberto'?'<span class="badge badge-parcial">Aberto</span>':'<span class="badge badge-interno">Fechado</span>'}</div>
+    <div class="vc-top"><span class="vc-nome">${escapeHtml(l.nome)}</span>${l.status==='aberto'?'<span class="badge badge-parcial">Aberto</span>':'<span class="badge badge-interno">Encerrado</span>'}</div>
     <div class="vc-info">${l.quantidadeTotalPecas} peças · comissão ${l.comissaoPercentual}%${l.status==='aberto'?(' · restam '+restante):''}</div>
   </div>`;
 }
@@ -9119,7 +9127,7 @@ function recalcularValorFecharLote(){
   valorEl.value = formatMoney(valorFinal);
   document.getElementById('fl-detalhe-calculo').innerHTML = `
     <div class="pf"><div class="fl">Valor bruto total (vendas + uso próprio/presente)</div><div class="fv">${formatMoney(flValorBrutoCents)}</div></div>
-    <div class="pf"><div class="fl">Valor líquido (comissão ${l.comissaoPercentual}%)</div><div class="fv">${formatMoney(flValorLiquidoCents)}</div></div>
+    <div class="pf"><div class="fl">Repasse ao fornecedor (comissão ${l.comissaoPercentual}%)</div><div class="fv">${formatMoney(flValorLiquidoCents)}</div></div>
     ${aplicarBonus?`<div class="pf"><div class="fl">Desconto por devolver no prazo (-${l.bonusPontualidadePercentual}%)</div><div class="fv">-${formatMoney(flValorLiquidoCents-valorFinal)}</div></div>`:''}`;
 }
 async function confirmarFechamentoLote(){
@@ -9403,7 +9411,7 @@ function renderClientes(){
   if(!['todas','atrasadas','devem','emdia'].includes(filtroClientes) && !n[filtroClientes]) filtroClientes = 'todas';
   const faixaBtn = (id,rotulo)=>`<button type="button" class="${filtroClientes===id?'sel':''}" onclick="setFiltroClientes('${id}')">${rotulo}</button>`;
   // o que é menos usado fica em "Mais"
-  const extras = [['emdia','Em dia']].concat(n.melhores?[['melhores','Melhores']]:[], n.semtel?[['semtel','Sem fone']]:[]);
+  const extras = [['emdia','Em dia']].concat(n.melhores?[['melhores','Melhores']]:[], n.semtel?[['semtel','Sem telefone']]:[]);
   const extraSel = extras.find(e=>e[0]===filtroClientes);
   const filtros = `<div class="ev-sel prod-wrap filtro-cli"><div class="formas">${faixaBtn('todas','Todas')}${faixaBtn('devem','A receber')}${faixaBtn('atrasadas','Atrasadas')}<button type="button" class="${extraSel?'sel':''}" aria-haspopup="listbox" onclick="toggleMaisFiltros(event)">${extraSel?extraSel[1]:'Mais'} ▾</button></div><div class="ev-sel-menu" role="listbox" hidden>${extras.map(e=>`<button type="button" class="ev-sel-item${e[0]===filtroClientes?' sel':''}" role="option" onclick="setFiltroClientes('${e[0]}')"><span>${e[1]}</span>${e[0]===filtroClientes?'<span class="ev-sel-ok">✓</span>':''}</button>`).join('')}</div></div>`;
   const devedoras = S.clientes.filter(dev);
