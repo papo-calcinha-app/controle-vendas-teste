@@ -4442,9 +4442,27 @@ function datarPedidosFeitos(){
   (S.compras||[]).forEach(c=>{ if(!c.feitoEm && !c.consorcioId && pedidoJaFeito(c)){ c.feitoEm = hojeISO(); if(!c.dataManual) c.data = c.feitoEm; } });
 }
 function nomePedido(c){ return c.consorcioId || c.status==='finalizado' || pedidoJaFeito(c) ? 'Pedido '+formatDate(c.data).slice(0,5) : 'Pedido a fazer'; }
+// Pedido ao fornecedor se encerra sozinho: clientes pagaram, tudo entregue e pagamento ao fornecedor lançado.
+// Se algo disso for desfeito, ele volta a abrir. O que ela reabrir no botão fica aberto.
+function pedidoPronto(c){
+  const itens = itensDaCompra(c.id);
+  return itens.length>0 && c.valorTotalCents>0 && contasDaCompra(c.id).length>0
+    && itens.every(p=>p.status==='entregue' && saldoPedido(p)<=0);
+}
+function encerrarPedidosProntos(){
+  let fechou = 0;
+  (S.compras||[]).forEach(c=>{
+    if(c.consorcioId) return;
+    if(c.status!=='finalizado' && !c.reaberto && pedidoPronto(c)){ c.status = 'finalizado'; c.encerradoAuto = true; fechou++; }
+    else if(c.status==='finalizado' && c.encerradoAuto && !pedidoPronto(c)){ c.status = 'aberto'; delete c.encerradoAuto; }
+  });
+  // depois do aviso da própria ação, para um não cobrir o outro
+  if(fechou) setTimeout(()=>toast(fechou>1 ? fechou+' pedidos encerrados' : 'Pedido encerrado e guardado'), 1600);
+}
 function salvar(){
   vezesSalvo++;
   datarPedidosFeitos();
+  encerrarPedidosProntos();
   guardarLocal(estadoParaPersistir());
   clearTimeout(salvarTimer);
   salvarTimer = setTimeout(salvarNoDrive, 400);
@@ -6838,13 +6856,13 @@ function lancarVendaNoPedido(){
 }
 async function finalizarCompraAtual(){
   const c = compra(compraEditId); if(!c) return;
-  if(c.status==='finalizado'){ c.status = 'aberto'; toast('Pedido reaberto'); }
+  if(c.status==='finalizado'){ c.status = 'aberto'; c.reaberto = true; delete c.encerradoAuto; toast('Pedido reaberto'); }
   else {
     const aRec = dadosCompra(c).aReceber;
     if(aRec>0){ toast('Ainda faltam '+formatMoney(aRec)+' a receber. Receba antes de encerrar.'); return; }
     const semEntrega = itensDaCompra(c.id).filter(p=>p.status!=='entregue').length;
     if(semEntrega && !(await perguntar('Ainda há '+pl(semEntrega,'venda','vendas')+' deste pedido sem entrega. Encerrar mesmo assim?', 'Encerrar'))) return;
-    c.status = 'finalizado'; toast('Pedido encerrado e guardado');
+    c.status = 'finalizado'; delete c.reaberto; delete c.encerradoAuto; toast('Pedido encerrado e guardado');
   }
   salvar(); closeModal('modal-compra'); renderTelaAtual();
 }
